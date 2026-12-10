@@ -1,0 +1,285 @@
+using UnityEngine;
+
+// 카운터: E로 가게를 열면 TradePanel 버튼으로 거래. 버튼은 아래 함수를 부름
+//  - Interact(거래한다): 판매 손님 구매 / 구매 손님에게 판매 / 전당 빌려주기·돌려주기 / 경비병 검사 / 거지 돈 주기
+//  - Haggle(흥정): 판매·전당 손님은 깎기, 구매 손님은 올리기
+//  - AltInteract(거절): 거절·돌려보내기 / 경비병 뇌물 / 거지 쫓아내기
+//  - 손님이 없을 때 AltInteract: 손에 든 물건을 도매상에 헐값(시세 50%) 처분
+public class SellCounter : Interactable
+{
+    public float wholesaleRate = 0.5f;
+    public int finePerStolen = 15;   // 장물 1개당 벌금
+    public int bribe = 30;           // 경비병 뇌물
+    [Range(0, 1)] public float bribeSuccess = 0.6f;
+    public float royalBonus = 5f;    // 왕족에게 흥정 없이 팔면 받는 배수
+
+    GameManager GM => GameManager.Instance;
+    CustomerManager CM => CustomerManager.Instance;
+
+    // 카운터 앞에 도착한 손님 (걸어오는 중이면 null)
+    public Customer Ready()
+    {
+        var c = CM != null ? CM.Current : null;
+        return c != null && c.Arrived ? c : null;
+    }
+
+    // 구매 손님에게 팔 물건: 진열품 손님이면 진열대 물건, 아니면 손에 든 물건
+    Item SaleItem(Customer c) => c.display != null ? c.display.item : GM.heldItem;
+
+    public int Wholesale(Item item) => item.fake ? 1 : Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * wholesaleRate));
+
+    // 영업 중이 아닐 때는 E로 가게를 엶. 영업 중 거래는 TradePanel의 버튼으로 함
+    public override string GetPrompt() => GM.night ? "카운터 (밤에는 영업하지 않아요)" : "[E] 가게 열기 (영업 시작)";
+
+    // 손님 설명 (거래 패널에 표시)
+    public string Describe(Customer c)
+    {
+        var held = GM.heldItem;
+        switch (c.role)
+        {
+            case CustomerRole.Seller:
+                return $"{c.offer.Name}을(를) 팔러 왔어요\n부르는 값: {c.askPrice} G (시세 {c.offer.SellPrice} G)";
+            case CustomerRole.Buyer:
+                if (c.display != null)
+                    return $"진열대의 {c.display.item.Name}을(를) 보고 왔어요\n{c.PayFor(c.display.item)} G에 사겠대요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)";
+                return $"{c.wantText}을(를) 구해요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)\n"
+                     + (c.Accepts(held) ? $"손에 든 {held.Name}: {c.PayFor(held)} G에 사겠대요"
+                                        : "인벤토리에서 원하는 물건을 클릭해 손에 드세요");
+            case CustomerRole.Pawn:
+                return $"{c.offer.Name}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CM.pawnInterest))} G)";
+            case CustomerRole.Redeem:
+                return $"맡긴 {c.ticket.item.Name}을(를) 찾으러 왔어요\n{c.ticket.repay} G를 갚겠대요";
+            case CustomerRole.Guard:
+                return "장물 검사를 나왔어요\n인벤토리의 장물은 압수되고 벌금을 내요";
+            case CustomerRole.Beggar:
+                return $"구걸 중이에요\n{c.beggarAsk} G만 달래요";
+            case CustomerRole.Rumor:
+                return c.rumorText;
+        }
+        return "";
+    }
+
+    // '거래한다' 버튼 글씨
+    public string PrimaryLabel(Customer c)
+    {
+        var held = GM.heldItem;
+        switch (c.role)
+        {
+            case CustomerRole.Seller: return $"거래한다 (구매 -{c.askPrice} G)";
+            case CustomerRole.Buyer:
+                if (c.display != null) return $"거래한다 (진열품 판매 +{c.PayFor(c.display.item)} G)";
+                return c.Accepts(held) ? $"거래한다 (판매 +{c.PayFor(held)} G)" : "거래한다 (원하는 물건을 드세요)";
+            case CustomerRole.Pawn:   return $"거래한다 (빌려주기 -{c.askPrice} G)";
+            case CustomerRole.Redeem: return $"거래한다 (돌려주기 +{c.ticket.repay} G)";
+            case CustomerRole.Guard:  return "검사 받기";
+            case CustomerRole.Beggar: return $"돈 주기 (-{c.beggarAsk} G)";
+            case CustomerRole.Rumor:  return "이야기 듣기";
+        }
+        return "거래한다";
+    }
+
+    // 거절 버튼 글씨 (null이면 거절 불가)
+    public string RefuseLabel(Customer c)
+    {
+        switch (c.role)
+        {
+            case CustomerRole.Redeem: return null;
+            case CustomerRole.Guard:  return $"뇌물 주기 (-{bribe} G)";
+            case CustomerRole.Beggar: return "쫓아내기";
+            case CustomerRole.Rumor:  return "돌려보내기";
+            case CustomerRole.Buyer:  return "돌려보내기";
+            default:                  return "거절";
+        }
+    }
+
+    public override void Interact()
+    {
+        if (!TradePanel.IsOpen)
+        {
+            if (GM.night) GM.ShowMessage("밤에는 영업하지 않아요. 내일 아침에 여세요");
+            else TradePanel.Instance.Open();
+            return;
+        }
+        var c = Ready();
+        if (c == null) return;
+        var gm = GM;
+
+        switch (c.role)
+        {
+            case CustomerRole.Seller:
+            {
+                bool isMaterial = c.offer.recipe.type == ItemType.Material;
+                if (!isMaterial && !gm.CanFit(c.offer)) { gm.ShowMessage($"인벤토리에 {c.offer.recipe.Size.x}×{c.offer.recipe.Size.y}칸 자리가 없어요 (Tab으로 정리)"); return; }
+                if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
+                gm.gold -= c.askPrice;
+                if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
+                else gm.AddItem(c.offer);
+                gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
+                CM.Finish("거래 고마워요!");
+                break;
+            }
+
+            case CustomerRole.Buyer:
+            {
+                var held = SaleItem(c);
+                if (!c.Accepts(held)) { gm.ShowMessage($"손님은 {c.wantText}을(를) 원해요"); return; }
+                if (held.fake)
+                {
+                    gm.ShowMessage($"{c.displayName}: 이거 가짜잖아요!");
+                    CM.Finish("가짜를 팔려고 하다니!");
+                    return;
+                }
+                int pay = c.PayFor(held);
+                if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
+                else gm.heldItem = null;
+                if (c.royal && !c.haggled)
+                {
+                    int bonus = Mathf.RoundToInt(pay * royalBonus);
+                    gm.gold += pay + bonus;
+                    gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G");
+                    CM.Finish("이 가게는 기억해 두겠소");
+                }
+                else
+                {
+                    gm.gold += pay;
+                    gm.ShowMessage($"{held.Name} 판매! +{pay} G");
+                    CM.Finish("좋은 물건이네요!");
+                }
+                break;
+            }
+
+            case CustomerRole.Pawn:
+                if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
+                gm.gold -= c.askPrice;
+                var t = CM.AcceptPawn(c);
+                gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 (손님 {t.dueIn}명 뒤 {t.repay} G)");
+                CM.Finish("꼭 찾으러 올게요!");
+                break;
+
+            case CustomerRole.Redeem:
+                gm.gold += c.ticket.repay;
+                CM.tickets.Remove(c.ticket);
+                gm.ShowMessage($"{c.ticket.item.Name}을(를) 돌려주고 {c.ticket.repay} G 받았어요");
+                CM.Finish("덕분에 살았어요, 고마워요!");
+                break;
+
+            case CustomerRole.Guard:
+                Inspect(c, 1);
+                break;
+
+            case CustomerRole.Beggar:
+                if (gm.gold < c.beggarAsk) { gm.ShowMessage("골드가 부족해요"); return; }
+                gm.gold -= c.beggarAsk;
+                // 가끔 주워 온 재료로 보답
+                if (Random.value < 0.15f)
+                {
+                    gm.AddStock("나무", 2);
+                    gm.ShowMessage($"{c.displayName}: 고맙습니다! 주워 온 나무라도 받아 주세요 (나무 +2)");
+                }
+                else
+                    gm.ShowMessage($"{c.displayName}: 복 받으실 거예요...");
+                CM.Finish("고맙습니다!");
+                break;
+
+            case CustomerRole.Rumor:
+                gm.Learn(c.rumorPlace);
+                gm.ShowMessage($"{c.rumorPlace}의 존재를 알게 됐어요. 이제 뒷문에서 갈 수 있어요");
+                CM.Finish("그럼 행운을 빌지");
+                break;
+        }
+    }
+
+    public override void Haggle()
+    {
+        if (!TradePanel.IsOpen) return;
+        var c = Ready();
+        if (c == null) return;
+        var gm = GM;
+        if (!c.CanHaggle) { gm.ShowMessage("흥정할 수 있는 손님이 아니에요"); return; }
+
+        if (c.TryHaggle(out bool walkedOff))
+        {
+            if (c.role == CustomerRole.Buyer)
+                gm.ShowMessage(c.Accepts(SaleItem(c))
+                    ? $"{c.displayName}: 알겠어요, {c.PayFor(SaleItem(c))} G 드릴게요"
+                    : $"{c.displayName}: 좋아요, 시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%까지 쳐 드리죠");
+            else
+                gm.ShowMessage($"{c.displayName}: 좋아요, {c.askPrice} G로 하죠");
+        }
+        else if (walkedOff)
+        {
+            gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
+            CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
+        }
+        else gm.ShowMessage($"{c.displayName}: 그 값엔 안 돼요!");
+    }
+
+    public override void AltInteract()
+    {
+        if (!TradePanel.IsOpen) return;
+        var c = Ready();
+        var gm = GM;
+
+        if (c == null)
+        {
+            if (gm.heldItem == null) return;
+            var item = gm.heldItem;
+            int price = Wholesale(item);
+            gm.gold += price;
+            gm.heldItem = null;
+            gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G");
+            return;
+        }
+
+        switch (c.role)
+        {
+            case CustomerRole.Redeem:
+                gm.ShowMessage("맡은 물건은 돌려줘야 해요");
+                return;
+
+            case CustomerRole.Guard:
+                if (gm.gold < bribe) { gm.ShowMessage("뇌물 줄 골드가 부족해요"); return; }
+                gm.gold -= bribe;
+                if (Random.value < bribeSuccess)
+                {
+                    gm.ShowMessage($"{c.displayName}: 흠흠, 오늘은 이상 없는 걸로 하지");
+                    CM.Finish("수고하시오");
+                }
+                else
+                {
+                    gm.ShowMessage($"{c.displayName}: 감히 경비병을 매수하려 들어?!");
+                    Inspect(c, 2);
+                }
+                return;
+
+            case CustomerRole.Beggar:
+                gm.ShowMessage($"{c.displayName}을(를) 쫓아냈어요");
+                CM.Finish("흑흑...");
+                return;
+
+            default:
+                gm.ShowMessage($"{c.displayName}을(를) 돌려보냈어요");
+                CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
+                return;
+        }
+    }
+
+    // 경비병 검사: 인벤토리의 장물 압수 + 벌금 (fineMul배)
+    void Inspect(Customer c, int fineMul)
+    {
+        var gm = GM;
+        int count = 0;
+        foreach (var it in gm.bag.FindAll(i => i.stolen)) { gm.RemoveItem(it); count++; }
+
+        if (count == 0)
+        {
+            gm.ShowMessage($"{c.displayName}: 이상 없군. 수고하시오");
+            CM.Finish("협조 고맙소");
+            return;
+        }
+        int fine = Mathf.Min(gm.gold, count * finePerStolen * fineMul);
+        gm.gold -= fine;
+        gm.ShowMessage($"장물 {count}개 압수! 벌금 -{fine} G");
+        CM.Finish("다음엔 조심하시오!");
+    }
+}

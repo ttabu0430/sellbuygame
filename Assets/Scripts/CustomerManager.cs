@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 손님을 한 명씩 가게 앞(카운터)으로 보냄. 손님 종류는 CustomerTypes에 정의
+// 전당표(맡아 둔 물건)도 여기서 관리
+public class CustomerManager : MonoBehaviour
+{
+    public static CustomerManager Instance { get; private set; }
+
+    public Transform spot;                               // 손님이 서는 자리 (카운터 앞)
+    public Vector3 entrance = new Vector3(13f, 0f, -7f); // 손님이 나타나고 사라지는 곳
+    public float pawnInterest = 0.3f;                    // 전당 이자 (빌려준 돈의 30%)
+    [Range(0, 1)] public float pawnReturnChance = 0.7f;  // 전당 손님이 찾으러 올 확률
+    [Range(0, 1)] public float displayBuyerChance = 0.6f; // 진열품이 있을 때 그걸 사러 오는 손님 확률
+
+    // 소문 손님: 정해진 날짜부터 가게에 와서 처음 듣는 장소를 알려 줌. 이야기를 들어야 그 장소에 갈 수 있음
+    // 하루에 한 번, 그날 첫 손님으로 옴. 돌려보내면 다음 날 또 옴
+    [System.Serializable]
+    public class PlaceRumor
+    {
+        public string place;        // 알려 줄 장소 (이동 메뉴 이름과 같아야 함)
+        public int fromDay = 3;     // 며칠째부터 오는지
+        public string typeName;     // 손님 종류
+        public string displayName;  // 손님 이름
+        public Color color = Color.gray;
+        [TextArea] public string text; // 들려주는 이야기
+    }
+
+    public List<PlaceRumor> rumors = new List<PlaceRumor>
+    {
+        new PlaceRumor { place = "도박장", fromDay = 3, typeName = "소문 손님", displayName = "수상한 도박꾼", color = new Color(0.45f, 0.2f, 0.5f),
+            text = "이봐 주인장, 밤에 뒷골목으로 가 본 적 있어?\n운만 좋으면 하룻밤에 큰돈을 버는 도박장이 있다네" },
+        new PlaceRumor { place = "경매장", fromDay = 5, typeName = "소문 손님", displayName = "경매 중개인", color = new Color(0.75f, 0.6f, 0.2f),
+            text = "좋은 물건을 다루시는군요. 귀한 물건은 경매장에서 거래됩니다\n영웅·전설급 전리품도 가끔 나오지요. 한번 들러 보세요" },
+    };
+
+    public Customer Current { get; private set; }
+    public readonly List<PawnTicket> tickets = new List<PawnTicket>();
+
+    bool nextRequested;
+    int rumorDay;          // 소문 손님이 마지막으로 온 날
+    string lastType;
+    TextMesh labelTemplate;
+
+    void Awake() { Instance = this; }
+
+    void Start()
+    {
+        labelTemplate = FindAnyObjectByType<TextMesh>(); // 한글 폰트가 설정된 씬 라벨을 말풍선 틀로 사용
+    }
+
+    // 손님은 가게가 영업 중일 때 '다음 손님'을 불러야만 들어옴
+    void Update()
+    {
+        if (Current == null && nextRequested && TradePanel.IsOpen)
+        {
+            nextRequested = false;
+            Spawn();
+        }
+    }
+
+    public void CallNext() => nextRequested = true;
+
+    // 거래 완료/거절 → 손님 퇴장
+    public void Finish(string line)
+    {
+        if (Current == null) return;
+        Current.Leave(line);
+        Current = null;
+    }
+
+    // 전당 손님에게 돈을 빌려주고 물건을 맡음
+    public PawnTicket AcceptPawn(Customer c)
+    {
+        var t = new PawnTicket
+        {
+            item = c.offer,
+            owner = c.displayName,
+            loan = c.askPrice,
+            repay = Mathf.RoundToInt(c.askPrice * (1 + pawnInterest)),
+            dueIn = Random.Range(3, 7),
+            willReturn = Random.value < pawnReturnChance,
+        };
+        tickets.Add(t);
+        return t;
+    }
+
+    void Spawn()
+    {
+        var gm = GameManager.Instance;
+
+        // 1) 기한이 된 전당표 처리: 찾으러 오거나, 안 오면 물건이 가게 소유
+        PawnTicket due = null;
+        foreach (var t in tickets.ToArray())
+        {
+            if (t.dueIn > 0) continue;
+            if (t.willReturn) { due ??= t; continue; }
+            if (gm.AddItem(t.item))
+            {
+                tickets.Remove(t);
+                gm.ShowMessage($"{t.owner}이(가) 오지 않아 {t.item.Name}이(가) 가게 소유가 됐어요");
+            }
+        }
+
+        Customer c;
+        var rumor = rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
+        if (due == null && rumor != null)
+        {
+            c = CreateBody(rumor.color);
+            c.role = CustomerRole.Rumor;
+            c.typeName = rumor.typeName;
+            c.displayName = rumor.displayName;
+            c.rumorPlace = rumor.place;
+            c.rumorText = rumor.text;
+            rumorDay = gm.day; // 하루에 한 번만 옴 (돌려보내면 다음 날 다시 옴)
+        }
+        else if (due != null)
+        {
+            c = CreateBody(new Color(0.65f, 0.55f, 0.45f));
+            c.role = CustomerRole.Redeem;
+            c.typeName = "전당 손님";
+            c.displayName = due.owner;
+            c.ticket = due;
+        }
+        else
+        {
+            foreach (var t in tickets) t.dueIn--;
+            var def = PickType(gm);
+            c = CreateBody(def.color);
+            c.displayName = def.names[Random.Range(0, def.names.Length)];
+            CustomerTypes.Setup(c, def.type, gm);
+            lastType = def.type;
+            TryMakeDisplayBuyer(c);
+        }
+
+        // 말풍선
+        var bubble = Instantiate(labelTemplate.gameObject).GetComponent<TextMesh>();
+        bubble.name = "Bubble";
+        bubble.anchor = TextAnchor.LowerCenter;
+        bubble.alignment = TextAlignment.Center;
+        bubble.transform.SetParent(c.transform, false);
+        bubble.transform.localPosition = new Vector3(0, 1.1f, 0);
+        bubble.transform.rotation = Quaternion.LookRotation(Vector3.right); // 가게 안쪽(서쪽)에서 읽히도록
+        bubble.transform.localScale = Vector3.one * 0.55f;
+
+        c.Init(spot.position + Vector3.up, entrance + Vector3.up, bubble);
+        Current = c;
+    }
+
+    // 진열대에 물건이 있으면 일정 확률로 그 물건을 보고 사러 온 손님으로 바꿈
+    // (경비병·거지·전당 손님은 그대로. 진열품 값은 시세의 100~130%)
+    void TryMakeDisplayBuyer(Customer c)
+    {
+        if (c.role == CustomerRole.Guard || c.role == CustomerRole.Beggar || c.role == CustomerRole.Pawn) return;
+        if (Random.value > displayBuyerChance) return;
+        var stand = DisplayStand.PickFree();
+        if (stand == null) return;
+
+        var item = stand.item;
+        stand.reserved = true;
+        c.display = stand;
+        c.role = CustomerRole.Buyer;
+        c.offer = null;
+        c.royal = false;
+        c.remark = "(진열대 보고 왔어요)";
+        c.wantText = $"진열된 {item.Name}";
+        c.wants = i => i == item;
+        c.priceFactor = Random.Range(1.0f, 1.3f);
+        c.maxFactor = c.priceFactor * Random.Range(1.1f, 1.3f);
+        c.walkOffBase = 0.2f; c.walkOffStep = 0.25f;
+    }
+
+    Customer CreateBody(Color color)
+    {
+        var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        Destroy(body.GetComponent<Collider>());
+        body.name = "Customer";
+        body.transform.position = entrance + Vector3.up;
+        body.GetComponent<Renderer>().material.color = color;
+        return body.AddComponent<Customer>();
+    }
+
+    // 가중치 랜덤. 바로 전과 같은 종류는 제외, 장물을 갖고 있으면 경비병이 더 자주 옴
+    CustomerTypes.Def PickType(GameManager gm)
+    {
+        bool hasStolen = gm.bag.Exists(s => s.stolen);
+
+        int total = 0;
+        foreach (var d in CustomerTypes.All) total += Weight(d, hasStolen);
+        int roll = Random.Range(0, total);
+        foreach (var d in CustomerTypes.All)
+        {
+            roll -= Weight(d, hasStolen);
+            if (roll < 0) return d;
+        }
+        return CustomerTypes.All[0];
+    }
+
+    int Weight(CustomerTypes.Def d, bool hasStolen)
+    {
+        if (d.type == lastType) return 0;
+        if (d.type == "경비병" && hasStolen) return d.weight * 3;
+        return d.weight;
+    }
+
+    // 맡아 둔 물건 목록 (화면 오른쪽 위)
+    void OnGUI()
+    {
+        if (tickets.Count == 0) return;
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight };
+        float y = 20;
+        GUI.Label(new Rect(Screen.width - 520, y, 500, 26), "[맡아 둔 물건]", style);
+        foreach (var t in tickets)
+        {
+            y += 24;
+            string when = t.dueIn > 0 ? $"손님 {t.dueIn}명 뒤" : "곧";
+            GUI.Label(new Rect(Screen.width - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
+        }
+    }
+}

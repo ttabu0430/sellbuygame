@@ -1,0 +1,226 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 손님 종류 정의: 등장 빈도, 이름, 색, 가져오는/원하는 물건, 흥정 성격
+// 팔러 오는 물건은 무기 / 재료 / 마법북 3종류
+public static class CustomerTypes
+{
+    public class Def
+    {
+        public string type;
+        public int weight;     // 등장 빈도 (클수록 자주)
+        public Color color;
+        public string[] names;
+    }
+
+    public static readonly List<Def> All = new List<Def>
+    {
+        new Def { type = "초보 모험가",   weight = 14, color = new Color(0.45f, 0.7f, 0.4f),  names = new[] { "초보 모험가 핀", "초보 모험가 미아", "초보 모험가 토비" } },
+        new Def { type = "베테랑 모험가", weight = 7,  color = new Color(0.3f, 0.45f, 0.25f), names = new[] { "베테랑 브람", "베테랑 세라", "베테랑 가렌" } },
+        new Def { type = "도적",          weight = 6,  color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 레이븐", "도적 쥐눈이" } },
+        // 사기꾼은 평범한 모험가처럼 보이는 이름과 색을 씀
+        new Def { type = "사기꾼",        weight = 5,  color = new Color(0.5f, 0.6f, 0.38f),  names = new[] { "모험가 카이", "모험가 로렌", "떠돌이 상인 벤" } },
+        new Def { type = "용사",          weight = 3,  color = new Color(0.95f, 0.8f, 0.2f),  names = new[] { "용사 아르템", "용사 리아" } },
+        new Def { type = "기사",          weight = 10, color = new Color(0.6f, 0.65f, 0.75f), names = new[] { "기사 에런", "기사 단테", "기사 모건" } },
+        new Def { type = "마법사",        weight = 8,  color = new Color(0.4f, 0.3f, 0.8f),   names = new[] { "마법사 루나", "마법사 오린", "마법사 실비아" } },
+        new Def { type = "수집가",        weight = 4,  color = new Color(0.6f, 0.4f, 0.2f),   names = new[] { "수집가 오웬", "수집가 로즈" } },
+        new Def { type = "귀족",          weight = 5,  color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "영애 클라라" } },
+        new Def { type = "구두쇠 상인",   weight = 8,  color = new Color(0.55f, 0.5f, 0.35f), names = new[] { "구두쇠 상인 그림", "구두쇠 상인 페니" } },
+        new Def { type = "전당 손님",     weight = 7,  color = new Color(0.65f, 0.55f, 0.45f), names = new[] { "농부 한스", "주민 마르타", "대장장이 볼크", "어부 톰" } },
+        new Def { type = "경비병",        weight = 4,  color = new Color(0.25f, 0.35f, 0.6f), names = new[] { "경비병 로크", "경비대장 하겐" } },
+        // 왕족은 허름한 차림으로 변장하고 옴
+        new Def { type = "정체를 숨긴 왕족", weight = 2, color = new Color(0.5f, 0.45f, 0.4f), names = new[] { "수상한 여행자", "허름한 나그네" } },
+        new Def { type = "거지",          weight = 5,  color = new Color(0.45f, 0.4f, 0.35f), names = new[] { "거지 노엘", "거지 할멈", "떠돌이 꼬마" } },
+    };
+
+    // 종류에 맞게 손님 설정
+    public static void Setup(Customer c, string type, GameManager gm)
+    {
+        c.typeName = type;
+        switch (type)
+        {
+            case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·초급 마법북, 흔한 전리품을 싸게
+            {
+                float r = Random.value;
+                var item = r < 0.3f ? Materials(gm, false, 2, 5) : r < 0.55f ? Weapon(gm, 0, 1)
+                         : r < 0.72f ? Scroll(gm) : r < 0.85f ? Book(gm, 0, 0) : Treasure(gm, null, 0, 0);
+                Seller(c, item, 0.5f, 0.9f, 0.6f, 0.85f, 0.1f, 0.15f);
+                if (Random.value < 0.2f) c.remark = "(급처분!)"; // 사기꾼과 헷갈리게
+                break;
+            }
+
+            case "베테랑 모험가": // 마력석, 높은 무기, 중·상급 마법북, 귀한 전리품을 제값에
+            {
+                float r = Random.value;
+                var item = r < 0.25f ? (Random.value < 0.5f ? Materials(gm, true, 1, 3) : Materials(gm, false, 5, 8))
+                         : r < 0.55f ? Weapon(gm, 2, 4) : r < 0.75f ? Book(gm, 1, 2) : Treasure(gm, null, 1, 2);
+                Seller(c, item, 0.9f, 1.2f, 0.85f, 0.97f, 0.4f, 0.3f);
+                break;
+            }
+
+            case "도적": // 훔친 사치품·무기·마법북을 헐값에 (재료는 출처를 따질 수 없어서 안 다룸)
+            {
+                float r = Random.value;
+                var item = r < 0.45f ? Treasure(gm, "사치품", 0, 2) : r < 0.75f ? Weapon(gm, 0, 3) : Book(gm, 0, 1);
+                item.stolen = true;
+                Seller(c, item, 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
+                c.remark = "(쉿, 출처는 묻지 마쇼)";
+                break;
+            }
+
+            case "사기꾼": // 귀한 석상·보석, 비싼 무기, 상급 마법북처럼 보이는 가짜
+            {
+                float r = Random.value;
+                var item = r < 0.4f ? Treasure(gm, null, 1, 2) : r < 0.7f ? Weapon(gm, 2, 4) : Book(gm, 1, 2);
+                item.fake = true;
+                Seller(c, item, 0.4f, 0.7f, 0.6f, 0.85f, 0.15f, 0.2f);
+                if (Random.value < 0.7f) c.remark = "(급처분!)";
+                break;
+            }
+
+            case "용사":
+            {
+                int lv = Random.Range(3, 7);
+                Buyer(c, $"무기 +{lv} 이상", i => i.recipe.type == ItemType.Weapon && i.level >= lv, 1.6f, 2.2f, 1.1f, 1.3f, 0.3f, 0.25f);
+                break;
+            }
+
+            case "기사":
+            {
+                var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
+                int lv = Random.Range(1, 4);
+                Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe == w && i.level >= lv, 1.1f, 1.5f, 1.05f, 1.4f, 0.2f, 0.25f);
+                break;
+            }
+
+            case "마법사": // 특정 속성 스크롤, 또는 특정 속성 마법북 일정 단계 이상
+            {
+                if (Random.value < 0.25f)
+                {
+                    var s = gm.scrolls[Random.Range(0, gm.scrolls.Count)];
+                    Buyer(c, s.name, i => i.recipe == s, 1.2f, 1.6f, 1.1f, 1.5f, 0.1f, 0.2f);
+                    break;
+                }
+                var b = gm.books[Random.Range(0, gm.books.Count)];
+                string el = b.group;
+                int tier = b.tier;
+                string text = tier == 0 ? $"{el} 마법북" : tier == 2 ? b.name : $"{el} 마법북({GameManager.TierName(tier)} 이상)";
+                Buyer(c, text, i => i.recipe.type == ItemType.Book && i.recipe.group == el && i.recipe.tier >= tier, 1.2f, 1.6f, 1.1f, 1.5f, 0.1f, 0.2f);
+                break;
+            }
+
+            case "수집가": // 석상, 상급 마법북, 고강화 무기를 아주 비싸게
+            {
+                float r = Random.value;
+                if (r < 0.45f)
+                {
+                    var statues = gm.treasures.FindAll(x => x.group == "석상");
+                    var want = statues[Random.Range(0, statues.Count)];
+                    Buyer(c, want.name, i => i.recipe == want, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
+                }
+                else if (r < 0.75f)
+                {
+                    var tops = gm.books.FindAll(x => x.tier == 2);
+                    var want = tops[Random.Range(0, tops.Count)];
+                    Buyer(c, want.name, i => i.recipe == want, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
+                }
+                else
+                {
+                    var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
+                    int lv = Random.Range(4, 8);
+                    Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe == w && i.level >= lv, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
+                }
+                break;
+            }
+
+            case "귀족": // 사치품이나 비싼 물건을 좋아하지만 자존심이 세서 흥정에 쉽게 떠남
+                if (Random.value < 0.6f)
+                    Buyer(c, "사치품", i => i.recipe.type == ItemType.Treasure && i.recipe.group == "사치품", 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
+                else
+                    Buyer(c, "값비싼 물건 (시세 50G 이상)", i => i.SellPrice >= 50, 1.3f, 1.8f, 1.0f, 1.15f, 0.5f, 0.3f);
+                break;
+
+            case "구두쇠 상인": // 처음엔 짜게 부르지만 흥정으로 많이 올릴 수 있음
+                Buyer(c, "아무 물건", i => true, 0.6f, 0.9f, 1.4f, 1.8f, 0.05f, 0.1f);
+                break;
+
+            case "정체를 숨긴 왕족": // 소박한 물건(무기, 초급 마법북)을 원함. 흥정 없이 팔면 정체를 밝히고 큰 사례
+            {
+                var pool = new List<ItemRecipe>(gm.weapons);
+                pool.AddRange(gm.books.FindAll(x => x.tier == 0));
+                pool.AddRange(gm.scrolls);
+                pool.AddRange(gm.treasures.FindAll(x => x.tier == 0)); // 은 술잔, 작은 석상
+                var want = pool[Random.Range(0, pool.Count)];
+                Buyer(c, want.name, i => i.recipe == want, 0.8f, 1.0f, 1.1f, 1.3f, 0.2f, 0.25f);
+                c.royal = true;
+                break;
+            }
+
+            case "전당 손님": // 집안의 사치품(가보), 무기, 마법북을 맡기고 돈을 빌림
+            {
+                float r = Random.value;
+                var item = r < 0.35f ? Treasure(gm, "사치품", 0, 2) : r < 0.7f ? Weapon(gm, 0, 3) : Book(gm, 0, 1);
+                c.role = CustomerRole.Pawn;
+                c.offer = item;
+                c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.5f, 0.8f))); // 빌려 달라는 돈
+                c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * Random.Range(0.7f, 0.9f)));
+                c.walkOffBase = 0.15f; c.walkOffStep = 0.2f;
+                break;
+            }
+
+            case "경비병":
+                c.role = CustomerRole.Guard;
+                break;
+
+            case "거지":
+                c.role = CustomerRole.Beggar;
+                c.beggarAsk = Random.Range(3, 8);
+                break;
+        }
+    }
+
+    static void Seller(Customer c, Item item, float askMin, float askMax, float minMin, float minMax, float walkBase, float walkStep)
+    {
+        c.role = CustomerRole.Seller;
+        c.offer = item;
+        c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(askMin, askMax)));
+        c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * Random.Range(minMin, minMax)));
+        c.walkOffBase = walkBase; c.walkOffStep = walkStep;
+    }
+
+    static void Buyer(Customer c, string wantText, System.Func<Item, bool> wants, float fMin, float fMax, float maxMulMin, float maxMulMax, float walkBase, float walkStep)
+    {
+        c.role = CustomerRole.Buyer;
+        c.wantText = wantText;
+        c.wants = wants;
+        c.priceFactor = Random.Range(fMin, fMax);
+        c.maxFactor = c.priceFactor * Random.Range(maxMulMin, maxMulMax);
+        c.walkOffBase = walkBase; c.walkOffStep = walkStep;
+    }
+
+    // 재료 묶음: rare면 마력석, 아니면 흔한 재료(철광석/나무/가죽) 중 하나
+    static Item Materials(GameManager gm, bool rare, int min, int max)
+    {
+        var pool = gm.materialTypes.FindAll(m => (m.name == "마력석") == rare);
+        return new Item(pool[Random.Range(0, pool.Count)]) { count = Random.Range(min, max + 1) };
+    }
+
+    static Item Weapon(GameManager gm, int minLv, int maxLv) =>
+        new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Random.Range(minLv, maxLv + 1));
+
+    // 전리품: group(석상/사치품, null이면 둘 다) 중 희귀도 minTier~maxTier
+    static Item Treasure(GameManager gm, string group, int minTier, int maxTier)
+    {
+        var pool = gm.treasures.FindAll(t => (group == null || t.group == group) && t.tier >= minTier && t.tier <= maxTier);
+        return new Item(pool[Random.Range(0, pool.Count)]);
+    }
+
+    static Item Scroll(GameManager gm) => new Item(gm.scrolls[Random.Range(0, gm.scrolls.Count)]);
+
+    // 마법북: 속성은 무작위, 단계는 minTier~maxTier
+    static Item Book(GameManager gm, int minTier, int maxTier)
+    {
+        var pool = gm.books.FindAll(b => b.tier >= minTier && b.tier <= maxTier);
+        return new Item(pool[Random.Range(0, pool.Count)]);
+    }
+}
