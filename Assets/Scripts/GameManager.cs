@@ -1,0 +1,401 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 물건 분류: 무기 / 재료 / 마법북 / 전리품(석상·사치품, 되팔기 전용) / 스크롤(합성하면 초급 마법북)
+public enum ItemType { Weapon, Material, Book, Treasure, Scroll }
+
+// 제작에 드는 재료 (재료 이름, 개수)
+[System.Serializable]
+public class Cost
+{
+    public string material;
+    public int count;
+    public Cost(string material, int count) { this.material = material; this.count = count; }
+}
+
+// 아이템 종류(설계도): 이름, 분류, 가격, 제작 재료, 모양
+[System.Serializable]
+public class ItemRecipe
+{
+    public string name;
+    public ItemType type;
+    public int sellPrice;       // 시세 (재료는 1개 값)
+    public Cost[] cost;         // 제작에 드는 재료
+    public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품)
+    public int tier;            // 마법북 단계 (0 초급, 1 중급, 2 상급), 전리품 희귀도 (0 흔함 ~ 2 귀함)
+    public PrimitiveType shape;
+    public Color color;
+    public Vector3 heldScale = Vector3.one * 0.15f;
+    public Vector3 heldRotation;
+    public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
+
+    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 창 4칸, 마법북 2×2
+    public Vector2Int Size
+    {
+        get
+        {
+            if (size.x > 0 && size.y > 0) return size;
+            switch (type)
+            {
+                case ItemType.Weapon: return name == "창" ? new Vector2Int(1, 4) : new Vector2Int(1, 3);
+                case ItemType.Book:   return new Vector2Int(2, 2);
+                case ItemType.Scroll: return new Vector2Int(1, 2);
+                case ItemType.Treasure:
+                    return name == "여신 석상" ? new Vector2Int(2, 3)
+                         : name == "고대 왕의 흉상" ? new Vector2Int(2, 2)
+                         : name == "작은 석상" ? new Vector2Int(1, 2)
+                         : new Vector2Int(1, 1);
+                default: return new Vector2Int(1, 1);
+            }
+        }
+    }
+
+    public string CostText()
+    {
+        if (cost == null || cost.Length == 0) return "";
+        var parts = new List<string>();
+        foreach (var c in cost) parts.Add($"{c.material} {c.count}");
+        return string.Join(", ", parts);
+    }
+}
+
+// 실제 아이템 하나 (무기는 강화 단계, 재료는 묶음 개수를 가짐)
+public class Item
+{
+    public ItemRecipe recipe;
+    public int level;
+    public int count = 1; // 재료 묶음 개수
+    public bool stolen;   // 도적에게 산 장물 (경비병에게 걸리면 압수)
+    public bool fake;     // 사기꾼에게 산 가짜 (겉으로는 구분 안 됨)
+
+    // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
+    public int x, y;
+    public bool rotated;
+    public int W => rotated ? recipe.Size.y : recipe.Size.x;
+    public int H => rotated ? recipe.Size.x : recipe.Size.y;
+
+    public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; }
+
+    public string Name =>
+        (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
+         : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
+        + (stolen ? " [장물]" : "");
+
+    // 시세. 무기는 강화할수록 크게 오름: +1 = 2배, +2 = 5배, +3 = 10배 ...
+    public int SellPrice => recipe.sellPrice * (1 + level * level) * count;
+}
+
+// 게임 상태: 골드, 재료 창고, 칸 인벤토리, 물건 목록
+public class GameManager : MonoBehaviour
+{
+    public static GameManager Instance { get; private set; }
+
+    public int gold = 100; // 초기 자금
+    public int day = 1;    // 게임 시작부터 센 날 수 (1일차부터). 달력(Calendar)이 보여 줌
+    // 하루 흐름: 낮(가게 영업) → 영업 종료하면 밤(제작·강화, 도박장·암시장 외출) → 침대에서 잠들면 다음 날 낮
+    public bool night;
+
+    // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
+    [System.NonSerialized] public List<string> knownPlaces = new List<string>();
+    public bool Knows(string place) => knownPlaces.Contains(place);
+    public void Learn(string place) { if (!Knows(place)) knownPlaces.Add(place); }
+
+    public void StartNight()
+    {
+        night = true;
+        ShowMessage("가게 문을 닫았어요. 이제 밤이에요");
+    }
+
+    public void Sleep()
+    {
+        night = false;
+        day++;
+        SaveSystem.Save(this);
+        ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
+    }
+
+    // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치. 고른 아이템이 곧 손에 든 아이템
+    public const int GridW = 16, GridH = 10;
+    [System.NonSerialized] public List<Item> bag = new List<Item>();
+    [System.NonSerialized] Item held;
+
+    // 손에 든 아이템. null을 넣으면 가방에서 빼고, 새 아이템을 넣으면 손에 든 것과 바꿈
+    public Item heldItem
+    {
+        get => held;
+        set
+        {
+            if (value == null) { bag.Remove(held); held = null; return; }
+            int px = 0, py = 0; bool hadOld = held != null;
+            if (hadOld) { px = held.x; py = held.y; bag.Remove(held); }
+            if (hadOld && Fits(value, px, py, value.rotated, null)) { value.x = px; value.y = py; bag.Add(value); }
+            else if (!TryPlace(value)) { held = null; return; }
+            held = value;
+        }
+    }
+
+    public void Select(Item item) => held = item != null && bag.Contains(item) ? item : null;
+
+    // 칸 (cx, cy)가 ignore 말고 다른 아이템으로 차 있는지
+    public Item ItemAt(int cx, int cy, Item ignore = null)
+    {
+        foreach (var it in bag)
+            if (it != ignore && cx >= it.x && cx < it.x + it.W && cy >= it.y && cy < it.y + it.H) return it;
+        return null;
+    }
+
+    public bool Fits(Item item, int px, int py, bool rotated, Item ignore)
+    {
+        int w = rotated ? item.recipe.Size.y : item.recipe.Size.x;
+        int h = rotated ? item.recipe.Size.x : item.recipe.Size.y;
+        if (px < 0 || py < 0 || px + w > GridW || py + h > GridH) return false;
+        for (int cy = py; cy < py + h; cy++)
+            for (int cx = px; cx < px + w; cx++)
+                if (ItemAt(cx, cy, ignore ?? item) != null) return false;
+        return true;
+    }
+
+    // 들어갈 자리를 찾아 넣음 (위·왼쪽부터, 안 되면 돌려서). 자리가 없으면 false
+    bool TryPlace(Item item)
+    {
+        foreach (bool rot in new[] { item.rotated, !item.rotated })
+            for (int py = 0; py < GridH; py++)
+                for (int px = 0; px < GridW; px++)
+                    if (Fits(item, px, py, rot, null))
+                    {
+                        item.x = px; item.y = py; item.rotated = rot;
+                        bag.Add(item);
+                        return true;
+                    }
+        return false;
+    }
+
+    public bool CanFit(ItemRecipe recipe)
+    {
+        var probe = new Item(recipe);
+        foreach (bool rot in new[] { false, true })
+            for (int py = 0; py < GridH; py++)
+                for (int px = 0; px < GridW; px++)
+                    if (Fits(probe, px, py, rot, null)) return true;
+        return false;
+    }
+
+    public bool CanFit(Item item) => CanFit(item.recipe);
+
+    // 가방에 넣음. 손이 비어 있으면 바로 손에 듦. 자리가 없으면 false
+    public bool AddItem(Item item)
+    {
+        if (!TryPlace(item)) return false;
+        if (held == null) held = item;
+        return true;
+    }
+
+    public void RemoveItem(Item item)
+    {
+        bag.Remove(item);
+        if (held == item) held = null;
+    }
+
+    // 손에 든 것 말고 같은 종류 아이템 (없으면 null)
+    public Item FindOther(ItemRecipe recipe) => bag.Find(i => i != held && i.recipe == recipe);
+
+    // 휠로 손에 들 아이템 바꾸기 (가방 위치 순서)
+    public void CycleHeld(int dir)
+    {
+        if (bag.Count == 0) { held = null; return; }
+        var order = new List<Item>(bag);
+        order.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+        int i = held != null ? order.IndexOf(held) : -1;
+        held = order[((i + dir) % order.Count + order.Count) % order.Count];
+    }
+
+    [System.NonSerialized] public string prompt = "";
+    string message = "";
+    float messageTime;
+
+    // 재료 종류. 재료는 인벤토리가 아니라 재료 창고에 개수로 쌓임
+    public List<ItemRecipe> materialTypes = new List<ItemRecipe>
+    {
+        new ItemRecipe { name = "철광석", type = ItemType.Material, sellPrice = 4,  color = new Color(0.55f, 0.5f, 0.5f) },
+        new ItemRecipe { name = "나무",   type = ItemType.Material, sellPrice = 3,  color = new Color(0.6f, 0.4f, 0.2f) },
+        new ItemRecipe { name = "가죽",   type = ItemType.Material, sellPrice = 4,  color = new Color(0.5f, 0.3f, 0.2f) },
+        new ItemRecipe { name = "마력석", type = ItemType.Material, sellPrice = 15, color = new Color(0.3f, 0.85f, 0.95f) },
+    };
+    [System.NonSerialized] public int[] stock = new int[0]; // materialTypes와 같은 순서 (Awake에서 크기 맞춤)
+
+    // 작업대에서 만드는 무기
+    public List<ItemRecipe> weapons = new List<ItemRecipe>
+    {
+        new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 15, cost = new[] { new Cost("철광석", 2) },
+                         shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), heldScale = new Vector3(0.06f, 0.06f, 0.5f) },
+        new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 18, cost = new[] { new Cost("나무", 2), new Cost("가죽", 1) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), heldScale = new Vector3(0.04f, 0.3f, 0.04f) },
+        new ItemRecipe { name = "창", type = ItemType.Weapon, sellPrice = 20, cost = new[] { new Cost("나무", 1), new Cost("철광석", 2) },
+                         shape = PrimitiveType.Cylinder, color = new Color(0.45f, 0.3f, 0.15f), heldScale = new Vector3(0.03f, 0.4f, 0.03f), heldRotation = new Vector3(90, 0, 0) },
+    };
+
+    // 전리품: 모험가가 던전에서 가져오는 석상과 사치품. 만들 수 없고 사고팔기만 함
+    public List<ItemRecipe> treasures = new List<ItemRecipe>
+    {
+        new ItemRecipe { name = "은 술잔",        type = ItemType.Treasure, group = "사치품", tier = 0, sellPrice = 25,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.85f), heldScale = new Vector3(0.08f, 0.08f, 0.08f) },
+        new ItemRecipe { name = "금 목걸이",      type = ItemType.Treasure, group = "사치품", tier = 1, sellPrice = 60,
+                         shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), heldScale = new Vector3(0.12f, 0.03f, 0.12f) },
+        new ItemRecipe { name = "보석 반지",      type = ItemType.Treasure, group = "사치품", tier = 2, sellPrice = 95,
+                         shape = PrimitiveType.Sphere, color = new Color(0.85f, 0.15f, 0.3f), heldScale = Vector3.one * 0.06f },
+        new ItemRecipe { name = "작은 석상",      type = ItemType.Treasure, group = "석상", tier = 0, sellPrice = 35,
+                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.6f, 0.58f), heldScale = new Vector3(0.1f, 0.12f, 0.1f) },
+        new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 110,
+                         shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), heldScale = new Vector3(0.12f, 0.2f, 0.12f) },
+        new ItemRecipe { name = "고대 왕의 흉상", type = ItemType.Treasure, group = "석상", tier = 2, sellPrice = 220,
+                         shape = PrimitiveType.Cube, color = new Color(0.5f, 0.5f, 0.45f), heldScale = new Vector3(0.18f, 0.2f, 0.14f) },
+    };
+
+    // 속성별 마법북 (초급 → 중급 → 상급). 같은 속성·단계 2권을 합성하면 다음 단계 1권
+    public List<ItemRecipe> books = MakeBooks();
+
+    // 속성별 스크롤. 같은 속성 스크롤 2장을 합성하면 초급 마법북 1권
+    public List<ItemRecipe> scrolls = MakeScrolls();
+
+    static readonly string[] TierNames = { "초급", "중급", "상급" };
+    static readonly int[] TierPrices = { 20, 50, 120 };
+
+    static readonly (string name, Color color)[] Elements =
+    {
+        ("화염", new Color(0.9f, 0.3f, 0.15f)),
+        ("얼음", new Color(0.4f, 0.8f, 0.95f)),
+        ("번개", new Color(0.95f, 0.85f, 0.2f)),
+        ("치유", new Color(0.35f, 0.85f, 0.4f)),
+    };
+
+    static List<ItemRecipe> MakeScrolls()
+    {
+        var list = new List<ItemRecipe>();
+        foreach (var e in Elements)
+            list.Add(new ItemRecipe
+            {
+                name = $"{e.name} 스크롤",
+                type = ItemType.Scroll,
+                group = e.name,
+                tier = -1,
+                sellPrice = 8,
+                cost = new[] { new Cost("나무", 1), new Cost("가죽", 1) }, // 종이(나무) + 양피지 끈(가죽)
+                shape = PrimitiveType.Cylinder,
+                color = Color.Lerp(new Color(0.93f, 0.88f, 0.72f), e.color, 0.35f),
+                heldScale = new Vector3(0.05f, 0.12f, 0.05f),
+                heldRotation = new Vector3(0, 0, 90),
+            });
+        return list;
+    }
+
+    static List<ItemRecipe> MakeBooks()
+    {
+        var list = new List<ItemRecipe>();
+        foreach (var e in Elements)
+            for (int t = 0; t < TierNames.Length; t++)
+                list.Add(new ItemRecipe
+                {
+                    name = $"{e.name} 마법북({TierNames[t]})",
+                    type = ItemType.Book,
+                    group = e.name,
+                    tier = t,
+                    sellPrice = TierPrices[t],
+                    // 초급 마법북만 책장에서 직접 만들 수 있음
+                    cost = t == 0 ? new[] { new Cost("가죽", 1), new Cost("마력석", 1) } : new Cost[0],
+                    shape = PrimitiveType.Cube,
+                    color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
+                    heldScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),
+                });
+        return list;
+    }
+
+    public static string TierName(int tier) => TierNames[Mathf.Clamp(tier, 0, TierNames.Length - 1)];
+
+    void Awake()
+    {
+        Instance = this;
+        stock = new int[materialTypes.Count];
+        SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
+    }
+
+    // 10초마다, 그리고 게임을 끌 때 자동 저장
+    float nextSave;
+    void Update()
+    {
+        if (Time.time < nextSave) return;
+        nextSave = Time.time + 10f;
+        SaveSystem.Save(this);
+    }
+
+    void OnApplicationQuit() => SaveSystem.Save(this);
+    void OnDestroy() { if (Instance == this) SaveSystem.Save(this); }
+
+    // ---- 재료 창고
+    public int MaterialIndex(string name) => materialTypes.FindIndex(m => m.name == name);
+    public ItemRecipe GetMaterial(string name) => materialTypes.Find(m => m.name == name);
+    public int Stock(string name) { int i = MaterialIndex(name); return i >= 0 ? stock[i] : 0; }
+    public void AddStock(string name, int n) { int i = MaterialIndex(name); if (i >= 0) stock[i] += n; }
+
+    public bool CanPay(Cost[] cost)
+    {
+        if (cost == null) return true;
+        foreach (var c in cost) if (Stock(c.material) < c.count) return false;
+        return true;
+    }
+
+    public void Pay(Cost[] cost)
+    {
+        if (cost == null) return;
+        foreach (var c in cost) AddStock(c.material, -c.count);
+    }
+
+    // 합성 결과: 스크롤 → 초급 마법북 → 중급 → 상급 (같은 속성. 최고 단계면 null)
+    public ItemRecipe NextBook(ItemRecipe book) =>
+        book.type == ItemType.Scroll
+            ? books.Find(b => b.group == book.group && b.tier == 0)
+            : books.Find(b => b.group == book.group && b.tier == book.tier + 1);
+
+    // 지금 보이는 메시지 (사라졌으면 빈 문자열)
+    public string Message => Time.time < messageTime ? message : "";
+
+    public void ShowMessage(string text)
+    {
+        message = text;
+        messageTime = Time.time + 2f;
+    }
+
+    void OnGUI()
+    {
+        UIScale.Apply();
+        DrawHud();
+        UIScale.Reset();
+    }
+
+    void DrawHud()
+    {
+        float sw = UIScale.W, sh = UIScale.H;
+        var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
+        var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
+
+        GUI.Label(new Rect(20, 20, 400, 30), $"골드: {gold} G", big);
+        var mats = new List<string>();
+        for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
+        GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);
+
+        // 영업 중에는 거래 패널이 손에 든 것·메시지를 보여 주므로 나머지 생략
+        if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
+
+        GUI.Label(new Rect(20, 80, 500, 30), $"손에 든 것: {(heldItem != null ? heldItem.Name : "없음")}", big);
+
+        // 조준점
+        GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
+
+        if (!string.IsNullOrEmpty(prompt))
+            GUI.Label(new Rect(0, sh / 2 + 30, sw, 30), prompt, center);
+
+        if (Time.time < messageTime)
+            GUI.Label(new Rect(0, sh / 2 + 65, sw, 30), message, center);
+
+        GUI.Label(new Rect(20, sh - 40, 1300, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
+    }
+}
