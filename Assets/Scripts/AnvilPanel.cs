@@ -1,0 +1,169 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// 강화 모루 화면: 모루에서 E로 열면 모루를 내려다보는 시점으로 고정하고 인벤토리를 띄움
+//  1) 인벤토리에서 무기를 끌어다 화면의 모루 위에 놓기
+//  2) 모루를 클릭(또는 Space)하면 망치로 깡! 내려침
+//  3) '무기 회수'로 인벤토리에 돌려놓고, '나가기'로 끝냄
+public class AnvilPanel : MonoBehaviour
+{
+    public static AnvilPanel Instance { get; private set; }
+    public static bool IsOpen { get; private set; }
+
+    public float viewDistance = 2.3f;   // 모루에서 떨어져 서는 거리
+    public float lookAbove = 0.2f;      // 모루 윗면보다 이만큼 위를 봄 (들어 올린 망치까지 보이게)
+
+    EnhanceAnvil anvil;
+    Renderer label;                     // '강화 모루' 글자: 화면을 가리므로 모루 화면에선 숨김
+    Rect panelRect;                     // 패널 영역 (1920×1080 기준) - 여기 클릭은 망치질로 안 침
+
+    // 망치질할 때 모루 위에 잠깐 뜨는 글자
+    string popText;
+    Color popColor;
+    float popTime;
+
+    void Awake() { Instance = this; IsOpen = false; }
+    void OnDestroy() { IsOpen = false; InventoryWindow.DropOutside = null; }
+
+    public void Open(EnhanceAnvil target)
+    {
+        anvil = target;
+        IsOpen = true;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        // 모루 옆에 서서 모루 윗면을 내려다봄 (망치가 옆모습으로 보이도록 동쪽에서)
+        var player = FindAnyObjectByType<PlayerController>();
+        Vector3 a = anvil.transform.position;
+        float top = a.y + anvil.transform.lossyScale.y / 2;
+        if (player != null)
+            player.StandAndLook(new Vector3(a.x + viewDistance, player.transform.position.y, a.z), new Vector3(a.x, top + lookAbove, a.z));
+        var tm = anvil.GetComponentInChildren<TextMesh>();
+        if (tm != null) { label = tm.GetComponent<Renderer>(); label.enabled = false; }
+
+        anvil.OnStrike += ShowPop;
+        InventoryWindow.DropOutside = TryDropOnAnvil;
+        GameManager.Instance.ShowMessage("인벤토리에서 무기를 끌어다 모루 위에 놓으세요");
+    }
+
+    public void Close()
+    {
+        if (anvil != null) anvil.OnStrike -= ShowPop;
+        if (label != null) label.enabled = true;
+        InventoryWindow.DropOutside = null;
+        IsOpen = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    // 인벤토리 창 밖에 아이템을 놓았을 때: 놓은 곳이 모루 근처면 모루에 올림
+    bool TryDropOnAnvil(Item item, Vector2 screenPos)
+    {
+        if (!OverAnvil(screenPos)) return false;
+        return anvil.Place(item);
+    }
+
+    // 화면 좌표(왼쪽 아래 원점)가 모루 위인지: 모루에 맞거나, 화면에서 모루 중심과 가까우면 인정
+    bool OverAnvil(Vector2 screenPos)
+    {
+        var cam = Camera.main;
+        if (cam == null) return false;
+        if (Physics.Raycast(cam.ScreenPointToRay(screenPos), out var hit, 10f)
+            && hit.collider.GetComponentInParent<EnhanceAnvil>() == anvil) return true;
+        Vector3 c = cam.WorldToScreenPoint(anvil.transform.position);
+        return c.z > 0 && Vector2.Distance(screenPos, c) < Screen.height * 0.18f;
+    }
+
+    void Update()
+    {
+        if (!IsOpen || PauseMenu.IsOpen) return;
+        var mouse = Mouse.current;
+        var kb = Keyboard.current;
+
+        bool hit = kb != null && kb.spaceKey.wasPressedThisFrame;
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame && !InventoryWindow.Dragging)
+        {
+            Vector2 p = mouse.position.ReadValue();
+            Vector2 gui = new Vector2(p.x, Screen.height - p.y) / UIScale.S; // IMGUI 좌표(1920×1080 기준)
+            bool onUi = panelRect.Contains(gui) || InventoryWindow.PanelRect.Contains(gui);
+            if (!onUi && OverAnvil(p)) hit = true;
+        }
+        if (hit) anvil.Hit();
+    }
+
+    void ShowPop(EnhanceAnvil.StrikeResult r)
+    {
+        popTime = Time.time + 0.8f;
+        switch (r)
+        {
+            case EnhanceAnvil.StrikeResult.Success: popText = $"깡! +{anvil.Slot.level}"; popColor = new Color(1f, 0.85f, 0.3f); break;
+            case EnhanceAnvil.StrikeResult.Fail:    popText = "팅…";                     popColor = new Color(0.8f, 0.8f, 0.85f); break;
+            case EnhanceAnvil.StrikeResult.Drop:    popText = $"팅… -1";                 popColor = new Color(1f, 0.55f, 0.3f); break;
+            default:                                popText = "와장창!";                  popColor = new Color(1f, 0.3f, 0.3f); break;
+        }
+    }
+
+    void OnGUI()
+    {
+        if (!IsOpen || PauseMenu.IsOpen || anvil == null) return;
+        var gm = GameManager.Instance;
+        UIScale.Apply();
+
+        // 모루 위 "깡!" 글자 (위로 떠오르며 사라짐)
+        if (Time.time < popTime && Camera.main != null)
+        {
+            Vector3 sp = Camera.main.WorldToScreenPoint(anvil.transform.position + Vector3.up * 0.4f);
+            float k = 1 - (popTime - Time.time) / 0.8f;
+            var pos = new Vector2(sp.x, Screen.height - sp.y) / UIScale.S + Vector2.up * (-80 * k);
+            var st = new GUIStyle(GUI.skin.label) { fontSize = 64, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            popColor.a = 1 - k * k;
+            GUI.color = new Color(0, 0, 0, popColor.a * 0.6f);
+            GUI.Label(new Rect(pos.x - 197, pos.y - 37, 400, 80), popText, st);
+            GUI.color = popColor;
+            GUI.Label(new Rect(pos.x - 200, pos.y - 40, 400, 80), popText, st);
+            GUI.color = Color.white;
+        }
+
+        panelRect = new Rect(20, 150, 420, 560);
+        GUI.color = new Color(0, 0, 0, 0.8f);
+        GUI.DrawTexture(panelRect, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        var title = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold };
+        var body = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
+        var gold = new GUIStyle(body) { normal = { textColor = new Color(1f, 0.9f, 0.6f) } };
+        var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
+
+        float x = panelRect.x + 20, w = panelRect.width - 40, y = panelRect.y + 16;
+        GUI.Label(new Rect(x, y, w, 36), "강화 모루", title); y += 46;
+
+        var slot = anvil.Slot;
+        if (slot == null)
+        {
+            GUI.Label(new Rect(x, y, w, 80), "인벤토리에서 강화할 무기를\n끌어다 모루 위에 놓으세요", body);
+            y += 90;
+        }
+        else
+        {
+            GUI.Label(new Rect(x, y, w, 30), slot.Name, new GUIStyle(body) { fontSize = 24, fontStyle = FontStyle.Bold }); y += 34;
+            GUI.Label(new Rect(x, y, w, 26), $"시세 {slot.SellPrice} G", body); y += 30;
+            GUI.Label(new Rect(x, y, w, 26), slot.level >= anvil.maxLevel ? "최대 강화!" : anvil.Odds(), gold); y += 34;
+        }
+
+        GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 (보유 {gm.Stock(anvil.strikeMaterial)})", body); y += 34;
+        GUI.Label(new Rect(x, y, w, 50), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 56;
+
+        GUI.enabled = slot != null && !anvil.Swinging;
+        if (GUI.Button(new Rect(x, y, w, 50), "망치로 내려치기", btn)) anvil.Hit();
+        y += 60;
+        if (GUI.Button(new Rect(x, y, w, 50), "무기 회수", btn)) anvil.Retrieve();
+        GUI.enabled = true;
+        y += 60;
+
+        if (!string.IsNullOrEmpty(gm.Message))
+            GUI.Label(new Rect(x, y, w, 60), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
+
+        if (GUI.Button(new Rect(x, panelRect.yMax - 66, w, 50), "나가기", btn)) Close();
+        UIScale.Reset();
+    }
+}
