@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 일반 상점 주인: Q로 상품 고르기, E로 구매, F로 손에 든 물건 팔기 (시세의 60%)
+// 재료는 묶음(5개)으로 싸게, 무기·초급 마법북은 완제품이라 시세보다 비싸게 팜
+public class GeneralStore : Interactable
+{
+    public int bundleSize = 5;
+    public float bundleDiscount = 0.8f;   // 재료 묶음은 시세의 80%
+    public float productMarkup = 1.5f;    // 완제품은 시세의 150%
+    public float buyBackRate = 0.6f;      // 내 물건은 시세의 60%에 사 줌
+
+    class Goods { public ItemRecipe recipe; public int count; public int price; }
+
+    List<Goods> goods;
+    int selected;
+
+    void Build()
+    {
+        var gm = GameManager.Instance;
+        goods = new List<Goods>();
+        foreach (var m in gm.materialTypes)
+            goods.Add(new Goods { recipe = m, count = bundleSize, price = Mathf.CeilToInt(m.sellPrice * bundleSize * bundleDiscount) });
+        foreach (var w in gm.weapons)
+            goods.Add(new Goods { recipe = w, count = 1, price = Mathf.CeilToInt(w.sellPrice * productMarkup) });
+        foreach (var s in gm.scrolls)
+            goods.Add(new Goods { recipe = s, count = 1, price = Mathf.CeilToInt(s.sellPrice * productMarkup) });
+        foreach (var b in gm.books.FindAll(b => b.tier == 0))
+            goods.Add(new Goods { recipe = b, count = 1, price = Mathf.CeilToInt(b.sellPrice * productMarkup) });
+    }
+
+    Goods Current
+    {
+        get { if (goods == null) Build(); return goods[selected]; }
+    }
+
+    string GoodsName(Goods g) => g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;
+
+    public override string GetPrompt()
+    {
+        var held = GameManager.Instance.heldItem;
+        string sell = held != null ? $"   [F] {held.Name} 팔기 ({SellValue(held)} G)" : "";
+        return $"[E] {GoodsName(Current)} 사기 ({Current.price} G)   [Q] 다른 상품 ({selected + 1}/{goods.Count}){sell}";
+    }
+
+    public override void AltInteract()
+    {
+        if (goods == null) Build();
+        selected = (selected + 1) % goods.Count;
+    }
+
+    public override void Interact()
+    {
+        var gm = GameManager.Instance;
+        var g = Current;
+        if (gm.gold < g.price) { gm.ShowMessage("골드가 부족해요"); return; }
+
+        if (g.recipe.type == ItemType.Material)
+            gm.AddStock(g.recipe.name, g.count);
+        else if (!gm.AddItem(new Item(g.recipe))) { gm.ShowMessage("인벤토리가 가득 찼어요"); return; }
+
+        gm.gold -= g.price;
+        gm.ShowMessage($"{GoodsName(g)} 구매 (-{g.price} G)");
+    }
+
+    // 상점 주인은 장물·가짜를 받지 않음
+    int SellValue(Item item) => item.fake ? 0 : Mathf.Max(1, Mathf.FloorToInt(item.SellPrice * buyBackRate));
+
+    public override void Haggle()
+    {
+        var gm = GameManager.Instance;
+        var item = gm.heldItem;
+        if (item == null) { gm.ShowMessage("팔 물건을 손에 들어 주세요"); return; }
+        if (item.stolen) { gm.ShowMessage("\"장물은 안 받습니다. 암시장에나 가 보시죠.\""); return; }
+        if (item.fake) { gm.ShowMessage("\"이건 가짜잖아요. 안 삽니다.\""); return; }
+        int price = SellValue(item);
+        gm.heldItem = null;
+        gm.gold += price;
+        gm.ShowMessage($"{item.Name} 판매 (+{price} G)");
+    }
+}
