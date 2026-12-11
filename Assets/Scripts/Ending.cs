@@ -159,8 +159,20 @@ public class Ending : MonoBehaviour
         y += 44;
         GUI.Label(new Rect(0, y, W, 80), shown.title, title);
         y += 120;
-        GUI.Label(new Rect(W / 2 - 450, y, 900, 300), shown.text, body);
-        y += 320;
+        GUI.Label(new Rect(W / 2 - 450, y, 900, 240), shown.text, body);
+        y += 240;
+
+        // 후일담: 친해진 사람들의 그 뒤 이야기
+        if (gm != null)
+        {
+            var epi = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Italic, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = new Color(1f, 0.78f, 0.86f) } };
+            foreach (var line in Characters.Epilogues(gm))
+            {
+                GUI.Label(new Rect(W / 2 - 500, y, 1000, 30), line, epi);
+                y += 32;
+            }
+        }
+        y += 20;
         if (gm != null)
             GUI.Label(new Rect(0, y, W, 30),
                 $"{Calendar.DateString(gm.day)} · {gm.gold} G · 빚 {gm.debt} G · 신뢰 {gm.trust} · 명성 {gm.fame} · 뒷골목 {gm.shady}", info);

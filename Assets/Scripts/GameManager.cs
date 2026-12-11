@@ -127,6 +127,7 @@ public class GameManager : MonoBehaviour
         day++;
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
+        Characters.OnMorning(this); // 루나의 아침 귀띔
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         SaveSystem.Save(this);
     }

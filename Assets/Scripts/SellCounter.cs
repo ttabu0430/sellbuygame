@@ -140,7 +140,7 @@ public class SellCounter : Interactable
                 else gm.heldItem = null;
                 if (c.royal && !c.haggled)
                 {
-                    int bonus = Mathf.RoundToInt(pay * royalBonus);
+                    int bonus = Mathf.RoundToInt(pay * royalBonus * Characters.RoyalBonusMul(gm)); // 왕녀 효과
                     gm.gold += pay + bonus;
                     gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
                     gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G");
@@ -337,7 +337,7 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:
                 if (gm.gold < bribe) { gm.ShowMessage("뇌물 줄 골드가 부족해요"); return; }
                 gm.gold -= bribe;
-                if (Random.value < bribeSuccess)
+                if (Characters.BribeAlwaysWorks(gm) || Random.value < bribeSuccess) // 레이븐 효과
                 {
                     Reputation.Add(Reputation.Kind.Shady, 3, "경비병을 매수했어요");
                     gm.ShowMessage($"{c.displayName}: 흠흠, 오늘은 이상 없는 걸로 하지");
@@ -371,6 +371,14 @@ public class SellCounter : Interactable
     void Inspect(Customer c, int fineMul)
     {
         var gm = GM;
+        // 레이븐 효과: 검사 전에 장물·금지 물건을 숨겨 줌 (7일에 한 번)
+        bool hasBad = gm.bag.Exists(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband && !s.reserved);
+        if (hasBad && Characters.RavenHides(gm))
+        {
+            gm.ShowMessage($"레이븐이 미리 물건을 숨겨 줬어요. {c.displayName}: 이상 없군. 수고하시오", 4f);
+            CM.Finish("협조 고맙소");
+            return;
+        }
         int stolen = 0, banned = 0;
         foreach (var it in gm.bag.FindAll(i => i.stolen || i.Contraband))
         {

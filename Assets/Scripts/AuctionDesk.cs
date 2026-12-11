@@ -71,7 +71,9 @@ public class AuctionDesk : PanelStation
             GUI.color = Color.white;
 
             GUI.Label(new Rect(x + 14, y + 8, w - 300, 30), $"<b>{lot.item.Name}</b>", Label(22));
-            GUI.Label(new Rect(x + 14, y + 40, w - 300, 26), $"감정가 {lot.item.SellPrice} G · 크기 {lot.item.recipe.Size.x}×{lot.item.recipe.Size.y}칸", Label(17));
+            int hint = lot.state == 0 ? Characters.AuctionHint(gm, lot.rivalMax) : -1; // 클라라 효과
+            GUI.Label(new Rect(x + 14, y + 40, w - 300, 26), $"감정가 {lot.item.SellPrice} G · 크기 {lot.item.recipe.Size.x}×{lot.item.recipe.Size.y}칸"
+                + (hint > 0 ? $"  <color=#f9c>클라라: 약 {hint} G까지</color>" : ""), Label(17));
             string status = lot.state == 1 ? "<color=#9f9>낙찰받았어요</color>"
                           : lot.state == 2 ? $"<color=#f99>{lot.rival}에게 넘어갔어요</color>"
                           : lot.mine ? $"최고가 <b>{lot.price} G</b> (내 입찰)"

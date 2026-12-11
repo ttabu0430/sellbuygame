@@ -137,6 +137,7 @@ public class CustomerManager : MonoBehaviour
                 c.character = who.id;
                 lastType = who.customerType;
                 Characters.MarkVisit(gm, who);
+                Characters.ApplyPerks(c, gm);
             }
             else
             {
@@ -146,6 +147,7 @@ public class CustomerManager : MonoBehaviour
                 CustomerTypes.Setup(c, def.type, gm);
                 lastType = def.type;
                 TryMakeDisplayBuyer(c);
+                Characters.ApplyPerks(c, gm);
             }
         }
 
@@ -217,7 +219,7 @@ public class CustomerManager : MonoBehaviour
     {
         if (d.type == lastType) return 0;
         if (d.type == "경비병" && hasStolen) return d.weight * 3;
-        return d.weight;
+        return d.weight * Characters.WeightMul(GameManager.Instance, d.type); // 클라라·루나 효과
     }
 
     // 맡아 둔 물건 목록 (화면 오른쪽 위)

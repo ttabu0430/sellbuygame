@@ -18,6 +18,8 @@ public static class Characters
         public int fromDay;          // 이 날부터 옴
         public string[] smallTalk;   // 단계별 평소 대사 (0~3단계)
         public string[] stageEvents; // 1·2·3단계에 들려주는 이야기
+        public string[] perks;       // 1·2·3단계 이야기를 들으면 열리는 효과 (설명)
+        public string[] epilogue;    // 엔딩 후일담: 친한 사이, 특별한 사이, 다시 오지 않음
     }
 
     public static readonly string[] StageNames = { "처음 본 사이", "아는 사이", "친한 사이", "특별한 사이" };
@@ -28,6 +30,8 @@ public static class Characters
         new Def
         {
             id = "루나", displayName = "마법사 루나", customerType = "마법사", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
+            perks = new[] { "아침에 마법사 손님 귀띔", "가짜 마법북 감별", "상급 마법북을 싸게" },
+            epilogue = new[] { "루나는 가끔 가게에 들러 새로 나온 마법북 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
             smallTalk = new[]
             {
                 "이 가게… 예전에 자주 왔었어요. 책 냄새는 그대로네요.",
@@ -45,6 +49,8 @@ public static class Characters
         new Def
         {
             id = "클라라", displayName = "영애 클라라", customerType = "귀족", color = new Color(0.8f, 0.3f, 0.55f), fromDay = 4,
+            perks = new[] { "귀족 손님이 흥정에 덜 떠남", "귀족 손님이 자주 옴", "경매 경쟁자 한도 귀띔" },
+            epilogue = new[] { "클라라는 \"지나가던 길\"이라며 여전히 가게에 들른다.", "클라라는 사교 모임마다 이 가게를 자랑하고 다닌다. 물론 본인은 절대 인정하지 않는다.", null },
             smallTalk = new[]
             {
                 "흥, 전당포치고는 깔끔하네요. 칭찬은 아니에요.",
@@ -62,6 +68,8 @@ public static class Characters
         new Def
         {
             id = "레이븐", displayName = "도적 레이븐", customerType = "도적", color = new Color(0.15f, 0.15f, 0.2f), fromDay = 3,
+            perks = new[] { "도적의 장물을 20% 싸게", "경비병 검사 때 장물을 숨겨 줌 (주 1번)", "뇌물이 반드시 통함" },
+            epilogue = new[] { "레이븐은 여전히 밤이면 뒷문을 두드린다. 이번엔 빵 한 조각만 달라며.", "레이븐은 결국 손을 씻고, 가게 뒷문을 지키는 사람이 되었다.", "뒷골목 어딘가에서 레이븐이 이 가게 이름을 저주하고 있다고 한다." },
             smallTalk = new[]
             {
                 "물건 좋은 거 알잖아. 묻지 말고 사.",
@@ -79,6 +87,8 @@ public static class Characters
         new Def
         {
             id = "왕녀", displayName = "수상한 여행자", customerType = "정체를 숨긴 왕족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
+            perks = new[] { "왕족 사례금 1.5배", "주간 세금 10% 할인", "압류를 한 번 막아 줌" },
+            epilogue = new[] { "수상한 여행자는 가끔 편지를 보낸다. 봉투에는 왕실 문장이 찍혀 있다.", "왕녀는 진짜 모습으로 가게를 찾아와, 약속대로 똑같이 대해 달라며 웃었다.", null },
             smallTalk = new[]
             {
                 "이 마을은 처음이에요. 물건 구경 좀 해도 될까요?",
@@ -106,6 +116,8 @@ public static class Characters
         public int talkedDay;   // 마지막으로 대화한 날
         public bool gone;       // 다시 오지 않음
         public bool met;
+        public int perkDay = -99; // 레이븐: 마지막으로 장물을 숨겨 준 날
+        public bool perkUsed;     // 왕녀: 압류를 막아 줌
     }
 
     public static Def Find(string id) => All.Find(d => d.id == id);
@@ -168,7 +180,7 @@ public static class Characters
         if (reach > s.stage)
         {
             s.stage++;
-            return $"{d.displayName}: {d.stageEvents[s.stage - 1]}";
+            return $"{d.displayName}: {d.stageEvents[s.stage - 1]}\n(새 효과: {d.perks[s.stage - 1]})";
         }
         return $"{d.displayName}: {d.smallTalk[Mathf.Min(s.stage, d.smallTalk.Length - 1)]}";
     }
@@ -180,5 +192,130 @@ public static class Characters
         var s = Get(GameManager.Instance, c.character);
         s.affinity = 0;
         s.gone = true;
+    }
+
+    // ───────── 호감 효과 ─────────
+    // 그 단계의 이야기를 들어야 효과가 열림. 다시 오지 않는 인물은 효과 없음
+
+    public static bool Has(GameManager gm, string id, int stage)
+    {
+        if (gm == null) return false;
+        var s = gm.people.Find(p => p.id == id);
+        return s != null && !s.gone && s.stage >= stage;
+    }
+
+    // 루나 1단계: 아침에 오늘 마법사 손님이 찾을 책을 알려 줌
+    public static ItemRecipe tipBook;
+    public static int tipDay = -1;
+
+    public static void OnMorning(GameManager gm)
+    {
+        tipBook = null;
+        if (!Has(gm, "루나", 1) || gm.books.Count == 0) return;
+        tipBook = gm.books[Random.Range(0, gm.books.Count)];
+        tipDay = gm.day;
+        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipBook.name}을(를) 찾는 마법사가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
+    }
+
+    // 손님 등장 빈도 배수
+    public static int WeightMul(GameManager gm, string type)
+    {
+        if (type == "귀족" && Has(gm, "클라라", 2)) return 2;                           // 클라라 2단계
+        if (type == "마법사" && tipBook != null && tipDay == gm.day) return 3;          // 루나의 귀띔이 맞도록
+        return 1;
+    }
+
+    // 손님이 정해진 뒤 효과 적용
+    public static void ApplyPerks(Customer c, GameManager gm)
+    {
+        // 루나 1단계: 귀띔한 책을 찾는 마법사 (그날 한 명)
+        if (c.typeName == "마법사" && c.role == CustomerRole.Buyer && c.display == null && tipBook != null && tipDay == gm.day)
+        {
+            var book = tipBook;
+            c.wantText = book.name;
+            c.wants = i => i.recipe == book;
+            c.priceFactor = Random.Range(1.5f, 1.8f);
+            c.maxFactor = c.priceFactor * 1.2f;
+            c.remark = "(루나가 말한 그 손님이에요)";
+            tipBook = null;
+        }
+
+        // 루나 2단계: 가짜 마법북 감별
+        if (c.role == CustomerRole.Seller && c.offer != null && c.offer.fake && c.offer.recipe.type == ItemType.Book && Has(gm, "루나", 2))
+            c.remark = "(루나에게 배운 눈: 가짜 마법북이에요!)";
+
+        // 루나 3단계: 루나가 가끔 상급 마법북을 싸게 넘겨줌
+        if (c.character == "루나" && Has(gm, "루나", 3) && Random.value < 0.4f)
+        {
+            var tops = gm.books.FindAll(b => b.tier == 2);
+            if (tops.Count > 0)
+            {
+                var item = new Item(tops[Random.Range(0, tops.Count)]);
+                c.role = CustomerRole.Seller;
+                c.offer = item;
+                c.display = null;
+                c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.4f, 0.55f)));
+                c.minPrice = c.askPrice;
+                c.walkOffBase = 0f; c.walkOffStep = 0f;
+                c.remark = "(친구 가격으로 드릴게요)";
+            }
+        }
+
+        // 클라라 1단계: 귀족 손님이 흥정에 덜 떠남
+        if (c.typeName == "귀족" && Has(gm, "클라라", 1)) { c.walkOffBase *= 0.5f; c.walkOffStep *= 0.5f; }
+
+        // 레이븐 1단계: 도적의 장물을 20% 싸게
+        if (c.typeName == "도적" && c.role == CustomerRole.Seller && Has(gm, "레이븐", 1))
+        {
+            c.askPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * 0.8f));
+            c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.minPrice * 0.8f));
+        }
+    }
+
+    // 클라라 3단계: 경매 경쟁자가 얼마까지 부를지 (모르면 -1)
+    public static int AuctionHint(GameManager gm, int rivalMax) =>
+        Has(gm, "클라라", 3) ? Mathf.RoundToInt(rivalMax / 10f) * 10 : -1;
+
+    // 레이븐 2단계: 경비병 검사 때 장물·금지 물건을 숨겨 줌 (7일에 한 번)
+    public static bool RavenHides(GameManager gm)
+    {
+        if (!Has(gm, "레이븐", 2)) return false;
+        var s = Get(gm, "레이븐");
+        if (gm.day - s.perkDay < 7) return false;
+        s.perkDay = gm.day;
+        return true;
+    }
+
+    // 레이븐 3단계: 뇌물이 반드시 통함
+    public static bool BribeAlwaysWorks(GameManager gm) => Has(gm, "레이븐", 3);
+
+    // 왕녀 1단계: 왕족 사례금 1.5배
+    public static float RoyalBonusMul(GameManager gm) => Has(gm, "왕녀", 1) ? 1.5f : 1f;
+
+    // 왕녀 2단계: 주간 세금 10% 할인
+    public static float TaxMul(GameManager gm) => Has(gm, "왕녀", 2) ? 0.9f : 1f;
+
+    // 왕녀 3단계: 압류를 한 번 막아 줌
+    public static bool PrincessBlocksSeize(GameManager gm)
+    {
+        if (!Has(gm, "왕녀", 3)) return false;
+        var s = Get(gm, "왕녀");
+        if (s.perkUsed) return false;
+        s.perkUsed = true;
+        return true;
+    }
+
+    // 엔딩 후일담: 친한 사이 이상이거나 다시 오지 않게 된 인물
+    public static List<string> Epilogues(GameManager gm)
+    {
+        var lines = new List<string>();
+        foreach (var d in All)
+        {
+            var s = gm.people.Find(p => p.id == d.id);
+            if (s == null || !s.met) continue;
+            string line = s.gone ? d.epilogue[2] : s.stage >= 3 ? d.epilogue[1] : s.stage >= 2 ? d.epilogue[0] : null;
+            if (!string.IsNullOrEmpty(line)) lines.Add(line);
+        }
+        return lines;
     }
 }

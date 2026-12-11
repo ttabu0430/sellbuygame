@@ -53,9 +53,10 @@ public class WeeklyBill : MonoBehaviour
         }
 
         // 2) 이번 주 청구
-        int tax = Mathf.RoundToInt(gm.weekSales * taxRate);
+        int tax = Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm)); // 왕녀 효과: 10% 할인
         lines.Add($"임대료 {rent} G");
         lines.Add($"세금 {tax} G  (지난주 매출 {gm.weekSales} G의 {Mathf.RoundToInt(taxRate * 100)}%)");
+        if (Characters.TaxMul(gm) < 1f) lines.Add("  (왕녀 덕분에 세금 10% 할인)");
         int total = gm.debt + rent + tax;
         lines.Add($"합계 {total} G");
         lines.Add("");
@@ -75,7 +76,9 @@ public class WeeklyBill : MonoBehaviour
         {
             gm.missedWeeks++;
             lines.Add($"<color=#f99>{paid} G만 내고 {gm.debt} G가 빚으로 남았어요. (밀린 주 {gm.missedWeeks}번)</color>");
-            if (gm.missedWeeks >= seizeAfter) lines.Add(Seize(gm));
+            if (gm.missedWeeks >= seizeAfter && Characters.PrincessBlocksSeize(gm))
+                lines.Add("<color=#fc9>왕녀가 손을 써서 이번 압류를 막아 줬어요. (한 번뿐이에요)</color>");
+            else if (gm.missedWeeks >= seizeAfter) lines.Add(Seize(gm));
             else lines.Add($"{seizeAfter}주 연속 밀리면 물건을 압류해요.");
         }
         Show(string.Join("\n", lines));

@@ -91,7 +91,7 @@ public class Reputation : MonoBehaviour
 
     void DrawPanel(GameManager gm)
     {
-        const float w = 560, h = 800;
+        const float w = 560, h = 880;
         var box = new Rect(UIScale.W - w - 30, 120, w, h);
         GUI.color = new Color(0, 0, 0, 0.82f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
@@ -142,6 +142,12 @@ public class Reputation : MonoBehaviour
             GUI.DrawTexture(new Rect(x + bw - 160, y + 8, 160 * s.affinity / 100f, 8), Texture2D.whiteTexture);
             GUI.color = Color.white;
             y += 26;
+            if (!s.gone && s.stage > 0)
+            {
+                // 열린 효과
+                GUI.Label(new Rect(x + 16, y, bw - 16, 20), "효과: " + string.Join(" · ", d.perks, 0, s.stage), new GUIStyle(small) { normal = { textColor = new Color(1f, 0.75f, 0.85f) } });
+                y += 22;
+            }
         }
         if (!anyone) { GUI.Label(new Rect(x, y, bw, 24), "아직 다시 찾아온 사람이 없어요", small); y += 26; }
         y += 14;
