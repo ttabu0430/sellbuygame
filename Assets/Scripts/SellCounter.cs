@@ -113,6 +113,7 @@ public class SellCounter : Interactable
                 if (!isMaterial && !gm.CanFit(c.offer)) { gm.ShowMessage($"인벤토리에 {c.offer.recipe.Size.x}×{c.offer.recipe.Size.y}칸 자리가 없어요 (Tab으로 정리)"); return; }
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
+                if (c.offer.stolen) Reputation.Add(Reputation.Kind.Shady, 3, "도적에게 장물을 샀어요");
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
                 else gm.AddItem(c.offer);
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
@@ -126,11 +127,13 @@ public class SellCounter : Interactable
                 if (!c.Accepts(held)) { gm.ShowMessage($"손님은 {c.wantText}을(를) 원해요"); return; }
                 if (held.fake)
                 {
+                    Reputation.Add(Reputation.Kind.Trust, -5, "가짜를 팔려다 들켰어요");
                     gm.ShowMessage($"{c.displayName}: 이거 가짜잖아요!");
                     CM.Finish("가짜를 팔려고 하다니!");
                     return;
                 }
                 int pay = c.PayFor(held);
+                RepForSale(c, held, pay);
                 if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
                 else gm.heldItem = null;
                 if (c.royal && !c.haggled)
@@ -155,6 +158,7 @@ public class SellCounter : Interactable
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 var t = CM.AcceptPawn(c);
+                Reputation.Add(Reputation.Kind.Trust, 1, "전당 손님에게 돈을 빌려줬어요");
                 gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 (손님 {t.dueIn}명 뒤 {t.repay} G)");
                 CM.Finish("꼭 찾으러 올게요!");
                 break;
@@ -163,6 +167,7 @@ public class SellCounter : Interactable
                 gm.gold += c.ticket.repay;
                 gm.RecordSale(c.ticket.repay - c.ticket.loan); // 전당 이자만 매출
                 CM.tickets.Remove(c.ticket);
+                Reputation.Add(Reputation.Kind.Trust, 2, "맡은 물건을 약속대로 돌려줬어요");
                 gm.ShowMessage($"{c.ticket.item.Name}을(를) 돌려주고 {c.ticket.repay} G 받았어요");
                 CM.Finish("덕분에 살았어요, 고마워요!");
                 break;
@@ -174,6 +179,7 @@ public class SellCounter : Interactable
             case CustomerRole.Beggar:
                 if (gm.gold < c.beggarAsk) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.beggarAsk;
+                Reputation.Add(Reputation.Kind.Trust, 1, "거지를 도왔어요");
                 // 가끔 주워 온 재료로 보답
                 if (Random.value < 0.15f)
                 {
@@ -191,6 +197,26 @@ public class SellCounter : Interactable
                 CM.Finish("그럼 행운을 빌지");
                 break;
         }
+    }
+
+    // 손님에게 물건을 팔 때 평판
+    // 신뢰: 시세의 120% 이하면 +1, 150% 이상이면 바가지 -3. 왕족에게 정직하게 팔면 +5
+    // 명성: 손님 종류 (용사 +4, 수집가 +3, 귀족 +2, 기사·마법사 +1), 왕족 +5
+    // 뒷골목: 장물을 팔면 +2
+    void RepForSale(Customer c, Item item, int pay)
+    {
+        float factor = item.SellPrice > 0 ? pay / (float)item.SellPrice : 1f;
+        if (c.royal && !c.haggled)
+        {
+            Reputation.Add(Reputation.Kind.Trust, 5, "변장한 왕족에게 정직하게 팔았어요");
+            Reputation.Add(Reputation.Kind.Fame, 5, "왕족이 가게를 기억해요");
+        }
+        else if (factor >= 1.5f) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
+        else if (factor <= 1.2f) Reputation.Add(Reputation.Kind.Trust, 1, "정직한 값에 팔았어요");
+
+        int fame = c.typeName switch { "용사" => 4, "수집가" => 3, "귀족" => 2, "기사" => 1, "마법사" => 1, _ => 0 };
+        if (fame > 0) Reputation.Add(Reputation.Kind.Fame, fame, $"{c.typeName}에게 물건을 팔았어요");
+        if (item.stolen) Reputation.Add(Reputation.Kind.Shady, 2, "장물을 팔았어요");
     }
 
     // 구매 손님에게 내가 값을 불러서 팔기. 받아들이면 바로 그 값에 팔림
@@ -213,6 +239,7 @@ public class SellCounter : Interactable
         }
         else if (walkedOff)
         {
+            Reputation.Add(Reputation.Kind.Trust, -2, "바가지에 손님이 화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}: {price} G? 바가지도 정도가 있지!");
             CM.Finish("이런 가게엔 다시 안 와요!");
         }
@@ -238,6 +265,7 @@ public class SellCounter : Interactable
         }
         else if (walkedOff)
         {
+            Reputation.Add(Reputation.Kind.Trust, -2, "손님이 화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
@@ -273,17 +301,20 @@ public class SellCounter : Interactable
                 gm.gold -= bribe;
                 if (Random.value < bribeSuccess)
                 {
+                    Reputation.Add(Reputation.Kind.Shady, 3, "경비병을 매수했어요");
                     gm.ShowMessage($"{c.displayName}: 흠흠, 오늘은 이상 없는 걸로 하지");
                     CM.Finish("수고하시오");
                 }
                 else
                 {
+                    Reputation.Add(Reputation.Kind.Trust, -5, "뇌물이 들켰어요");
                     gm.ShowMessage($"{c.displayName}: 감히 경비병을 매수하려 들어?!");
                     Inspect(c, 2);
                 }
                 return;
 
             case CustomerRole.Beggar:
+                Reputation.Add(Reputation.Kind.Trust, -1, "거지를 쫓아냈어요");
                 gm.ShowMessage($"{c.displayName}을(를) 쫓아냈어요");
                 CM.Finish("흑흑...");
                 return;
@@ -312,11 +343,18 @@ public class SellCounter : Interactable
 
         if (stolen == 0 && banned == 0)
         {
+            Reputation.Add(Reputation.Kind.Trust, 2, "경비병 검사에서 이상 없었어요");
             gm.ShowMessage($"{c.displayName}: 이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");
             return;
         }
 
+        if (stolen > 0) Reputation.Add(Reputation.Kind.Trust, -3 * stolen, $"장물 {stolen}개가 적발됐어요");
+        if (banned > 0)
+        {
+            Reputation.Add(Reputation.Kind.Trust, -8 * banned, $"유통 금지 물건 {banned}개가 적발됐어요");
+            Reputation.Add(Reputation.Kind.Shady, 2 * banned, "유통 금지 물건을 다뤘어요");
+        }
         var parts = new System.Collections.Generic.List<string>();
         if (stolen > 0)
         {

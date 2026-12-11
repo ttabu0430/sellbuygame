@@ -101,6 +101,11 @@ public class GameManager : MonoBehaviour
 
     // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
+
+    // 평판 (Reputation): 신뢰는 아버지 덕에 30에서 시작
+    [System.NonSerialized] public int trust = 30, fame, shady;
+    public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
+    public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
     public void RecordSale(int amount) => weekSales += Mathf.Max(0, amount);
 
     // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
@@ -422,6 +427,6 @@ public class GameManager : MonoBehaviour
         if (Time.time < messageTime)
             GUI.Label(new Rect(0, sh / 2 + 65, sw, 30), message, center);
 
-        GUI.Label(new Rect(20, sh - 40, 1300, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
+        GUI.Label(new Rect(20, sh - 40, 1300, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · C 평판 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
     }
 }

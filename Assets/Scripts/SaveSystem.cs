@@ -54,6 +54,7 @@ public static class SaveSystem
         public bool night;
         public int rumorDay;
         public int weekSales, debt, missedWeeks;
+        public int trust = 30, fame, shady;
         public List<string> knownPlaces = new List<string>();
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
@@ -99,6 +100,7 @@ public static class SaveSystem
         {
             gold = gm.gold, day = gm.day, night = gm.night,
             weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks,
+            trust = gm.trust, fame = gm.fame, shady = gm.shady,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
         };
@@ -193,6 +195,7 @@ public static class SaveSystem
         gm.day = Mathf.Max(1, d.day);
         gm.night = d.night;
         gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks;
+        gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.knownPlaces.Clear();
         gm.knownPlaces.AddRange(d.knownPlaces);
         for (int i = 0; i < d.stockNames.Count; i++)
