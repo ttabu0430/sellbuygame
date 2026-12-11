@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 손님 종류 정의: 등장 빈도, 이름, 색, 가져오는/원하는 물건, 흥정 성격
-// 팔러 오는 물건은 무기 / 재료 / 마법북 3종류
+// 팔러 오는 물건: 무기 / 재료 / 마법북 / 스크롤 / 석상·사치품 / 몬스터 전리품 (유통 금지 전리품은 도적만 가져옴)
 public static class CustomerTypes
 {
     public class Def
@@ -42,8 +42,9 @@ public static class CustomerTypes
             case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·초급 마법북, 흔한 전리품을 싸게
             {
                 float r = Random.value;
-                var item = r < 0.3f ? Materials(gm, false, 2, 5) : r < 0.55f ? Weapon(gm, 0, 1)
-                         : r < 0.72f ? Scroll(gm) : r < 0.85f ? Book(gm, 0, 0) : Treasure(gm, null, 0, 0);
+                var item = r < 0.35f ? MonsterLoot.Pick(gm, 0, 0) // 일반 몬스터 전리품
+                         : r < 0.55f ? Materials(gm, false, 2, 5) : r < 0.7f ? Weapon(gm, 0, 1)
+                         : r < 0.82f ? Scroll(gm) : r < 0.92f ? Book(gm, 0, 0) : Treasure(gm, null, 0, 0);
                 Seller(c, item, 0.5f, 0.9f, 0.6f, 0.85f, 0.1f, 0.15f);
                 if (Random.value < 0.2f) c.remark = "(급처분!)"; // 사기꾼과 헷갈리게
                 break;
@@ -52,8 +53,9 @@ public static class CustomerTypes
             case "베테랑 모험가": // 마력석, 높은 무기, 중·상급 마법북, 귀한 전리품을 제값에
             {
                 float r = Random.value;
-                var item = r < 0.25f ? (Random.value < 0.5f ? Materials(gm, true, 1, 3) : Materials(gm, false, 5, 8))
-                         : r < 0.55f ? Weapon(gm, 2, 4) : r < 0.75f ? Book(gm, 1, 2) : Treasure(gm, null, 1, 2);
+                var item = r < 0.35f ? MonsterLoot.Pick(gm, 1, 2) // 고급·희귀 몬스터 전리품
+                         : r < 0.5f ? (Random.value < 0.5f ? Materials(gm, true, 1, 3) : Materials(gm, false, 5, 8))
+                         : r < 0.7f ? Weapon(gm, 2, 4) : r < 0.85f ? Book(gm, 1, 2) : Treasure(gm, null, 1, 2);
                 Seller(c, item, 0.9f, 1.2f, 0.85f, 0.97f, 0.4f, 0.3f);
                 break;
             }
@@ -61,7 +63,9 @@ public static class CustomerTypes
             case "도적": // 훔친 사치품·무기·마법북을 헐값에 (재료는 출처를 따질 수 없어서 안 다룸)
             {
                 float r = Random.value;
-                var item = r < 0.45f ? Treasure(gm, "사치품", 0, 2) : r < 0.75f ? Weapon(gm, 0, 3) : Book(gm, 0, 1);
+                var item = r < 0.35f ? Treasure(gm, "사치품", 0, 2) : r < 0.6f ? Weapon(gm, 0, 3)
+                         : r < 0.8f ? Book(gm, 0, 1)
+                         : Random.value < 0.4f ? MonsterLoot.Pick(gm, 1, 3, true) : MonsterLoot.Pick(gm, 0, 2); // 가끔 불길한 유통 금지 물건
                 item.stolen = true;
                 Seller(c, item, 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
                 c.remark = "(쉿, 출처는 묻지 마쇼)";
@@ -71,7 +75,8 @@ public static class CustomerTypes
             case "사기꾼": // 귀한 석상·보석, 비싼 무기, 상급 마법북처럼 보이는 가짜
             {
                 float r = Random.value;
-                var item = r < 0.4f ? Treasure(gm, null, 1, 2) : r < 0.7f ? Weapon(gm, 2, 4) : Book(gm, 1, 2);
+                var item = r < 0.3f ? Treasure(gm, null, 1, 2) : r < 0.55f ? Weapon(gm, 2, 4)
+                         : r < 0.75f ? Book(gm, 1, 2) : MonsterLoot.Pick(gm, 1, 3); // 가짜 몬스터 전리품
                 item.fake = true;
                 Seller(c, item, 0.4f, 0.7f, 0.6f, 0.85f, 0.15f, 0.2f);
                 if (Random.value < 0.7f) c.remark = "(급처분!)";
@@ -80,6 +85,13 @@ public static class CustomerTypes
 
             case "용사":
             {
+                if (Random.value < 0.25f) // 가끔 토벌한 괴물의 전리품을 팔러 옴 (영웅 80%, 전설 20%)
+                {
+                    var trophy = Random.value < 0.2f ? MonsterLoot.Pick(gm, 4, 4) : MonsterLoot.Pick(gm, 3, 3);
+                    Seller(c, trophy, 0.9f, 1.2f, 0.85f, 0.95f, 0.3f, 0.25f);
+                    c.remark = "(토벌 전리품)";
+                    break;
+                }
                 int lv = Random.Range(3, 7);
                 Buyer(c, $"무기 +{lv} 이상", i => i.recipe.type == ItemType.Weapon && i.level >= lv, 1.6f, 2.2f, 1.1f, 1.3f, 0.3f, 0.25f);
                 break;
@@ -93,8 +105,13 @@ public static class CustomerTypes
                 break;
             }
 
-            case "마법사": // 특정 속성 스크롤, 또는 특정 속성 마법북 일정 단계 이상
+            case "마법사": // 특정 속성 스크롤, 마법 재료로 쓸 몬스터 전리품, 또는 특정 속성 마법북 일정 단계 이상
             {
+                if (Random.value < 0.2f)
+                {
+                    Buyer(c, "몬스터 전리품 (고급 이상)", i => i.recipe.type == ItemType.Loot && i.recipe.tier >= 1 && !i.Contraband, 1.2f, 1.5f, 1.1f, 1.4f, 0.1f, 0.2f);
+                    break;
+                }
                 if (Random.value < 0.25f)
                 {
                     var s = gm.scrolls[Random.Range(0, gm.scrolls.Count)];
@@ -109,16 +126,18 @@ public static class CustomerTypes
                 break;
             }
 
-            case "수집가": // 석상, 상급 마법북, 고강화 무기를 아주 비싸게
+            case "수집가": // 귀한 몬스터 전리품, 석상, 상급 마법북, 고강화 무기를 아주 비싸게
             {
                 float r = Random.value;
-                if (r < 0.45f)
+                if (r < 0.3f)
+                    Buyer(c, "몬스터 전리품 (희귀 이상)", i => i.recipe.type == ItemType.Loot && i.recipe.tier >= 2 && !i.Contraband, 1.4f, 1.9f, 1.1f, 1.4f, 0.05f, 0.15f);
+                else if (r < 0.55f)
                 {
                     var statues = gm.treasures.FindAll(x => x.group == "석상");
                     var want = statues[Random.Range(0, statues.Count)];
                     Buyer(c, want.name, i => i.recipe == want, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
                 }
-                else if (r < 0.75f)
+                else if (r < 0.8f)
                 {
                     var tops = gm.books.FindAll(x => x.tier == 2);
                     var want = tops[Random.Range(0, tops.Count)];
@@ -137,11 +156,11 @@ public static class CustomerTypes
                 if (Random.value < 0.6f)
                     Buyer(c, "사치품", i => i.recipe.type == ItemType.Treasure && i.recipe.group == "사치품", 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
                 else
-                    Buyer(c, "값비싼 물건 (시세 50G 이상)", i => i.SellPrice >= 50, 1.3f, 1.8f, 1.0f, 1.15f, 0.5f, 0.3f);
+                    Buyer(c, "값비싼 물건 (시세 50G 이상)", i => i.SellPrice >= 50 && !i.Contraband, 1.3f, 1.8f, 1.0f, 1.15f, 0.5f, 0.3f);
                 break;
 
             case "구두쇠 상인": // 처음엔 짜게 부르지만 흥정으로 많이 올릴 수 있음
-                Buyer(c, "아무 물건", i => true, 0.6f, 0.9f, 1.4f, 1.8f, 0.05f, 0.1f);
+                Buyer(c, "아무 물건", i => !i.Contraband, 0.6f, 0.9f, 1.4f, 1.8f, 0.05f, 0.1f); // 유통 금지 물건은 암시장에서만
                 break;
 
             case "정체를 숨긴 왕족": // 소박한 물건(무기, 초급 마법북)을 원함. 흥정 없이 팔면 정체를 밝히고 큰 사례

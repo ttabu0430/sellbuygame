@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 물건 분류: 무기 / 재료 / 마법북 / 전리품(석상·사치품, 되팔기 전용) / 스크롤(합성하면 초급 마법북)
-public enum ItemType { Weapon, Material, Book, Treasure, Scroll }
+// 물건 분류: 무기 / 재료 / 마법북 / 전리품(석상·사치품, 되팔기 전용) / 스크롤(합성하면 초급 마법북) / 몬스터 전리품(MonsterLoot)
+public enum ItemType { Weapon, Material, Book, Treasure, Scroll, Loot }
 
 // 제작에 드는 재료 (재료 이름, 개수)
 [System.Serializable]
@@ -28,7 +28,7 @@ public class ItemRecipe
     public Vector3 heldScale = Vector3.one * 0.15f;
     public Vector3 heldRotation;
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
-    public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 어떤 물건을 금지할지는 아직 안 정함
+    public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 불길한 몬스터 전리품 22개 (MonsterLoot.Contraband)
 
     // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 창 4칸, 마법북 2×2
     public Vector2Int Size
@@ -275,6 +275,9 @@ public class GameManager : MonoBehaviour
     // 속성별 스크롤. 같은 속성 스크롤 2장을 합성하면 초급 마법북 1권
     public List<ItemRecipe> scrolls = MakeScrolls();
 
+    // 몬스터 전리품 423종 (코드에서 만듦, 씬에 저장하지 않음)
+    [System.NonSerialized] public List<ItemRecipe> loot = MonsterLoot.Make();
+
     static readonly string[] TierNames = { "초급", "중급", "상급" };
     static readonly int[] TierPrices = { 20, 50, 120 };
 
@@ -348,6 +351,7 @@ public class GameManager : MonoBehaviour
             ItemType.Weapon => weapons,
             ItemType.Treasure => treasures,
             ItemType.Book => books,
+            ItemType.Loot => loot,
             _ => scrolls,
         };
         return list.Find(r => r.name == name);

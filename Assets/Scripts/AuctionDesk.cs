@@ -40,8 +40,11 @@ public class AuctionDesk : PanelStation
         {
             Item it;
             float r = Random.value;
-            if (r < 0.4f) { var pool = gm.treasures.FindAll(t => t.tier >= 1); it = new Item(pool[Random.Range(0, pool.Count)]); }
-            else if (r < 0.7f) { var pool = gm.books.FindAll(b => b.tier == 2); it = new Item(pool[Random.Range(0, pool.Count)]); }
+            // 영웅 전리품 35%, 전설 전리품 10%, 귀한 석상·사치품 20%, 상급 마법북 15%, +3~6 무기 20%
+            if (r < 0.35f) it = MonsterLoot.Pick(gm, 3, 3);
+            else if (r < 0.45f) it = MonsterLoot.Pick(gm, 4, 4);
+            else if (r < 0.65f) { var pool = gm.treasures.FindAll(t => t.tier >= 1); it = new Item(pool[Random.Range(0, pool.Count)]); }
+            else if (r < 0.8f) { var pool = gm.books.FindAll(b => b.tier == 2); it = new Item(pool[Random.Range(0, pool.Count)]); }
             else it = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Random.Range(3, 7));
             int value = it.SellPrice;
             lots.Add(new Lot

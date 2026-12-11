@@ -2253,7 +2253,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 209423788}
-  m_Text: "\uC554\uC2DC\uC7A5\n(\uC900\uBE44 \uC911)"
+  m_Text: "\uC554\uC2DC\uC7A5"
   m_OffsetZ: 0
   m_CharacterSize: 0.04
   m_LineSpacing: 1
@@ -10954,6 +10954,7 @@ MonoBehaviour:
   pawnInterest: 0.3
   pawnReturnChance: 0.7
   displayBuyerChance: 1
+  characterChance: 0.25
   rumors:
   - place: "\uB3C4\uBC15\uC7A5"
     fromDay: 3
@@ -11019,22 +11020,22 @@ MonoBehaviour:
     needRumor: 0
     weekendOnly: 0
   - name: "\uB3C4\uBC15\uC7A5"
-    description: "\uC6B4\uC744 \uC2DC\uD5D8\uD574 \uBCF4\uB294 \uACF3 (\uC900\uBE44
-      \uC911)"
+    description: "\uAE30\uC0AC\uC640 \uC8FC\uC0AC\uC704 \uB0B4\uAE30, \uACA9\uD22C\uC7A5
+      \uB0B4\uAE30\uB97C \uD558\uB294 \uACF3"
     point: {fileID: 1536017155}
     nightOnly: 1
     needRumor: 1
     weekendOnly: 0
   - name: "\uC554\uC2DC\uC7A5"
-    description: "\uC218\uC0C1\uD55C \uBB3C\uAC74\uC774 \uC624\uAC00\uB294 \uB4B7\uACE8\uBAA9
-      \uC2DC\uC7A5 (\uC900\uBE44 \uC911)"
+    description: "\uBD88\uAE38\uD55C \uC720\uD1B5 \uAE08\uC9C0 \uBB3C\uAC74\uACFC
+      \uC7A5\uBB3C\uC774 \uC624\uAC00\uB294 \uB4B7\uACE8\uBAA9 \uC2DC\uC7A5"
     point: {fileID: 1871976486}
     nightOnly: 1
     needRumor: 0
     weekendOnly: 1
   - name: "\uACBD\uB9E4\uC7A5"
-    description: "\uADC0\uD55C \uBB3C\uAC74\uC774 \uACBD\uB9E4\uB85C \uAC70\uB798\uB418\uB294
-      \uACF3 (\uC900\uBE44 \uC911)"
+    description: "\uC601\uC6C5\xB7\uC804\uC124 \uC804\uB9AC\uD488 \uAC19\uC740 \uADC0\uD55C
+      \uBB3C\uAC74\uC774 \uACBD\uB9E4\uB85C \uAC70\uB798\uB418\uB294 \uACF3"
     point: {fileID: 2017183981}
     nightOnly: 0
     needRumor: 1
@@ -20116,6 +20117,7 @@ GameObject:
   - component: {fileID: 2119713602}
   - component: {fileID: 2119713601}
   - component: {fileID: 2119713600}
+  - component: {fileID: 2119713603}
   m_Layer: 0
   m_Name: Stall
   m_TagString: Untagged
@@ -20216,6 +20218,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2119713598}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2119713603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2119713598}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 669d53a32a0d61645b24baeb132ea1ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlackMarketStall
 --- !u!1 &2121334526
 GameObject:
   m_ObjectHideFlags: 0
