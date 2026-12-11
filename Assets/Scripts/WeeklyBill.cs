@@ -4,7 +4,7 @@ using UnityEngine;
 // 주간 정산: 매주 월요일 아침(잠에서 깬 직후) 가게 임대료 + 세금을 한 번에 냄
 // - 임대료: 고정 금액
 // - 세금: 지난주(월~일) 가게 카운터 매출의 일정 비율. 암시장·일반 상점에서 판 돈은 매출에 안 들어감
-// - 첫 납부는 firstPayDay(3월 16일 월요일)부터. 그 전 월요일(3월 9일)에는 안내만 함
+// - 첫 납부는 firstPayDay(9월 16일 월요일)부터. 그 전 월요일(9월 9일)에는 안내만 함
 // - 못 낸 돈은 빚으로 쌓이고 매주 이자가 붙음. seizeAfter주 연속 못 내면 가방·진열대의 가장 비싼 물건을 압류
 public class WeeklyBill : MonoBehaviour
 {
@@ -13,7 +13,7 @@ public class WeeklyBill : MonoBehaviour
     public int rent = 100;                        // 주간 임대료
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율
     [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (매주)
-    public int firstPayDay = 16;                  // 첫 납부일 (16일차 = 3월 16일 월요일)
+    public int firstPayDay = 16;                  // 첫 납부일 (16일차 = 9월 16일 월요일)
     public int seizeAfter = 2;                    // 몇 주 연속 못 내면 압류하는지
 
     string report;                                // 아침에 보여 줄 정산 결과 (null이면 안 보임)

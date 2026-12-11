@@ -3264,6 +3264,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SellCounter
   wholesaleRate: 0.5
   finePerStolen: 15
+  finePerContraband: 100
   bribe: 30
   bribeSuccess: 0.6
   royalBonus: 5
@@ -10177,6 +10178,7 @@ MonoBehaviour:
     heldScale: {x: 0.15, y: 0.15, z: 0.15}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uB098\uBB34"
     type: 1
     sellPrice: 3
@@ -10188,6 +10190,7 @@ MonoBehaviour:
     heldScale: {x: 0.15, y: 0.15, z: 0.15}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uAC00\uC8FD"
     type: 1
     sellPrice: 4
@@ -10199,6 +10202,7 @@ MonoBehaviour:
     heldScale: {x: 0.15, y: 0.15, z: 0.15}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uB9C8\uB825\uC11D"
     type: 1
     sellPrice: 15
@@ -10210,6 +10214,7 @@ MonoBehaviour:
     heldScale: {x: 0.15, y: 0.15, z: 0.15}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   weapons:
   - name: "\uAC80"
     type: 0
@@ -10224,6 +10229,7 @@ MonoBehaviour:
     heldScale: {x: 0.06, y: 0.06, z: 0.5}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uD65C"
     type: 0
     sellPrice: 18
@@ -10239,6 +10245,7 @@ MonoBehaviour:
     heldScale: {x: 0.04, y: 0.3, z: 0.04}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uCC3D"
     type: 0
     sellPrice: 20
@@ -10254,6 +10261,7 @@ MonoBehaviour:
     heldScale: {x: 0.03, y: 0.4, z: 0.03}
     heldRotation: {x: 90, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   treasures:
   - name: "\uC740 \uC220\uC794"
     type: 3
@@ -10266,6 +10274,7 @@ MonoBehaviour:
     heldScale: {x: 0.08, y: 0.08, z: 0.08}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uAE08 \uBAA9\uAC78\uC774"
     type: 3
     sellPrice: 60
@@ -10277,6 +10286,7 @@ MonoBehaviour:
     heldScale: {x: 0.12, y: 0.03, z: 0.12}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uBCF4\uC11D \uBC18\uC9C0"
     type: 3
     sellPrice: 95
@@ -10288,6 +10298,7 @@ MonoBehaviour:
     heldScale: {x: 0.06, y: 0.06, z: 0.06}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC791\uC740 \uC11D\uC0C1"
     type: 3
     sellPrice: 35
@@ -10299,6 +10310,7 @@ MonoBehaviour:
     heldScale: {x: 0.1, y: 0.12, z: 0.1}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC5EC\uC2E0 \uC11D\uC0C1"
     type: 3
     sellPrice: 110
@@ -10310,6 +10322,7 @@ MonoBehaviour:
     heldScale: {x: 0.12, y: 0.2, z: 0.12}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uACE0\uB300 \uC655\uC758 \uD749\uC0C1"
     type: 3
     sellPrice: 220
@@ -10321,6 +10334,7 @@ MonoBehaviour:
     heldScale: {x: 0.18, y: 0.2, z: 0.14}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   books:
   - name: "\uD654\uC5FC \uB9C8\uBC95\uBD81(\uCD08\uAE09)"
     type: 2
@@ -10337,6 +10351,7 @@ MonoBehaviour:
     heldScale: {x: 0.16, y: 0.04, z: 0.2}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uD654\uC5FC \uB9C8\uBC95\uBD81(\uC911\uAE09)"
     type: 2
     sellPrice: 50
@@ -10348,6 +10363,7 @@ MonoBehaviour:
     heldScale: {x: 0.17999999, y: 0.055, z: 0.22500001}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uD654\uC5FC \uB9C8\uBC95\uBD81(\uC0C1\uAE09)"
     type: 2
     sellPrice: 120
@@ -10359,6 +10375,7 @@ MonoBehaviour:
     heldScale: {x: 0.19999999, y: 0.07, z: 0.25}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC5BC\uC74C \uB9C8\uBC95\uBD81(\uCD08\uAE09)"
     type: 2
     sellPrice: 20
@@ -10374,6 +10391,7 @@ MonoBehaviour:
     heldScale: {x: 0.16, y: 0.04, z: 0.2}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC5BC\uC74C \uB9C8\uBC95\uBD81(\uC911\uAE09)"
     type: 2
     sellPrice: 50
@@ -10385,6 +10403,7 @@ MonoBehaviour:
     heldScale: {x: 0.17999999, y: 0.055, z: 0.22500001}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC5BC\uC74C \uB9C8\uBC95\uBD81(\uC0C1\uAE09)"
     type: 2
     sellPrice: 120
@@ -10396,6 +10415,7 @@ MonoBehaviour:
     heldScale: {x: 0.19999999, y: 0.07, z: 0.25}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uBC88\uAC1C \uB9C8\uBC95\uBD81(\uCD08\uAE09)"
     type: 2
     sellPrice: 20
@@ -10411,6 +10431,7 @@ MonoBehaviour:
     heldScale: {x: 0.16, y: 0.04, z: 0.2}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uBC88\uAC1C \uB9C8\uBC95\uBD81(\uC911\uAE09)"
     type: 2
     sellPrice: 50
@@ -10422,6 +10443,7 @@ MonoBehaviour:
     heldScale: {x: 0.17999999, y: 0.055, z: 0.22500001}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uBC88\uAC1C \uB9C8\uBC95\uBD81(\uC0C1\uAE09)"
     type: 2
     sellPrice: 120
@@ -10433,6 +10455,7 @@ MonoBehaviour:
     heldScale: {x: 0.19999999, y: 0.07, z: 0.25}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uCE58\uC720 \uB9C8\uBC95\uBD81(\uCD08\uAE09)"
     type: 2
     sellPrice: 20
@@ -10448,6 +10471,7 @@ MonoBehaviour:
     heldScale: {x: 0.16, y: 0.04, z: 0.2}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uCE58\uC720 \uB9C8\uBC95\uBD81(\uC911\uAE09)"
     type: 2
     sellPrice: 50
@@ -10459,6 +10483,7 @@ MonoBehaviour:
     heldScale: {x: 0.17999999, y: 0.055, z: 0.22500001}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uCE58\uC720 \uB9C8\uBC95\uBD81(\uC0C1\uAE09)"
     type: 2
     sellPrice: 120
@@ -10470,6 +10495,7 @@ MonoBehaviour:
     heldScale: {x: 0.19999999, y: 0.07, z: 0.25}
     heldRotation: {x: 0, y: 0, z: 0}
     size: {x: 0, y: 0}
+    contraband: 0
   scrolls:
   - name: "\uD654\uC5FC \uC2A4\uD06C\uB864"
     type: 4
@@ -10486,6 +10512,7 @@ MonoBehaviour:
     heldScale: {x: 0.05, y: 0.12, z: 0.05}
     heldRotation: {x: 0, y: 0, z: 90}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uC5BC\uC74C \uC2A4\uD06C\uB864"
     type: 4
     sellPrice: 8
@@ -10501,6 +10528,7 @@ MonoBehaviour:
     heldScale: {x: 0.05, y: 0.12, z: 0.05}
     heldRotation: {x: 0, y: 0, z: 90}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uBC88\uAC1C \uC2A4\uD06C\uB864"
     type: 4
     sellPrice: 8
@@ -10516,6 +10544,7 @@ MonoBehaviour:
     heldScale: {x: 0.05, y: 0.12, z: 0.05}
     heldRotation: {x: 0, y: 0, z: 90}
     size: {x: 0, y: 0}
+    contraband: 0
   - name: "\uCE58\uC720 \uC2A4\uD06C\uB864"
     type: 4
     sellPrice: 8
@@ -10531,6 +10560,7 @@ MonoBehaviour:
     heldScale: {x: 0.05, y: 0.12, z: 0.05}
     heldRotation: {x: 0, y: 0, z: 90}
     size: {x: 0, y: 0}
+    contraband: 0
 --- !u!4 &1115619793
 Transform:
   m_ObjectHideFlags: 0
@@ -14019,7 +14049,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1442132386}
-  m_Text: "1\uB144 3\uC6D4"
+  m_Text: "1\uB144 9\uC6D4"
   m_OffsetZ: 0
   m_CharacterSize: 0.013
   m_LineSpacing: 1
@@ -14786,7 +14816,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1525289738}
-  m_Text: 31
+  m_Text: 
   m_OffsetZ: 0
   m_CharacterSize: 0.011
   m_LineSpacing: 1
