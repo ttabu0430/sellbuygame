@@ -136,12 +136,14 @@ public class SellCounter : Interactable
                 {
                     int bonus = Mathf.RoundToInt(pay * royalBonus);
                     gm.gold += pay + bonus;
+                    gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
                     gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G");
                     CM.Finish("이 가게는 기억해 두겠소");
                 }
                 else
                 {
                     gm.gold += pay;
+                    gm.RecordSale(pay);
                     gm.ShowMessage($"{held.Name} 판매! +{pay} G");
                     CM.Finish("좋은 물건이네요!");
                 }
@@ -158,6 +160,7 @@ public class SellCounter : Interactable
 
             case CustomerRole.Redeem:
                 gm.gold += c.ticket.repay;
+                gm.RecordSale(c.ticket.repay - c.ticket.loan); // 전당 이자만 매출
                 CM.tickets.Remove(c.ticket);
                 gm.ShowMessage($"{c.ticket.item.Name}을(를) 돌려주고 {c.ticket.repay} G 받았어요");
                 CM.Finish("덕분에 살았어요, 고마워요!");
@@ -226,6 +229,7 @@ public class SellCounter : Interactable
             var item = gm.heldItem;
             int price = Wholesale(item);
             gm.gold += price;
+            gm.RecordSale(price);
             gm.heldItem = null;
             gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G");
             return;

@@ -31,6 +31,8 @@ public class Calendar : Interactable
         return new Date { year = year, month = month, date = left + 1, weekday = (StartWeekday + day - 1) % 7 };
     }
 
+    public static bool IsWeekend(int day) { int w = ToDate(day).weekday; return w == 0 || w == 6; }
+
     public static string DateString(int day)
     {
         var d = ToDate(day);

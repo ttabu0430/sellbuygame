@@ -824,6 +824,7 @@ MonoBehaviour:
   label: "\uC9C0\uD558\uACA9\uD22C\uC7A5\uC73C\uB85C \uB0B4\uB824\uAC00\uAE30"
   placeName: "\uC9C0\uD558\uACA9\uD22C\uC7A5"
   target: {fileID: 950515870}
+  weekendOnly: 1
 --- !u!23 &101915375
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -10141,6 +10142,7 @@ GameObject:
   - component: {fileID: 1115619797}
   - component: {fileID: 1115619798}
   - component: {fileID: 1115619799}
+  - component: {fileID: 1115619800}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -10610,36 +10612,42 @@ MonoBehaviour:
     point: {fileID: 1909611884}
     nightOnly: 0
     needRumor: 0
+    weekendOnly: 0
   - name: "\uC77C\uBC18 \uC0C1\uC810"
     description: "\uC7AC\uB8CC\xB7\uAE30\uBCF8 \uBB34\uAE30\xB7\uCD08\uAE09 \uB9C8\uBC95\uBD81\uC744
       \uC0AC\uACE0, \uBB3C\uAC74\uC744 \uD314 \uC218 \uC788\uB294 \uACF3"
     point: {fileID: 1339398975}
     nightOnly: 0
     needRumor: 0
+    weekendOnly: 0
   - name: "\uAE38\uB4DC"
     description: "\uBAA8\uD5D8\uAC00\uB4E4\uC774 \uC758\uB8B0\uB97C \uBC1B\uC544
       \uAC00\uB294 \uACF3 (\uC900\uBE44 \uC911)"
     point: {fileID: 381772994}
     nightOnly: 0
     needRumor: 0
+    weekendOnly: 0
   - name: "\uB3C4\uBC15\uC7A5"
     description: "\uC6B4\uC744 \uC2DC\uD5D8\uD574 \uBCF4\uB294 \uACF3 (\uC900\uBE44
       \uC911)"
     point: {fileID: 1536017155}
     nightOnly: 1
     needRumor: 1
+    weekendOnly: 0
   - name: "\uC554\uC2DC\uC7A5"
     description: "\uC218\uC0C1\uD55C \uBB3C\uAC74\uC774 \uC624\uAC00\uB294 \uB4B7\uACE8\uBAA9
       \uC2DC\uC7A5 (\uC900\uBE44 \uC911)"
     point: {fileID: 1871976486}
     nightOnly: 1
     needRumor: 0
+    weekendOnly: 1
   - name: "\uACBD\uB9E4\uC7A5"
     description: "\uADC0\uD55C \uBB3C\uAC74\uC774 \uACBD\uB9E4\uB85C \uAC70\uB798\uB418\uB294
       \uACF3 (\uC900\uBE44 \uC911)"
     point: {fileID: 2017183981}
     nightOnly: 0
     needRumor: 1
+    weekendOnly: 0
   current: "\uAC00\uAC8C"
 --- !u!114 &1115619797
 MonoBehaviour:
@@ -10681,6 +10689,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnvilPanel
   viewDistance: 1.7
   lookAbove: 0.2
+--- !u!114 &1115619800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1115619791}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c456f511f2d64e34d9f07ed4eeacb545, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeeklyBill
+  rent: 100
+  taxRate: 0.1
+  debtInterest: 0.1
+  firstPayDay: 16
+  seizeAfter: 2
 --- !u!1 &1118407126
 GameObject:
   m_ObjectHideFlags: 0
@@ -11943,6 +11968,7 @@ MonoBehaviour:
   label: "\uB3C4\uBC15\uC7A5\uC73C\uB85C \uC62C\uB77C\uAC00\uAE30"
   placeName: "\uB3C4\uBC15\uC7A5"
   target: {fileID: 1303335654}
+  weekendOnly: 0
 --- !u!23 &1212770340
 MeshRenderer:
   m_ObjectHideFlags: 0

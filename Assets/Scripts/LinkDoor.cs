@@ -6,11 +6,15 @@ public class LinkDoor : Interactable
     public string label = "들어가기";
     public string placeName;  // 도착하면 현재 위치로 표시할 이름
     public Transform target;  // 도착 위치와 바라보는 방향
+    public bool weekendOnly;  // 토·일에만 열림 (지하격투장)
 
-    public override string GetPrompt() => $"[E] {label}";
+    bool Closed => weekendOnly && GameManager.Instance != null && !Calendar.IsWeekend(GameManager.Instance.day);
+
+    public override string GetPrompt() => Closed ? $"{placeName} (주말(토·일)에만 열려요)" : $"[E] {label}";
 
     public override void Interact()
     {
+        if (Closed) { GameManager.Instance.ShowMessage($"{placeName}은(는) 주말(토·일)에만 열려요"); return; }
         var player = FindAnyObjectByType<PlayerController>();
         if (player != null && target != null) player.Teleport(target.position, target.rotation);
         if (TravelMenu.Instance != null) TravelMenu.Instance.current = placeName;

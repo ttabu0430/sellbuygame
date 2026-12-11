@@ -95,6 +95,10 @@ public class GameManager : MonoBehaviour
     // 하루 흐름: 낮(가게 영업) → 영업 종료하면 밤(제작·강화, 도박장·암시장 외출) → 침대에서 잠들면 다음 날 낮
     public bool night;
 
+    // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
+    [System.NonSerialized] public int weekSales, debt, missedWeeks;
+    public void RecordSale(int amount) => weekSales += Mathf.Max(0, amount);
+
     // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
     [System.NonSerialized] public List<string> knownPlaces = new List<string>();
     public bool Knows(string place) => knownPlaces.Contains(place);
@@ -110,8 +114,9 @@ public class GameManager : MonoBehaviour
     {
         night = false;
         day++;
-        SaveSystem.Save(this);
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
+        if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
+        SaveSystem.Save(this);
     }
 
     // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치. 고른 아이템이 곧 손에 든 아이템

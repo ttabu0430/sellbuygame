@@ -13,6 +13,7 @@ public class TravelMenu : MonoBehaviour
         public Transform point; // 도착 위치와 바라보는 방향
         public bool nightOnly;  // 밤에만 갈 수 있음 (도박장·암시장)
         public bool needRumor;  // 소문 손님에게 듣기 전에는 메뉴에 안 나옴 (도박장·경매장)
+        public bool weekendOnly; // 토·일에만 갈 수 있음 (암시장)
     }
 
     public static TravelMenu Instance { get; private set; }
@@ -78,9 +79,12 @@ public class TravelMenu : MonoBehaviour
         bool night = GameManager.Instance != null && GameManager.Instance.night;
         foreach (var d in others)
         {
-            bool closed = d.nightOnly && !night;
+            bool weekend = gm != null && Calendar.IsWeekend(gm.day);
+            bool closed = (d.nightOnly && !night) || (d.weekendOnly && !weekend);
             GUI.enabled = !closed;
-            string desc = closed ? "밤에만 열려요" : d.description;
+            string desc = !closed ? d.description
+                        : d.weekendOnly ? (d.nightOnly ? "주말(토·일) 밤에만 열려요" : "주말(토·일)에만 열려요")
+                        : "밤에만 열려요";
             if (GUI.Button(new Rect(panel.x + pad, y, w - pad * 2, rowH), $"{d.name}\n<size=15>{desc}</size>", btn))
                 Go(d);
             GUI.enabled = true;
