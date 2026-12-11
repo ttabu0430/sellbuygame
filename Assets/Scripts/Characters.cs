@@ -5,7 +5,7 @@ using UnityEngine;
 // - 인물은 평범한 손님 종류(마법사·귀족·도적·정체를 숨긴 왕족)의 거래를 하면서, 이름과 대사가 정해져 있음
 // - 하루에 인물은 한 명까지만 옴. 손님이 올 때마다 일정 확률로 인물이 대신 옴 (오래 안 온 인물일수록 잘 옴)
 // - 호감도 0~100: 거래하면 +5, 정직한 값이면 +3 더, 바가지 -5, 화나서 떠나면 -8, 돌려보내면 -2, 하루 첫 대화 +2
-// - 호감도 20 / 50 / 80을 넘으면 다음 대화에서 그 단계의 이야기를 들려줌. 아버지 이야기가 섞여 있음 (아버지의 비밀 엔딩)
+// - 호감도 20 / 50 / 80을 넘으면 다음 대화에서 그 단계의 이야기를 들려줌
 // - 레이븐을 경비대에 고발하면 다시 오지 않음
 public static class Characters
 {
@@ -18,7 +18,6 @@ public static class Characters
         public int fromDay;          // 이 날부터 옴
         public string[] smallTalk;   // 단계별 평소 대사 (0~3단계)
         public string[] stageEvents; // 1·2·3단계에 들려주는 이야기
-        public bool[] fatherStory;   // 그 이야기가 아버지 이야기인가
     }
 
     public static readonly string[] StageNames = { "처음 본 사이", "아는 사이", "친한 사이", "특별한 사이" };
@@ -42,7 +41,6 @@ public static class Characters
                 "아버지께서 가끔 밤늦게 누군가에게 편지를 쓰셨어요. 받는 사람 이름은 끝내 안 알려 주셨지만요.",
                 "…이 책, 당신 아버지가 맡겨 두신 거예요. 가게를 이을 사람이 생기면 전해 달라고. 이제야 드리네요.",
             },
-            fatherStory = new[] { true, true, true },
         },
         new Def
         {
@@ -60,7 +58,6 @@ public static class Characters
                 "사실 저도 어릴 때 집안 물건을 몰래 맡기러 온 적이 있어요. 당신 아버지가 돌려보내셨죠. \"아가씨는 이런 데 오면 안 된다\"고.",
                 "이 가게는… 제가 유일하게 마음 편히 오는 곳이에요. 다른 사람한텐 비밀이에요.",
             },
-            fatherStory = new[] { false, true, false },
         },
         new Def
         {
@@ -78,7 +75,6 @@ public static class Characters
                 "네 아버지, 뒷골목에서도 이름 있었어. 장물은 절대 안 받는 이상한 전당포 주인으로. 대신 배고픈 애들한테 빵은 줬지. 나도 그중 하나였어.",
                 "언젠가 손 씻으면, 여기서 일해도 돼? …농담이야. 반쯤은.",
             },
-            fatherStory = new[] { false, true, false },
         },
         new Def
         {
@@ -96,7 +92,6 @@ public static class Characters
                 "제 정체, 이미 눈치챘죠? …모른 척해 줘서 고마워요.",
                 "할아버지께서 젊었을 때 이 가게에 오신 적이 있대요. 정직한 주인이 있었다고, 그 이야기를 듣고 찾아온 거예요.",
             },
-            fatherStory = new[] { false, false, true },
         },
     };
 
@@ -173,7 +168,6 @@ public static class Characters
         if (reach > s.stage)
         {
             s.stage++;
-            if (d.fatherStory[s.stage - 1]) gm.stats.fatherStories++;
             return $"{d.displayName}: {d.stageEvents[s.stage - 1]}";
         }
         return $"{d.displayName}: {d.smallTalk[Mathf.Min(s.stage, d.smallTalk.Length - 1)]}";
