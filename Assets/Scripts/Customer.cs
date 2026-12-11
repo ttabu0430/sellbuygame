@@ -93,6 +93,22 @@ public class Customer : MonoBehaviour
         return false;
     }
 
+    // 내가 값을 부름 (구매 손님에게 팔 때). 손님의 최대치 이하면 그 값에 삼
+    // 넘으면 거절하고, 많이 넘을수록 화나서 떠날 확률이 커짐
+    public bool TryAsk(Item item, int price, out bool walkedOff)
+    {
+        walkedOff = false;
+        if (role != CustomerRole.Buyer || item == null || item.SellPrice <= 0) return false;
+        if (price > PayFor(item)) haggled = true; // 제시한 값보다 올려 불렀으면 흥정한 것으로 침
+        float f = price / (float)item.SellPrice;
+        if (f <= maxFactor) { priceFactor = f; RefreshBubble(); return true; }
+
+        haggleFails++;
+        float over = f / maxFactor - 1f; // 최대치를 얼마나 넘었나 (0.5 = 50% 넘음)
+        walkedOff = Random.value < walkOffBase + walkOffStep * (haggleFails - 1) + over;
+        return false;
+    }
+
     void RefreshBubble()
     {
         string body = role switch

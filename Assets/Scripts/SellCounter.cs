@@ -193,6 +193,32 @@ public class SellCounter : Interactable
         }
     }
 
+    // 구매 손님에게 내가 값을 불러서 팔기. 받아들이면 바로 그 값에 팔림
+    public bool CanAsk(Customer c) => c != null && c.role == CustomerRole.Buyer && c.Accepts(SaleItem(c));
+    public int CurrentOffer(Customer c) => CanAsk(c) ? c.PayFor(SaleItem(c)) : 0;
+
+    public void AskPrice(int price)
+    {
+        if (!TradePanel.IsOpen) return;
+        var c = Ready();
+        var gm = GM;
+        if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건을 드세요"); return; }
+        price = Mathf.Max(1, price);
+        var item = SaleItem(c);
+
+        if (c.TryAsk(item, price, out bool walkedOff))
+        {
+            gm.ShowMessage($"{c.displayName}: {price} G라... 좋아요, 사죠");
+            Interact(); // 정해진 값으로 판매 (왕족은 올려 부르면 사례 없음)
+        }
+        else if (walkedOff)
+        {
+            gm.ShowMessage($"{c.displayName}: {price} G? 바가지도 정도가 있지!");
+            CM.Finish("이런 가게엔 다시 안 와요!");
+        }
+        else gm.ShowMessage($"{c.displayName}: {price} G는 너무 비싸요. 좀 더 낮춰 봐요");
+    }
+
     public override void Haggle()
     {
         if (!TradePanel.IsOpen) return;

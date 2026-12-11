@@ -9,6 +9,8 @@ public class TradePanel : MonoBehaviour
     public static TradePanel Instance { get; private set; }
     public static bool IsOpen { get; private set; }
     public const float Width = 420;               // 거래 패널 너비 (1920×1080 기준)
+    // 내가 부르는 값 (손님이나 물건이 바뀌면 손님 제시값으로 다시 시작)
+    int ask; Customer askFor; Item askItem;
 
     public float clerkDistance = 2.6f;            // 손님과 주인 사이 거리 (카운터 너머)
     public float lookHeight = 1.2f;               // 바라보는 높이. 얼굴(1.6m)보다 낮게 봐서 얼굴이 화면 위쪽에 오게 함
@@ -114,6 +116,25 @@ public class TradePanel : MonoBehaviour
         {
             if (GUI.Button(new Rect(x, y, w, bh), counter.PrimaryLabel(c), btn)) counter.Interact();
             y += bh + gap;
+
+            // 구매 손님에게 팔 때: 내가 값을 불러 보기
+            if (counter.CanAsk(c))
+            {
+                var item = c.display != null ? c.display.item : gm.heldItem;
+                if (askFor != c || askItem != item) { askFor = c; askItem = item; ask = counter.CurrentOffer(c); }
+                GUI.Label(new Rect(x, y, w, 26), $"내가 부르는 값: <b>{ask} G</b>  <size=14>(시세 {item.SellPrice} G, 손님 제시 {counter.CurrentOffer(c)} G)</size>", new GUIStyle(body) { richText = true });
+                y += 30;
+                float sw = (w - gap * 3) / 4;
+                int step = Mathf.Max(1, item.SellPrice / 10);
+                if (GUI.Button(new Rect(x, y, sw, 40), $"-{step * 5}", btn)) ask -= step * 5;
+                if (GUI.Button(new Rect(x + (sw + gap), y, sw, 40), $"-{step}", btn)) ask -= step;
+                if (GUI.Button(new Rect(x + (sw + gap) * 2, y, sw, 40), $"+{step}", btn)) ask += step;
+                if (GUI.Button(new Rect(x + (sw + gap) * 3, y, sw, 40), $"+{step * 5}", btn)) ask += step * 5;
+                ask = Mathf.Max(1, ask);
+                y += 40 + gap;
+                if (GUI.Button(new Rect(x, y, w, bh), $"{ask} G에 팔겠다고 하기", btn)) counter.AskPrice(ask);
+                y += bh + gap;
+            }
 
             GUI.enabled = c.CanHaggle;
             if (GUI.Button(new Rect(x, y, (w - gap) / 2, bh), c.CanHaggle ? "흥정" : "흥정 불가", btn)) counter.Haggle();
