@@ -193,7 +193,7 @@ public static class SaveSystem
         if (d == null && slot != 0) d = Peek(0);
         if (d == null && !File.Exists(SlotPath(0)) && HasLegacy) d = FromLegacy();
 
-        if (d == null) return; // 새 게임
+        if (d == null) { gm.GiveStartingKit(); return; } // 새 게임: 아버지가 남긴 물건으로 시작
 
         gm.gold = d.gold;
         gm.day = Mathf.Max(1, d.day);

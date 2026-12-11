@@ -339,6 +339,17 @@ public class GameManager : MonoBehaviour
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
 
+    // 새 게임 시작 물건 (아버지가 남긴 것): 첫 손님부터 팔거나 만들 게 있도록
+    public void GiveStartingKit()
+    {
+        AddStock("철광석", 6);
+        AddStock("나무", 4);
+        AddStock("가죽", 2);
+        AddItem(new Item(weapons.Find(w => w.name == "검")));
+        AddItem(new Item(weapons.Find(w => w.name == "활")));
+        AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")));
+    }
+
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
     void Start() => SaveSystem.LoadWorld(this);
 
