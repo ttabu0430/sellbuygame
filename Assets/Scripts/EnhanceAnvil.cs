@@ -208,6 +208,13 @@ public class EnhanceAnvil : Interactable
         }
     }
 
+    // 저장 기록에서 되살릴 때: 무기를 모루에 바로 올려 둠
+    public void Restore(Item item)
+    {
+        slot = item;
+        Refresh();
+    }
+
     void Refresh()
     {
         if (visual != null) Destroy(visual);

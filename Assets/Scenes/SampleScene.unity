@@ -10160,7 +10160,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e72979503deffdb49a343fbe96a047b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  gold: 49
+  gold: 100
   day: 1
   night: 0
   materialTypes:

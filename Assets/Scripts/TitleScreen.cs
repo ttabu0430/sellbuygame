@@ -39,7 +39,10 @@ public class TitleScreen : MonoBehaviour
 
         GUI.enabled = SaveSystem.HasSave; // 저장 기록이 없으면 비활성
         if (GUI.Button(new Rect(cx - w / 2, y + (h + gap), w, h), "게임 시작", button))
+        {
+            SaveSystem.ContinueLatest(); // 가장 최근에 저장된 칸 (자동 저장 또는 직접 저장)
             SceneManager.LoadScene(gameScene);
+        }
         GUI.enabled = true;
 
         if (GUI.Button(new Rect(cx - w / 2, y + (h + gap) * 2, w, h), "종료", button))

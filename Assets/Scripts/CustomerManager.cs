@@ -38,7 +38,7 @@ public class CustomerManager : MonoBehaviour
     public readonly List<PawnTicket> tickets = new List<PawnTicket>();
 
     bool nextRequested;
-    int rumorDay;          // 소문 손님이 마지막으로 온 날
+    [System.NonSerialized] public int rumorDay; // 소문 손님이 마지막으로 온 날 (저장됨)
     string lastType;
     TextMesh labelTemplate;
 

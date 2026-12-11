@@ -43,6 +43,14 @@ public class DisplayStand : Interactable
     }
 
     // 팔렸거나 가져갔을 때
+    // 저장 기록에서 되살릴 때: 물건을 바로 올려 둠
+    public void Put(Item it)
+    {
+        Clear();
+        item = it;
+        visual = ItemVisual.PlaceOn(item, transform);
+    }
+
     public void Clear()
     {
         item = null;

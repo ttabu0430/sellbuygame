@@ -1,40 +1,304 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
-// 간단한 저장: 골드·날짜·낮밤·알게 된 장소·재료 창고만 PlayerPrefs에 저장 (인벤토리 아이템은 아직 저장 안 함)
+// 저장: 게임 상태 전체를 저장 칸 파일에 씀 (Application.persistentDataPath)
+// 칸: 자동 저장(save_auto.json, 덮어쓰기 전용 고정 칸) + 직접 저장 1~5번(save_slot1~5.json)
+// - 골드, 날짜, 낮·밤, 알게 된 장소, 재료 창고
+// - 가방 속 아이템 (위치·회전·손에 든 것 포함), 진열대 물건, 모루 위 무기, 맡아 둔 전당 물건
+// 자동 저장(10초마다·잠잘 때·게임 끌 때)은 자동 저장 칸만 덮어씀
+// 예전 방식(PlayerPrefs)으로 저장된 기록이 있으면 처음 불러올 때 옮겨 옴
 public static class SaveSystem
 {
-    const string KeyExists = "save_exists", KeyGold = "save_gold", KeyDay = "save_day", KeyNight = "save_night", KeyKnown = "save_known", KeyMat = "save_mat_";
+    const int Version = 2;
 
-    public static bool HasSave => PlayerPrefs.GetInt(KeyExists, 0) == 1;
+    // 저장 칸: 0번은 자동 저장(10초마다·잠잘 때·끌 때 덮어씀, 직접 저장 불가), 1~ManualSlots번은 ESC 메뉴에서 직접 저장
+    public const int ManualSlots = 5;
+    static string SlotPath(int slot) => Path.Combine(Application.persistentDataPath, slot == 0 ? "save_auto.json" : $"save_slot{slot}.json");
+    static string OldPath => Path.Combine(Application.persistentDataPath, "save.json"); // 칸이 생기기 전 기록
 
-    public static void Save(GameManager gm)
+    // 다음에 씬이 열릴 때 불러올 칸 (기본은 자동 저장)
+    static int loadSlot = 0;
+
+    [System.Serializable]
+    public class ItemData
     {
-        PlayerPrefs.SetInt(KeyExists, 1);
-        PlayerPrefs.SetInt(KeyGold, gm.gold);
-        PlayerPrefs.SetInt(KeyDay, gm.day);
-        PlayerPrefs.SetInt(KeyNight, gm.night ? 1 : 0);
-        PlayerPrefs.SetString(KeyKnown, string.Join("|", gm.knownPlaces));
-        for (int i = 0; i < gm.materialTypes.Count; i++)
-            PlayerPrefs.SetInt(KeyMat + gm.materialTypes[i].name, gm.stock[i]);
-        PlayerPrefs.Save();
+        public string recipe;
+        public ItemType type;
+        public int level, count = 1, x, y;
+        public bool stolen, fake, rotated;
     }
 
+    [System.Serializable]
+    public class TicketData
+    {
+        public ItemData item;
+        public string owner;
+        public int loan, repay, dueIn;
+        public bool willReturn;
+    }
+
+    [System.Serializable]
+    public class StandData
+    {
+        public int index;      // 진열대 순서 (위치 기준으로 정렬한 번호)
+        public ItemData item;
+    }
+
+    [System.Serializable]
+    public class Data
+    {
+        public int version = Version;
+        public string savedAt;   // 저장한 실제 시각 (메뉴 표시용)
+        public int gold, day = 1;
+        public bool night;
+        public int rumorDay;
+        public List<string> knownPlaces = new List<string>();
+        public List<string> stockNames = new List<string>();
+        public List<int> stockCounts = new List<int>();
+        public List<ItemData> bag = new List<ItemData>();
+        public int heldIndex = -1;                      // 가방 목록에서 손에 든 아이템 번호
+        public List<StandData> stands = new List<StandData>();
+        public ItemData anvil;                           // 모루 위 무기 (없으면 recipe가 빈 칸)
+        public List<TicketData> tickets = new List<TicketData>();
+    }
+
+    // 불러온 기록 중 씬 물건(진열대·모루·전당표)에 넣을 부분. GameManager.Start에서 LoadWorld로 넣음
+    static Data pending;
+
+    // 불러오기가 끝나기 전에는 저장하지 않음 (덜 불러온 상태로 덮어쓰는 것을 막음)
+    public static bool Ready { get; private set; }
+
+    static bool HasLegacy => PlayerPrefs.GetInt("save_exists", 0) == 1;
+    public static bool HasSave
+    {
+        get
+        {
+            if (HasLegacy || File.Exists(OldPath)) return true;
+            for (int i = 0; i <= ManualSlots; i++) if (File.Exists(SlotPath(i))) return true;
+            return false;
+        }
+    }
+
+    // ---------- 저장
+    // 자동 저장 (0번 칸)
+    public static void Save(GameManager gm) => Write(gm, 0);
+
+    // ESC 메뉴에서 직접 저장 (1번 칸부터). 자동 저장 칸에는 쓸 수 없음
+    public static bool SaveToSlot(GameManager gm, int slot)
+    {
+        if (slot < 1 || slot > ManualSlots) return false;
+        return Write(gm, slot);
+    }
+
+    static bool Write(GameManager gm, int slot)
+    {
+        if (!Ready || gm == null) return false;
+        var d = new Data
+        {
+            gold = gm.gold, day = gm.day, night = gm.night,
+            savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+            knownPlaces = new List<string>(gm.knownPlaces),
+        };
+        for (int i = 0; i < gm.materialTypes.Count; i++)
+        {
+            d.stockNames.Add(gm.materialTypes[i].name);
+            d.stockCounts.Add(gm.stock[i]);
+        }
+        foreach (var it in gm.bag) d.bag.Add(ToData(it));
+        d.heldIndex = gm.heldItem != null ? gm.bag.IndexOf(gm.heldItem) : -1;
+
+        var stands = SortedStands();
+        for (int i = 0; i < stands.Count; i++)
+            if (stands[i].item != null) d.stands.Add(new StandData { index = i, item = ToData(stands[i].item) });
+
+        var anvil = Object.FindAnyObjectByType<EnhanceAnvil>();
+        if (anvil != null && anvil.Slot != null) d.anvil = ToData(anvil.Slot);
+
+        var cm = CustomerManager.Instance;
+        if (cm != null)
+        {
+            d.rumorDay = cm.rumorDay;
+            foreach (var t in cm.tickets)
+                d.tickets.Add(new TicketData { item = ToData(t.item), owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
+            // 지금 거래 중인 진열품 손님이 있으면 그 물건은 아직 진열대에 있으므로 이미 저장됨
+        }
+
+        try
+        {
+            // 쓰다가 꺼져도 기존 기록이 깨지지 않게 임시 파일에 쓴 뒤 바꿔 끼움
+            string path = SlotPath(slot), tmp = path + ".tmp";
+            File.WriteAllText(tmp, JsonUtility.ToJson(d, true));
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+            return true;
+        }
+        catch (System.Exception e) { Debug.LogWarning($"저장 실패: {e.Message}"); return false; }
+    }
+
+    // 저장 칸 내용 (메뉴에 보여 줄 요약용). 비어 있으면 null
+    public static Data Peek(int slot)
+    {
+        string path = SlotPath(slot);
+        if (!File.Exists(path)) return null;
+        try { return JsonUtility.FromJson<Data>(File.ReadAllText(path)); }
+        catch { return null; }
+    }
+
+    // 고른 칸을 불러옴: 씬을 다시 열고, 새 GameManager가 그 칸을 읽음
+    // (지금 진행은 자동 저장되지 않음. 자동 저장 칸을 불러올 때 지금 상태로 덮어써지는 것을 막기 위해)
+    public static void LoadSlotAndRestart(int slot)
+    {
+        if (Peek(slot) == null) return;
+        loadSlot = slot;
+        Ready = false;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
+    // 타이틀의 '게임 시작': 가장 최근에 저장된 칸을 불러옴
+    public static void ContinueLatest()
+    {
+        int best = 0; System.DateTime bestTime = System.DateTime.MinValue;
+        for (int i = 0; i <= ManualSlots; i++)
+        {
+            string path = SlotPath(i);
+            if (!File.Exists(path)) continue;
+            var t = File.GetLastWriteTime(path);
+            if (t > bestTime) { bestTime = t; best = i; }
+        }
+        loadSlot = best;
+    }
+
+    // ---------- 불러오기 (GameManager.Awake): 게임 상태와 가방
     public static void Load(GameManager gm)
     {
-        if (!HasSave) return;
-        gm.gold = PlayerPrefs.GetInt(KeyGold, gm.gold);
-        gm.day = PlayerPrefs.GetInt(KeyDay, gm.day);
-        gm.night = PlayerPrefs.GetInt(KeyNight, 0) == 1;
+        Ready = false;
+        pending = null;
+        int slot = loadSlot;
+        loadSlot = 0;
+
+        // 칸이 생기기 전 기록(save.json)은 자동 저장 칸으로 옮김
+        if (File.Exists(OldPath) && !File.Exists(SlotPath(0)))
+            try { File.Move(OldPath, SlotPath(0)); } catch { }
+
+        Data d = Peek(slot);
+        if (d == null && slot != 0) d = Peek(0);
+        if (d == null && !File.Exists(SlotPath(0)) && HasLegacy) d = FromLegacy();
+
+        if (d == null) return; // 새 게임
+
+        gm.gold = d.gold;
+        gm.day = Mathf.Max(1, d.day);
+        gm.night = d.night;
         gm.knownPlaces.Clear();
-        foreach (var p in PlayerPrefs.GetString(KeyKnown, "").Split('|')) if (p != "") gm.knownPlaces.Add(p);
-        for (int i = 0; i < gm.materialTypes.Count; i++)
-            gm.stock[i] = PlayerPrefs.GetInt(KeyMat + gm.materialTypes[i].name, 0);
+        gm.knownPlaces.AddRange(d.knownPlaces);
+        for (int i = 0; i < d.stockNames.Count; i++)
+        {
+            int idx = gm.MaterialIndex(d.stockNames[i]);
+            if (idx >= 0) gm.stock[idx] = d.stockCounts[i];
+        }
+
+        gm.bag.Clear();
+        Item held = null;
+        for (int i = 0; i < d.bag.Count; i++)
+        {
+            var it = FromData(gm, d.bag[i]);
+            if (it == null) continue; // 없어진 아이템 종류는 건너뜀
+            if (!gm.Fits(it, it.x, it.y, it.rotated, null)) { if (!gm.CanFit(it)) continue; gm.AddItem(it); }
+            else gm.bag.Add(it);
+            if (i == d.heldIndex) held = it;
+        }
+        gm.Select(held);
+        pending = d;
     }
 
-    // 새 게임: 저장 기록 전체 삭제
+    // ---------- 불러오기 (GameManager.Start): 씬 물건들. 모든 Awake·OnEnable이 끝난 뒤라 진열대 목록이 채워져 있음
+    public static void LoadWorld(GameManager gm)
+    {
+        var d = pending;
+        pending = null;
+        if (d != null)
+        {
+            var stands = SortedStands();
+            foreach (var s in d.stands)
+            {
+                var it = FromData(gm, s.item);
+                if (it != null && s.index >= 0 && s.index < stands.Count) stands[s.index].Put(it);
+            }
+
+            var anvilItem = FromData(gm, d.anvil);
+            var anvil = Object.FindAnyObjectByType<EnhanceAnvil>();
+            if (anvilItem != null && anvil != null) anvil.Restore(anvilItem);
+
+            var cm = CustomerManager.Instance;
+            if (cm != null)
+            {
+                cm.rumorDay = d.rumorDay;
+                cm.tickets.Clear();
+                foreach (var t in d.tickets)
+                {
+                    var it = FromData(gm, t.item);
+                    if (it == null) continue;
+                    cm.tickets.Add(new PawnTicket { item = it, owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
+                }
+            }
+        }
+        Ready = true;
+    }
+
+    // 새 게임: 자동 저장 기록만 삭제 (직접 저장한 칸은 남겨 둠)
     public static void Delete()
     {
-        PlayerPrefs.DeleteAll();
+        loadSlot = 0;
+        if (File.Exists(SlotPath(0))) File.Delete(SlotPath(0));
+        if (File.Exists(OldPath)) File.Delete(OldPath);
+        foreach (var k in new[] { "save_exists", "save_gold", "save_day", "save_night", "save_known" }) PlayerPrefs.DeleteKey(k);
         PlayerPrefs.Save();
+    }
+
+    // ---------- 도우미
+    static List<DisplayStand> SortedStands()
+    {
+        var list = new List<DisplayStand>(DisplayStand.All);
+        list.Sort((a, b) =>
+        {
+            Vector3 p = a.transform.position, q = b.transform.position;
+            return p.z != q.z ? p.z.CompareTo(q.z) : p.x != q.x ? p.x.CompareTo(q.x) : p.y.CompareTo(q.y);
+        });
+        return list;
+    }
+
+    static ItemData ToData(Item it) => new ItemData
+    {
+        recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
+        stolen = it.stolen, fake = it.fake, x = it.x, y = it.y, rotated = it.rotated,
+    };
+
+    static Item FromData(GameManager gm, ItemData d)
+    {
+        if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
+        var r = gm.FindRecipe(d.type, d.recipe);
+        if (r == null) return null;
+        return new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, x = d.x, y = d.y, rotated = d.rotated };
+    }
+
+    // 예전 PlayerPrefs 기록 → 새 형식 (골드·날짜·낮밤·알게 된 장소·재료만 있었음)
+    static Data FromLegacy()
+    {
+        var d = new Data
+        {
+            gold = PlayerPrefs.GetInt("save_gold", 100),
+            day = PlayerPrefs.GetInt("save_day", 1),
+            night = PlayerPrefs.GetInt("save_night", 0) == 1,
+        };
+        foreach (var p in PlayerPrefs.GetString("save_known", "").Split('|')) if (p != "") d.knownPlaces.Add(p);
+        var gm = GameManager.Instance;
+        if (gm != null)
+            foreach (var m in gm.materialTypes)
+            {
+                d.stockNames.Add(m.name);
+                d.stockCounts.Add(PlayerPrefs.GetInt("save_mat_" + m.name, 0));
+            }
+        return d;
     }
 }

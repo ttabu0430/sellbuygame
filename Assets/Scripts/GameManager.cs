@@ -318,6 +318,23 @@ public class GameManager : MonoBehaviour
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
 
+    // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
+    void Start() => SaveSystem.LoadWorld(this);
+
+    // 저장 기록의 아이템 이름으로 설계도 찾기
+    public ItemRecipe FindRecipe(ItemType type, string name)
+    {
+        List<ItemRecipe> list = type switch
+        {
+            ItemType.Material => materialTypes,
+            ItemType.Weapon => weapons,
+            ItemType.Treasure => treasures,
+            ItemType.Book => books,
+            _ => scrolls,
+        };
+        return list.Find(r => r.name == name);
+    }
+
     // 10초마다, 그리고 게임을 끌 때 자동 저장
     float nextSave;
     void Update()
