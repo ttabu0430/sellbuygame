@@ -365,6 +365,23 @@ public class SellCounter : Interactable
         }
     }
 
+    // 손님이 너무 오래 기다림: 화내며 떠남. 경비병은 바로 검사
+    public void TimeOut(Customer c)
+    {
+        var gm = GM;
+        string last = Customer.NagLines(c)[3];
+        if (c.role == CustomerRole.Guard)
+        {
+            gm.ShowMessage($"{c.displayName}: {last}", 3f);
+            Inspect(c, 1);
+            return;
+        }
+        Reputation.Add(Reputation.Kind.Trust, -1, "손님을 너무 오래 기다리게 했어요");
+        Characters.Change(c, -5, "너무 오래 기다렸어요");
+        gm.ShowMessage($"{c.displayName}이(가) 기다리다 지쳐 떠났어요");
+        CM.Finish(last);
+    }
+
     // 경비병 검사 (fineMul배: 뇌물이 들키면 2배)
     // - 장물: 가방에서 압수 + 벌금 (가진 만큼만)
     // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (월요일 정산에 들어감)

@@ -103,6 +103,18 @@ public class TradePanel : MonoBehaviour
             }
             GUI.Label(new Rect(x, y, w, 30), $"{c.displayName}  <size=15>({sub})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
             y += 34;
+            if (c.patience > 0)
+            {
+                // 기다림 막대: 초록 → 빨강. 재촉 대사가 있으면 옆에
+                float left = c.PatienceLeft;
+                GUI.color = new Color(1, 1, 1, 0.15f);
+                GUI.DrawTexture(new Rect(x, y + 6, w, 8), Texture2D.whiteTexture);
+                GUI.color = Color.Lerp(new Color(0.95f, 0.3f, 0.25f), new Color(0.4f, 0.85f, 0.4f), left);
+                GUI.DrawTexture(new Rect(x, y + 6, w * left, 8), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                y += 20;
+                if (c.nag != "") { GUI.Label(new Rect(x, y, w, 24), $"\"{c.nag}\"", new GUIStyle(small) { normal = { textColor = new Color(1f, 0.8f, 0.4f) } }); y += 24; }
+            }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
             GUI.Label(new Rect(x, y, w, 80), counter.Describe(c), body);
             y += 90;

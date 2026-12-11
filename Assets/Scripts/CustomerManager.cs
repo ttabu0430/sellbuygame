@@ -43,6 +43,7 @@ public class CustomerManager : MonoBehaviour
     [System.NonSerialized] public int rumorDay; // 소문 손님이 마지막으로 온 날 (저장됨)
     string lastType;
     TextMesh labelTemplate;
+    SellCounter counter;
 
     void Awake() { Instance = this; }
 
@@ -58,6 +59,13 @@ public class CustomerManager : MonoBehaviour
         {
             nextRequested = false;
             Spawn();
+        }
+
+        // 너무 오래 기다린 손님
+        if (Current != null && Current.Arrived && Current.OutOfPatience)
+        {
+            if (counter == null) counter = FindAnyObjectByType<SellCounter>();
+            if (counter != null) counter.TimeOut(Current);
         }
     }
 
@@ -151,6 +159,8 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
+        c.patience = Customer.PatienceFor(c); // 기다려 주는 시간
+
         // 말풍선
         var bubble = Instantiate(labelTemplate.gameObject).GetComponent<TextMesh>();
         bubble.name = "Bubble";
@@ -218,8 +228,11 @@ public class CustomerManager : MonoBehaviour
     int Weight(CustomerTypes.Def d, bool hasStolen)
     {
         if (d.type == lastType) return 0;
-        if (d.type == "경비병" && hasStolen) return d.weight * 3;
-        return d.weight * Characters.WeightMul(GameManager.Instance, d.type); // 클라라·루나 효과
+        // 10배로 키워서 계산 (평판 배수가 소수라서)
+        var gm = GameManager.Instance;
+        float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type); // 인물 효과 · 평판 효과
+        if (d.type == "경비병" && hasStolen) w *= 3;
+        return Mathf.Max(1, Mathf.RoundToInt(w));
     }
 
     // 맡아 둔 물건 목록 (화면 오른쪽 위)

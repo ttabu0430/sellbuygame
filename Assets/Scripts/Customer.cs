@@ -54,6 +54,15 @@ public class Customer : MonoBehaviour
     public string character;    // 다시 찾아오는 인물이면 그 이름 (Characters)
 
     public bool Arrived { get; private set; }
+
+    // 기다림: 카운터에 도착한 뒤부터 시간이 흐름. 40% · 65% · 85%에 재촉하고, 다 차면 떠남 (경비병은 바로 검사)
+    public float patience;          // 기다려 주는 시간(초). 0이면 기다림 없음 (전당 찾기·소문 손님)
+    public float waited;
+    public int nagStage;            // 지금까지 한 재촉 수 (0~3)
+    public string nag = "";         // 마지막 재촉 대사
+    public bool OutOfPatience => patience > 0 && waited >= patience;
+    public float PatienceLeft => patience > 0 ? Mathf.Clamp01(1f - waited / patience) : 1f;
+    static readonly float[] NagAt = { 0.4f, 0.65f, 0.85f };
     public bool CanHaggle => role == CustomerRole.Seller || role == CustomerRole.Buyer || role == CustomerRole.Pawn;
 
     Vector3 spot, exit;
@@ -123,7 +132,7 @@ public class Customer : MonoBehaviour
             CustomerRole.Rumor  => "주인장, 재밌는 얘기 하나 해 줄까?",
             _ => "",
         };
-        bubble.text = $"{displayName}\n{body}{(remark != "" ? "\n" + remark : "")}";
+        bubble.text = $"{displayName}\n{body}{(remark != "" ? "\n" + remark : "")}{(nag != "" ? "\n" + nag : "")}";
     }
 
     public void Leave(string line)
@@ -150,5 +159,57 @@ public class Customer : MonoBehaviour
             Arrived = true;
             RefreshBubble();
         }
+
+        // 기다리는 동안 재촉
+        if (Arrived && patience > 0)
+        {
+            waited += Time.deltaTime;
+            if (nagStage < NagAt.Length && waited >= patience * NagAt[nagStage])
+            {
+                nag = NagLines(this)[nagStage];
+                nagStage++;
+                RefreshBubble();
+            }
+        }
+    }
+
+    // 손님 종류별 기다림 시간(초). 0이면 재촉하지 않음
+    public static float PatienceFor(Customer c)
+    {
+        if (c.role == CustomerRole.Redeem || c.role == CustomerRole.Rumor) return 0f;
+        if (!string.IsNullOrEmpty(c.character)) return 60f;
+        return c.typeName switch
+        {
+            "귀족" => 30f, "경비병" => 30f, "용사" => 40f, "구두쇠 상인" => 60f,
+            "거지" => 50f, "정체를 숨긴 왕족" => 60f, _ => 45f,
+        };
+    }
+
+    // 재촉 대사 3개 + 떠날 때 대사 1개
+    public static string[] NagLines(Customer c)
+    {
+        switch (c.character)
+        {
+            case "루나":   return new[] { "(책을 읽으며 기다린다)", "바쁘신가 봐요... 괜찮아요.", "오늘은 이만 가 볼까 봐요.", "다음에 또 올게요." };
+            case "클라라": return new[] { "흥, 날 이렇게 세워 두다니.", "...기다리는 거 아니에요. 그냥 서 있는 거예요.", "이제 정말 갈 거예요!", "흥! 다음엔 빨리 봐 줘요." };
+            case "레이븐": return new[] { "어이, 졸고 있어?", "여기 오래 서 있으면 곤란하다고.", "...먼저 간다.", "다음엔 빨리 해." };
+            case "왕녀":   return new[] { "(창밖을 구경한다)", "가게 구경도 재밌네요.", "슬슬 궁... 아니, 집에 가야 해서요.", "또 올게요!" };
+        }
+        return c.typeName switch
+        {
+            "도적"       => new[] { "이봐, 오래 서 있으면 눈에 띈다고.", "경비병 지나가기 전에 빨리 좀...", "마지막이다. 살 거야 말 거야?", "쳇, 시간 낭비했군." },
+            "사기꾼"     => new[] { "급한데... 빨리 좀 봐 주시죠?", "이 가격, 오늘만이에요!", "다른 가게도 탐내는 물건인데...", "흥, 기회를 놓치셨네요." },
+            "기사"       => new[] { "기사를 기다리게 하는 건 무례요.", "순찰 시간이 다가오는군.", "더는 지체할 수 없소.", "다른 가게를 찾겠소." },
+            "마법사"     => new[] { "...(책을 펼친다)", "한 챕터를 다 읽었는데요.", "주문 하나 외울 시간이었어요.", "시간이 아깝네요. 실례할게요." },
+            "수집가"     => new[] { "흐음, 진열대 구경이나 할까...", "기다림도 수집의 일부지만...", "이쯤 되면 인내심도 바닥이오.", "좋은 물건은 기다려 주지 않는 법이오." },
+            "귀족"       => new[] { "이 가게는 손님을 세워 두는 게 예법인가요?", "제 시간은 비싸답니다.", "더는 못 기다리겠군요. 실망이에요.", "다시는 안 와요!" },
+            "구두쇠 상인" => new[] { "기다린 만큼 깎아 줘야 하는 거 알지?", "시간도 돈이라고, 돈!", "에잉, 손해만 보고 가는군.", "다시는 안 와! 시간 값도 못 받고!" },
+            "용사"       => new[] { "마왕이 기다려 주진 않는데...", "동료들이 밖에서 기다려요.", "다음 마을 대장간으로 가야 하나...", "죄송해요, 갈 길이 멀어서!" },
+            "정체를 숨긴 왕족" => new[] { "(조용히 기다린다)", "이곳 사람들은 여유가 있군요.", "...슬슬 돌아가야 할 시간이네요.", "다음에 다시 오지요." },
+            "전당 손님"  => new[] { "저... 급하게 돈이 필요해서요.", "아이들이 기다리고 있어요...", "다른 데라도 알아봐야 하나...", "...알겠어요. 다른 데 가 볼게요." },
+            "거지"       => new[] { "한 푼만...", "배고파요...", "......", "(터덜터덜 걸어간다)" },
+            "경비병"     => new[] { "검사에 협조하시오.", "경비대를 기다리게 할 셈이오?", "마지막 경고요!", "더는 못 기다리오. 검사를 시작하겠소!" },
+            _            => new[] { "저기요, 주인장?", "아직 멀었어요? 던전 가야 하는데...", "에이, 다른 가게 가 볼까...", "됐어요, 딴 데 갈게요!" },
+        };
     }
 }

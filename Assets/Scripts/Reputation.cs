@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 //         아버지가 쌓아 둔 신뢰가 조금 남아 있어서 30에서 시작
 // - 명성: 모험가·귀족 사이에서 이름이 알려진 정도. 좋은 손님에게 좋은 물건을 팔수록 오름
 // - 뒷골목: 암흑가에서의 평판. 장물·뇌물 같은 뒷거래로 오름 (높을수록 떳떳하지 못한 가게)
-// 평판이 게임에 주는 효과(손님, 엔딩)는 아직 없음. 지금은 기록하고 보여 주기만 함
+// 평판이 손님에 주는 효과: 신뢰 → 전당 손님·초보 모험가, 명성 → 용사·수집가·귀족, 뒷골목 → 도적·경비병이 자주 옴 (CustomerMul)
+// 엔딩 판정에도 쓰임
 public class Reputation : MonoBehaviour
 {
     public static Reputation Instance { get; private set; }
@@ -17,9 +18,9 @@ public class Reputation : MonoBehaviour
     public static readonly string[] KindNames = { "신뢰", "명성", "뒷골목" };
     static readonly string[] KindDesc =
     {
-        "마을 사람들이 이 가게를 믿는 정도",
-        "모험가와 귀족 사이에 알려진 정도",
-        "암흑가에서의 평판 (높을수록 떳떳하지 못함)",
+        "마을 사람들이 믿는 정도 · 높을수록 전당 손님·초보 모험가가 자주 와요",
+        "모험가·귀족 사이에 알려진 정도 · 높을수록 용사·수집가·귀족이 자주 와요",
+        "암흑가에서의 평판 · 높을수록 도적과 경비병이 자주 와요",
     };
     static readonly string[][] Ranks =
     {
@@ -36,6 +37,21 @@ public class Reputation : MonoBehaviour
     void Awake() => Instance = this;
 
     public static string Rank(Kind k, int value) => Ranks[(int)k][Mathf.Clamp(value / 20, 0, 4)];
+
+    // 평판에 따른 손님 등장 배수 (평판 0 → 0.5배)
+    // 신뢰 30(시작) → 1.1배, 100 → 2.5배 / 명성·뒷골목 20 → 1배, 100 → 3배 / 경비병은 뒷골목 100에서 2배
+    public static float CustomerMul(GameManager gm, string type)
+    {
+        if (gm == null) return 1f;
+        switch (type)
+        {
+            case "전당 손님": case "초보 모험가": return 0.5f + gm.trust / 50f;
+            case "용사": case "수집가": case "귀족": return 0.5f + gm.fame / 40f;
+            case "도적": return 0.5f + gm.shady / 40f;
+            case "경비병": return 1f + gm.shady / 100f;
+        }
+        return 1f;
+    }
 
     // 평판 바꾸기. reason은 평판 창의 최근 기록에 남음
     public static void Add(Kind k, int amount, string reason)
@@ -145,8 +161,11 @@ public class Reputation : MonoBehaviour
             if (!s.gone && s.stage > 0)
             {
                 // 열린 효과
-                GUI.Label(new Rect(x + 16, y, bw - 16, 20), "효과: " + string.Join(" · ", d.perks, 0, s.stage), new GUIStyle(small) { normal = { textColor = new Color(1f, 0.75f, 0.85f) } });
-                y += 22;
+                var perkStyle = new GUIStyle(small) { wordWrap = true, normal = { textColor = new Color(1f, 0.75f, 0.85f) } };
+                string perkText = "효과: " + string.Join(" · ", d.perks, 0, s.stage);
+                float ph = perkStyle.CalcHeight(new GUIContent(perkText), bw - 16);
+                GUI.Label(new Rect(x + 16, y, bw - 16, ph), perkText, perkStyle);
+                y += ph + 2;
             }
         }
         if (!anyone) { GUI.Label(new Rect(x, y, bw, 24), "아직 다시 찾아온 사람이 없어요", small); y += 26; }
