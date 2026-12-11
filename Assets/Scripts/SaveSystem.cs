@@ -56,6 +56,7 @@ public static class SaveSystem
         public int weekSales, debt, missedWeeks;
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
+        public List<Characters.State> people = new List<Characters.State>();
         public List<string> knownPlaces = new List<string>();
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
@@ -103,6 +104,7 @@ public static class SaveSystem
             weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
+            people = gm.people,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
         };
@@ -199,6 +201,7 @@ public static class SaveSystem
         gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
+        gm.people = d.people ?? new List<Characters.State>();
         gm.knownPlaces.Clear();
         gm.knownPlaces.AddRange(d.knownPlaces);
         for (int i = 0; i < d.stockNames.Count; i++)

@@ -21,7 +21,7 @@ public class AuctionDesk : PanelStation
         public int state;      // 0 진행 중, 1 낙찰, 2 놓침
     }
 
-    static readonly string[] Rivals = { "수집가 오웬", "백작 바론", "상인 길드장 모라", "가면 쓴 신사", "마법사 실비아", "영애 클라라" };
+    static readonly string[] Rivals = { "수집가 오웬", "백작 바론", "상인 길드장 모라", "가면 쓴 신사", "마법사 실비아", "자작 오스카" };
 
     readonly List<Lot> lots = new List<Lot>();
     int lotsDay = -1;

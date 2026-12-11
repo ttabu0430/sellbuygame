@@ -114,6 +114,7 @@ public class SellCounter : Interactable
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 if (c.offer.stolen) Reputation.Add(Reputation.Kind.Shady, 3, "도적에게 장물을 샀어요");
+                Characters.Change(c, 5, "물건을 사 줬어요");
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
                 else gm.AddItem(c.offer);
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
@@ -128,6 +129,7 @@ public class SellCounter : Interactable
                 if (held.fake)
                 {
                     Reputation.Add(Reputation.Kind.Trust, -5, "가짜를 팔려다 들켰어요");
+                    Characters.Change(c, -5, "가짜를 팔려고 했어요");
                     gm.ShowMessage($"{c.displayName}: 이거 가짜잖아요!");
                     CM.Finish("가짜를 팔려고 하다니!");
                     return;
@@ -218,6 +220,11 @@ public class SellCounter : Interactable
         if (fame > 0) Reputation.Add(Reputation.Kind.Fame, fame, $"{c.typeName}에게 물건을 팔았어요");
         if (item.stolen) Reputation.Add(Reputation.Kind.Shady, 2, "장물을 팔았어요");
 
+        // 인물 호감도
+        Characters.Change(c, 5, "거래했어요");
+        if (factor >= 1.5f) Characters.Change(c, -5, "바가지를 씌웠어요");
+        else if (factor <= 1.2f) Characters.Change(c, 3, "정직한 값이었어요");
+
         // 엔딩 판정 기록
         var s = GM.stats;
         if (c.royal && !c.haggled) s.royalHonest++;
@@ -241,6 +248,7 @@ public class SellCounter : Interactable
         if (!CanReport(c)) return;
         gm.gold += reportReward;
         gm.stats.betrayedThieves = true;
+        Characters.Betrayed(c); // 레이븐이면 다시 오지 않음
         Reputation.Add(Reputation.Kind.Trust, 3, "도적을 경비대에 고발했어요");
         Reputation.Add(Reputation.Kind.Shady, -5, "도적들이 등을 돌렸어요");
         gm.ShowMessage($"{c.displayName}을(를) 경비대에 넘겼어요. 포상금 +{reportReward} G");
@@ -268,6 +276,7 @@ public class SellCounter : Interactable
         else if (walkedOff)
         {
             Reputation.Add(Reputation.Kind.Trust, -2, "바가지에 손님이 화가 나서 떠났어요");
+            Characters.Change(c, -8, "바가지에 화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}: {price} G? 바가지도 정도가 있지!");
             CM.Finish("이런 가게엔 다시 안 와요!");
         }
@@ -294,6 +303,7 @@ public class SellCounter : Interactable
         else if (walkedOff)
         {
             Reputation.Add(Reputation.Kind.Trust, -2, "손님이 화가 나서 떠났어요");
+            Characters.Change(c, -8, "화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
@@ -349,6 +359,7 @@ public class SellCounter : Interactable
 
             default:
                 gm.ShowMessage($"{c.displayName}을(를) 돌려보냈어요");
+                Characters.Change(c, -2, "돌려보냈어요");
                 CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
                 return;
         }

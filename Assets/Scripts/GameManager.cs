@@ -105,6 +105,7 @@ public class GameManager : MonoBehaviour
     // 평판 (Reputation): 신뢰는 아버지 덕에 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
     [System.NonSerialized] public RunStats stats = new RunStats(); // 엔딩 판정용 기록
+    [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
     public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
     public void RecordSale(int amount) => weekSales += Mathf.Max(0, amount);
@@ -391,10 +392,11 @@ public class GameManager : MonoBehaviour
     // 지금 보이는 메시지 (사라졌으면 빈 문자열)
     public string Message => Time.time < messageTime ? message : "";
 
-    public void ShowMessage(string text)
+    public void ShowMessage(string text) => ShowMessage(text, 2f);
+    public void ShowMessage(string text, float seconds)
     {
         message = text;
-        messageTime = Time.time + 2f;
+        messageTime = Time.time + seconds;
     }
 
     void OnGUI()

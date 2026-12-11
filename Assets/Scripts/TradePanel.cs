@@ -95,7 +95,13 @@ public class TradePanel : MonoBehaviour
         var c = counter.Ready();
         if (c != null)
         {
-            GUI.Label(new Rect(x, y, w, 30), $"{c.displayName}  <size=15>({c.typeName})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
+            string sub = c.typeName;
+            if (!string.IsNullOrEmpty(c.character))
+            {
+                var st = Characters.Get(gm, c.character);
+                sub = $"{Characters.StageNames[st.stage]} · 호감 {st.affinity}";
+            }
+            GUI.Label(new Rect(x, y, w, 30), $"{c.displayName}  <size=15>({sub})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
             y += 34;
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
             GUI.Label(new Rect(x, y, w, 80), counter.Describe(c), body);
@@ -144,6 +150,13 @@ public class TradePanel : MonoBehaviour
             GUI.enabled = true;
             y += bh + gap;
 
+            // 다시 찾아오는 인물: 이야기 나누기
+            if (!string.IsNullOrEmpty(c.character))
+            {
+                if (GUI.Button(new Rect(x, y, w, bh), "이야기 나누기", btn)) gm.ShowMessage(Characters.Talk(c), 8f);
+                y += bh + gap;
+            }
+
             // 장물을 팔러 온 도적: 경비대에 고발
             if (counter.CanReport(c))
             {
@@ -167,7 +180,7 @@ public class TradePanel : MonoBehaviour
 
         // 메시지
         if (!string.IsNullOrEmpty(gm.Message))
-            GUI.Label(new Rect(x, y, w, 70), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
+            GUI.Label(new Rect(x, y, w, 150), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
 
         if (GUI.Button(new Rect(x, panel.yMax - bh - 16, w, bh), "영업 종료", btn)) Close();
     }

@@ -26,6 +26,8 @@ public class CustomerManager : MonoBehaviour
         [TextArea] public string text; // 들려주는 이야기
     }
 
+    [Range(0, 1)] public float characterChance = 0.25f; // 손님이 올 때 인물이 대신 올 확률 (하루 한 명까지)
+
     public List<PlaceRumor> rumors = new List<PlaceRumor>
     {
         new PlaceRumor { place = "도박장", fromDay = 3, typeName = "소문 손님", displayName = "수상한 도박꾼", color = new Color(0.45f, 0.2f, 0.5f),
@@ -125,12 +127,26 @@ public class CustomerManager : MonoBehaviour
         else
         {
             foreach (var t in tickets) t.dueIn--;
-            var def = PickType(gm);
-            c = CreateBody(def.color);
-            c.displayName = def.names[Random.Range(0, def.names.Length)];
-            CustomerTypes.Setup(c, def.type, gm);
-            lastType = def.type;
-            TryMakeDisplayBuyer(c);
+            var who = Characters.PickVisitor(gm, characterChance);
+            if (who != null)
+            {
+                // 다시 찾아오는 인물
+                c = CreateBody(who.color);
+                c.displayName = who.displayName;
+                CustomerTypes.Setup(c, who.customerType, gm);
+                c.character = who.id;
+                lastType = who.customerType;
+                Characters.MarkVisit(gm, who);
+            }
+            else
+            {
+                var def = PickType(gm);
+                c = CreateBody(def.color);
+                c.displayName = def.names[Random.Range(0, def.names.Length)];
+                CustomerTypes.Setup(c, def.type, gm);
+                lastType = def.type;
+                TryMakeDisplayBuyer(c);
+            }
         }
 
         // 말풍선

@@ -17,14 +17,14 @@ public static class CustomerTypes
     {
         new Def { type = "초보 모험가",   weight = 14, color = new Color(0.45f, 0.7f, 0.4f),  names = new[] { "초보 모험가 핀", "초보 모험가 미아", "초보 모험가 토비" } },
         new Def { type = "베테랑 모험가", weight = 7,  color = new Color(0.3f, 0.45f, 0.25f), names = new[] { "베테랑 브람", "베테랑 세라", "베테랑 가렌" } },
-        new Def { type = "도적",          weight = 6,  color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 레이븐", "도적 쥐눈이" } },
+        new Def { type = "도적",          weight = 6,  color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 칼", "도적 쥐눈이" } },
         // 사기꾼은 평범한 모험가처럼 보이는 이름과 색을 씀
         new Def { type = "사기꾼",        weight = 5,  color = new Color(0.5f, 0.6f, 0.38f),  names = new[] { "모험가 카이", "모험가 로렌", "떠돌이 상인 벤" } },
         new Def { type = "용사",          weight = 3,  color = new Color(0.95f, 0.8f, 0.2f),  names = new[] { "용사 아르템", "용사 리아" } },
         new Def { type = "기사",          weight = 10, color = new Color(0.6f, 0.65f, 0.75f), names = new[] { "기사 에런", "기사 단테", "기사 모건" } },
-        new Def { type = "마법사",        weight = 8,  color = new Color(0.4f, 0.3f, 0.8f),   names = new[] { "마법사 루나", "마법사 오린", "마법사 실비아" } },
+        new Def { type = "마법사",        weight = 8,  color = new Color(0.4f, 0.3f, 0.8f),   names = new[] { "마법사 에드윈", "마법사 오린", "마법사 실비아" } },
         new Def { type = "수집가",        weight = 4,  color = new Color(0.6f, 0.4f, 0.2f),   names = new[] { "수집가 오웬", "수집가 로즈" } },
-        new Def { type = "귀족",          weight = 5,  color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "영애 클라라" } },
+        new Def { type = "귀족",          weight = 5,  color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "자작 오스카" } },
         new Def { type = "구두쇠 상인",   weight = 8,  color = new Color(0.55f, 0.5f, 0.35f), names = new[] { "구두쇠 상인 그림", "구두쇠 상인 페니" } },
         new Def { type = "전당 손님",     weight = 7,  color = new Color(0.65f, 0.55f, 0.45f), names = new[] { "농부 한스", "주민 마르타", "대장장이 볼크", "어부 톰" } },
         new Def { type = "경비병",        weight = 4,  color = new Color(0.25f, 0.35f, 0.6f), names = new[] { "경비병 로크", "경비대장 하겐" } },

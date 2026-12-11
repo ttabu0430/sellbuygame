@@ -51,6 +51,7 @@ public class Customer : MonoBehaviour
     public int beggarAsk = 5;
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
     public string rumorText;    // 소문 손님이 하는 이야기
+    public string character;    // 다시 찾아오는 인물이면 그 이름 (Characters)
 
     public bool Arrived { get; private set; }
     public bool CanHaggle => role == CustomerRole.Seller || role == CustomerRole.Buyer || role == CustomerRole.Pawn;

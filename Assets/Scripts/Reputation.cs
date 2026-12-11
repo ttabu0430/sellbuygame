@@ -55,6 +55,15 @@ public class Reputation : MonoBehaviour
         Instance.flashTime = Time.time + 3f;
     }
 
+    // 평판은 그대로 두고 최근 변화·알림에만 남김 (인물 호감도 등)
+    public static void Note(string text, bool up)
+    {
+        if (Instance == null) return;
+        Instance.log.Insert(0, (text, up));
+        if (Instance.log.Count > 8) Instance.log.RemoveAt(Instance.log.Count - 1);
+        Instance.flash = text; Instance.flashUp = up; Instance.flashTime = Time.time + 3f;
+    }
+
     void Update()
     {
         var kb = Keyboard.current;
@@ -82,7 +91,7 @@ public class Reputation : MonoBehaviour
 
     void DrawPanel(GameManager gm)
     {
-        const float w = 560, h = 560;
+        const float w = 560, h = 800;
         var box = new Rect(UIScale.W - w - 30, 120, w, h);
         GUI.color = new Color(0, 0, 0, 0.82f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
@@ -115,6 +124,27 @@ public class Reputation : MonoBehaviour
             GUI.Label(new Rect(x, y, bw, 24), KindDesc[i], small);
             y += 36;
         }
+
+        // 다시 찾아오는 인물 (만난 사람만)
+        GUI.Label(new Rect(x, y, bw, 28), "사람들", new GUIStyle(name) { fontSize = 18 });
+        y += 30;
+        bool anyone = false;
+        foreach (var d in Characters.All)
+        {
+            var s = gm.people.Find(p => p.id == d.id);
+            if (s == null || !s.met) continue;
+            anyone = true;
+            string state = s.gone ? "<color=#f99>다시 오지 않아요</color>" : $"{Characters.StageNames[s.stage]} · 호감 {s.affinity}";
+            GUI.Label(new Rect(x, y, bw, 24), $"{d.displayName}   <size=15>{state}</size>", new GUIStyle(logStyle) { richText = true, normal = { textColor = Color.white } });
+            GUI.color = new Color(1, 1, 1, 0.15f);
+            GUI.DrawTexture(new Rect(x + bw - 160, y + 8, 160, 8), Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.55f, 0.7f);
+            GUI.DrawTexture(new Rect(x + bw - 160, y + 8, 160 * s.affinity / 100f, 8), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            y += 26;
+        }
+        if (!anyone) { GUI.Label(new Rect(x, y, bw, 24), "아직 다시 찾아온 사람이 없어요", small); y += 26; }
+        y += 14;
 
         GUI.Label(new Rect(x, y, bw, 28), "최근 변화", new GUIStyle(name) { fontSize = 18 });
         y += 30;
