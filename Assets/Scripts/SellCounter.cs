@@ -9,6 +9,7 @@ public class SellCounter : Interactable
 {
     public float wholesaleRate = 0.5f;
     public int finePerStolen = 15;   // 장물 1개당 벌금
+    public int finePerContraband = 100; // 유통 금지 물건 1개당 벌금 (못 내면 빚)
     public int bribe = 30;           // 경비병 뇌물
     [Range(0, 1)] public float bribeSuccess = 0.6f;
     public float royalBonus = 5f;    // 왕족에게 흥정 없이 팔면 받는 배수
@@ -268,22 +269,45 @@ public class SellCounter : Interactable
         }
     }
 
-    // 경비병 검사: 인벤토리의 장물 압수 + 벌금 (fineMul배)
+    // 경비병 검사 (fineMul배: 뇌물이 들키면 2배)
+    // - 장물: 가방에서 압수 + 벌금 (가진 만큼만)
+    // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (월요일 정산에 들어감)
     void Inspect(Customer c, int fineMul)
     {
         var gm = GM;
-        int count = 0;
-        foreach (var it in gm.bag.FindAll(i => i.stolen)) { gm.RemoveItem(it); count++; }
+        int stolen = 0, banned = 0;
+        foreach (var it in gm.bag.FindAll(i => i.stolen || i.Contraband))
+        {
+            if (it.Contraband) banned++; else stolen++;
+            gm.RemoveItem(it);
+        }
+        foreach (var s in DisplayStand.All)
+            if (s.item != null && s.item.Contraband && !s.reserved) { banned++; s.Clear(); }
 
-        if (count == 0)
+        if (stolen == 0 && banned == 0)
         {
             gm.ShowMessage($"{c.displayName}: 이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");
             return;
         }
-        int fine = Mathf.Min(gm.gold, count * finePerStolen * fineMul);
-        gm.gold -= fine;
-        gm.ShowMessage($"장물 {count}개 압수! 벌금 -{fine} G");
-        CM.Finish("다음엔 조심하시오!");
+
+        var parts = new System.Collections.Generic.List<string>();
+        if (stolen > 0)
+        {
+            int fine = Mathf.Min(gm.gold, stolen * finePerStolen * fineMul);
+            gm.gold -= fine;
+            parts.Add($"장물 {stolen}개 압수, 벌금 -{fine} G");
+        }
+        if (banned > 0)
+        {
+            int fine = banned * finePerContraband * fineMul;
+            int paid = Mathf.Min(gm.gold, fine);
+            gm.gold -= paid;
+            gm.debt += fine - paid;
+            parts.Add(fine > paid ? $"유통 금지 물건 {banned}개 압수, 벌금 {fine} G (-{paid} G, 빚 +{fine - paid} G)"
+                                  : $"유통 금지 물건 {banned}개 압수, 벌금 -{fine} G");
+        }
+        gm.ShowMessage(string.Join(" / ", parts) + "!");
+        CM.Finish(banned > 0 ? "유통 금지 물건이라니, 다음엔 가게 문을 닫게 될 거요!" : "다음엔 조심하시오!");
     }
 }

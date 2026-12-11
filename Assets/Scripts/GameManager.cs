@@ -28,6 +28,7 @@ public class ItemRecipe
     public Vector3 heldScale = Vector3.one * 0.15f;
     public Vector3 heldRotation;
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
+    public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 어떤 물건을 금지할지는 아직 안 정함
 
     // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 창 4칸, 마법북 2×2
     public Vector2Int Size
@@ -79,7 +80,10 @@ public class Item
     public string Name =>
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
-        + (stolen ? " [장물]" : "");
+        + (stolen ? " [장물]" : "")
+        + (Contraband ? " [유통 금지]" : "");
+
+    public bool Contraband => recipe.contraband;
 
     // 시세. 무기는 강화할수록 크게 오름: +1 = 2배, +2 = 5배, +3 = 10배 ...
     public int SellPrice => recipe.sellPrice * (1 + level * level) * count;

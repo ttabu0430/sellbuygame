@@ -180,10 +180,11 @@ public class CustomerManager : MonoBehaviour
         return body.AddComponent<Customer>();
     }
 
-    // 가중치 랜덤. 바로 전과 같은 종류는 제외, 장물을 갖고 있으면 경비병이 더 자주 옴
+    // 가중치 랜덤. 바로 전과 같은 종류는 제외, 장물·유통 금지 물건을 갖고 있으면 경비병이 더 자주 옴
     CustomerTypes.Def PickType(GameManager gm)
     {
-        bool hasStolen = gm.bag.Exists(s => s.stolen);
+        bool hasStolen = gm.bag.Exists(s => s.stolen || s.Contraband)
+                      || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband);
 
         int total = 0;
         foreach (var d in CustomerTypes.All) total += Weight(d, hasStolen);
