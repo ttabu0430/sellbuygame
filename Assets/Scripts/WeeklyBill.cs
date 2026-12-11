@@ -114,7 +114,7 @@ public class WeeklyBill : MonoBehaviour
 
     void OnGUI()
     {
-        if (report == null || PauseMenu.IsOpen) return;
+        if (report == null || PauseMenu.IsOpen || Ending.IsOpen) return;
         GUI.depth = -6;
         UIScale.Apply();
         const float w = 620, h = 440;

@@ -133,6 +133,7 @@ public class EnhanceAnvil : Interactable
         else if (Random.Range(0, 100) < Chance)
         {
             slot.level++;
+            gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
             gm.ShowMessage($"깡! 강화 성공 → {slot.Name}");
             visual.name = slot.Name;
             StartCoroutine(Punch(visual.transform));

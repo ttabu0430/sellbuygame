@@ -21,6 +21,7 @@ public class Workbench : Interactable
 
         gm.Pay(Current.cost);
         gm.AddItem(new Item(Current));
+        gm.stats.crafted++;
         gm.ShowMessage($"{Current.name} 완성!");
     }
 }

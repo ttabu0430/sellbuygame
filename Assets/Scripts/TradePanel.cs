@@ -143,6 +143,13 @@ public class TradePanel : MonoBehaviour
             if (GUI.Button(new Rect(x + (w + gap) / 2, y, (w - gap) / 2, bh), refuse ?? "거절 불가", btn)) counter.AltInteract();
             GUI.enabled = true;
             y += bh + gap;
+
+            // 장물을 팔러 온 도적: 경비대에 고발
+            if (counter.CanReport(c))
+            {
+                if (GUI.Button(new Rect(x, y, w, bh), $"경비대에 고발 (포상금 +{counter.reportReward} G)", btn)) counter.Report();
+                y += bh + gap;
+            }
         }
         else if (cm.Current == null && gm.heldItem != null)
         {

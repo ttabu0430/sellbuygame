@@ -104,6 +104,7 @@ public class GameManager : MonoBehaviour
 
     // 평판 (Reputation): 신뢰는 아버지 덕에 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
+    [System.NonSerialized] public RunStats stats = new RunStats(); // 엔딩 판정용 기록
     public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
     public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
     public void RecordSale(int amount) => weekSales += Mathf.Max(0, amount);
@@ -125,6 +126,7 @@ public class GameManager : MonoBehaviour
         day++;
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
+        if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         SaveSystem.Save(this);
     }
 

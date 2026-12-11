@@ -217,6 +217,34 @@ public class SellCounter : Interactable
         int fame = c.typeName switch { "용사" => 4, "수집가" => 3, "귀족" => 2, "기사" => 1, "마법사" => 1, _ => 0 };
         if (fame > 0) Reputation.Add(Reputation.Kind.Fame, fame, $"{c.typeName}에게 물건을 팔았어요");
         if (item.stolen) Reputation.Add(Reputation.Kind.Shady, 2, "장물을 팔았어요");
+
+        // 엔딩 판정 기록
+        var s = GM.stats;
+        if (c.royal && !c.haggled) s.royalHonest++;
+        if (c.typeName == "용사") s.heroSales++;
+        else if (c.typeName == "수집가") s.collectorSales++;
+        else if (c.typeName == "귀족") s.nobleSales++;
+        if (item.recipe.type == ItemType.Weapon && item.level >= 5) s.soldPlus5++;
+        if (item.Contraband) s.contrabandSold++;
+    }
+
+    // 도적 고발: 장물을 팔러 온 도적을 경비대에 넘김
+    // 포상금 + 신뢰 오름, 뒷골목 평판 내려감. 도적들은 배신을 기억함 (뒷골목 평판이 60 이상이면 가게에 불을 지름 → 엔딩)
+    public int reportReward = 10;
+    public bool CanReport(Customer c) => c != null && c.role == CustomerRole.Seller && c.typeName == "도적";
+
+    public void Report()
+    {
+        if (!TradePanel.IsOpen) return;
+        var c = Ready();
+        var gm = GM;
+        if (!CanReport(c)) return;
+        gm.gold += reportReward;
+        gm.stats.betrayedThieves = true;
+        Reputation.Add(Reputation.Kind.Trust, 3, "도적을 경비대에 고발했어요");
+        Reputation.Add(Reputation.Kind.Shady, -5, "도적들이 등을 돌렸어요");
+        gm.ShowMessage($"{c.displayName}을(를) 경비대에 넘겼어요. 포상금 +{reportReward} G");
+        CM.Finish("두고 보자... 이 일은 잊지 않겠어");
     }
 
     // 구매 손님에게 내가 값을 불러서 팔기. 받아들이면 바로 그 값에 팔림
@@ -350,6 +378,7 @@ public class SellCounter : Interactable
         }
 
         if (stolen > 0) Reputation.Add(Reputation.Kind.Trust, -3 * stolen, $"장물 {stolen}개가 적발됐어요");
+        if (banned > 0) gm.stats.contrabandCaught++;
         if (banned > 0)
         {
             Reputation.Add(Reputation.Kind.Trust, -8 * banned, $"유통 금지 물건 {banned}개가 적발됐어요");
