@@ -49,7 +49,7 @@ public abstract class PanelStation : Interactable
         var gm = GameManager.Instance;
         UIScale.Apply();
         var box = new Rect((UIScale.W - PanelW) / 2, (UIScale.H - PanelH) / 2, PanelW, PanelH);
-        GUI.color = new Color(0, 0, 0, 0.88f);
+        GUI.color = new Color(0.06f, 0.05f, 0.05f, 1f); // 불투명: 뒤쪽 벽 글씨가 비치지 않게
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Color.white;
 

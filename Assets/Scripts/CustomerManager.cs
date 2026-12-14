@@ -50,7 +50,7 @@ public class CustomerManager : MonoBehaviour
 
     void Start()
     {
-        labelTemplate = FindAnyObjectByType<TextMesh>(); // 한글 폰트가 설정된 씬 라벨을 말풍선 틀로 사용
+        labelTemplate = FindAnyObjectByType<TextMesh>(); // 한글 폰트가 설정된 씬 글씨(달력 등)를 말풍선 틀로 사용
     }
 
     // 손님은 가게가 영업 중일 때 '다음 손님'을 불러야만 들어옴
@@ -183,6 +183,8 @@ public class CustomerManager : MonoBehaviour
         bubble.name = "Bubble";
         bubble.anchor = TextAnchor.LowerCenter;
         bubble.alignment = TextAlignment.Center;
+        bubble.characterSize = 0.04f; bubble.fontSize = 64; bubble.color = Color.white; // 틀이 달력 글씨여도 똑같이 보이게
+        bubble.GetComponent<MeshRenderer>().enabled = true; // 틀이 숨겨진 가까이 이름일 수도 있음
         bubble.transform.SetParent(c.transform, false);
         bubble.transform.localPosition = new Vector3(0, 1.1f, 0);
         bubble.transform.rotation = Quaternion.LookRotation(Vector3.right); // 가게 안쪽(서쪽)에서 읽히도록

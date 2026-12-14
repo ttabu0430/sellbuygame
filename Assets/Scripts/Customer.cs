@@ -44,6 +44,14 @@ public class Customer : MonoBehaviour
     public float walkOffBase = 0.2f, walkOffStep = 0.25f;
     public bool haggled;
 
+    // 거래 창에 보이는 겉모습. 변장한 손님은 진짜 종류 대신 겉모습만 보임 (사기꾼·왕족을 직접 가려내야 함)
+    public string ShownType => typeName switch
+    {
+        "사기꾼" => displayName.StartsWith("떠돌이") ? "떠돌이 상인" : "모험가",
+        "정체를 숨긴 왕족" => "나그네",
+        _ => typeName,
+    };
+
     // 특수
     public bool royal;          // 정체를 숨긴 왕족
     public PawnTicket ticket;   // 되찾으러 온 전당표
@@ -160,8 +168,8 @@ public class Customer : MonoBehaviour
             RefreshBubble();
         }
 
-        // 기다리는 동안 재촉
-        if (Arrived && patience > 0)
+        // 기다리는 동안 재촉. 흥정을 시작하면 이야기 중이므로 기다림이 멈춤 (흥정 실패로 떠날 수는 있음)
+        if (Arrived && patience > 0 && !haggled)
         {
             waited += Time.deltaTime;
             if (nagStage < NagAt.Length && waited >= patience * NagAt[nagStage])
@@ -180,7 +188,7 @@ public class Customer : MonoBehaviour
         if (!string.IsNullOrEmpty(c.character)) return 60f;
         return c.typeName switch
         {
-            "귀족" => 30f, "경비병" => 30f, "용사" => 40f, "구두쇠 상인" => 60f,
+            "귀족" => 40f, "경비병" => 40f, "용사" => 45f, "구두쇠 상인" => 60f,
             "거지" => 50f, "정체를 숨긴 왕족" => 60f, _ => 45f,
         };
     }

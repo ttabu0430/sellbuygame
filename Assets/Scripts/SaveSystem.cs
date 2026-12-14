@@ -87,7 +87,19 @@ public static class SaveSystem
 
     // ---------- 저장
     // 자동 저장 (0번 칸)
-    public static void Save(GameManager gm) => Write(gm, 0);
+    // 자동 저장. 에디터 시험 플레이에서는 꺼져 있음 (메뉴 Game2 > 시험 플레이 자동 저장으로 켤 수 있음)
+    public static void Save(GameManager gm)
+    {
+#if UNITY_EDITOR
+        if (!EditorAutoSave) return;
+#endif
+        Write(gm, 0);
+    }
+
+#if UNITY_EDITOR
+    public const string EditorAutoSaveKey = "Game2_EditorAutoSave";
+    public static bool EditorAutoSave => UnityEditor.EditorPrefs.GetBool(EditorAutoSaveKey, false);
+#endif
 
     // ESC 메뉴에서 직접 저장 (1번 칸부터). 자동 저장 칸에는 쓸 수 없음
     public static bool SaveToSlot(GameManager gm, int slot)

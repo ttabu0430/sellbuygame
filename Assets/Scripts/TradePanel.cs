@@ -100,7 +100,7 @@ public class TradePanel : MonoBehaviour
         var c = counter.Ready();
         if (c != null)
         {
-            string sub = c.typeName;
+            string sub = c.ShownType; // 변장한 손님은 겉모습만
             if (!string.IsNullOrEmpty(c.character))
             {
                 var st = Characters.Get(gm, c.character);
@@ -118,6 +118,7 @@ public class TradePanel : MonoBehaviour
                 GUI.DrawTexture(new Rect(x, y + 6, w * left, 8), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 y += 20;
+                if (c.haggled) { GUI.Label(new Rect(x, y - 6, w, 20), "흥정 중 · 기다려 줘요", new GUIStyle(small) { fontSize = 13, normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 16; }
                 if (c.nag != "") { GUI.Label(new Rect(x, y, w, 24), $"\"{c.nag}\"", new GUIStyle(small) { normal = { textColor = new Color(1f, 0.8f, 0.4f) } }); y += 24; }
             }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }

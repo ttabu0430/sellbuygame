@@ -50,7 +50,7 @@ public class DiceTable : PanelStation
         }
         GUI.enabled = true;
         y += 76;
-        GUI.Label(new Rect(x, y, w, 30), $"오늘까지 도박 수익: {gm.stats.casinoProfit} G", Label(18, false, TextAnchor.MiddleCenter));
+        GUI.Label(new Rect(x, y, w, 30), $"지금까지 도박 수익: {gm.stats.casinoProfit} G", Label(18, false, TextAnchor.MiddleCenter));
     }
 
     public void Roll(int bet)

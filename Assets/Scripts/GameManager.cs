@@ -473,8 +473,9 @@ public class GameManager : MonoBehaviour
         // 처음 며칠 안내 (평판 알림 줄 아래)
         if (!InventoryWindow.IsOpen && PanelStation.Current == null) FirstDaysGuide.Draw(this, 20, 150);
 
-        // 조준점
-        GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
+        // 조준점 (가운데 창이 열려 있으면 안 그림)
+        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen;
+        if (!windowOpen) GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
 
         if (!string.IsNullOrEmpty(prompt))
             GUI.Label(new Rect(0, sh / 2 + 30, sw, 30), prompt, center);
