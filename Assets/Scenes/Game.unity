@@ -2419,8 +2419,8 @@ GameObject:
   - component: {fileID: 205505927}
   - component: {fileID: 205505926}
   - component: {fileID: 205505925}
-  - component: {fileID: 205505924}
   - component: {fileID: 205505923}
+  - component: {fileID: 205505928}
   m_Layer: 0
   m_Name: Wanderer1
   m_TagString: Untagged
@@ -2455,24 +2455,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d65577493fe800140b79fdebf028c92e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NearLabel
-  label: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
+  label: "\uAD81\uC218 \uBBF8\uB77C"
   showDistance: 1.5
   height: 0.15
---- !u!114 &205505924
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 205505921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8442d982c3fdb5f46a150e7cd418d071, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GuildNpc
-  role: 6
-  npcName: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
-  line: 
 --- !u!23 &205505925
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2553,6 +2538,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 205505921}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &205505928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205505921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34cdb5ef134cfa7418fcdef58f19c558, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuildWanderer
+  who: 0
 --- !u!1 &209423788
 GameObject:
   m_ObjectHideFlags: 0
@@ -9647,8 +9645,8 @@ GameObject:
   - component: {fileID: 1007760517}
   - component: {fileID: 1007760516}
   - component: {fileID: 1007760515}
-  - component: {fileID: 1007760514}
   - component: {fileID: 1007760513}
+  - component: {fileID: 1007760518}
   m_Layer: 0
   m_Name: RivalOwner
   m_TagString: Untagged
@@ -9686,21 +9684,6 @@ MonoBehaviour:
   label: "\uACBD\uC7C1 \uC804\uB2F9\uD3EC \uC8FC\uC778"
   showDistance: 1.5
   height: 0.15
---- !u!114 &1007760514
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1007760511}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8442d982c3fdb5f46a150e7cd418d071, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GuildNpc
-  role: 5
-  npcName: "\uACBD\uC7C1 \uC804\uB2F9\uD3EC \uC8FC\uC778"
-  line: 
 --- !u!23 &1007760515
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9781,6 +9764,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1007760511}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1007760518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1007760511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9ca8451dd35b99429c4c0830595f8d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuildRival
+  npcName: "\uACBD\uC7C1 \uC804\uB2F9\uD3EC \uC8FC\uC778"
 --- !u!1 &1009259097
 GameObject:
   m_ObjectHideFlags: 0
@@ -15181,8 +15177,8 @@ GameObject:
   - component: {fileID: 1467326198}
   - component: {fileID: 1467326197}
   - component: {fileID: 1467326196}
-  - component: {fileID: 1467326195}
   - component: {fileID: 1467326194}
+  - component: {fileID: 1467326199}
   m_Layer: 0
   m_Name: Wanderer3
   m_TagString: Untagged
@@ -15217,24 +15213,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d65577493fe800140b79fdebf028c92e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NearLabel
-  label: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
+  label: "\uC2E0\uCC38 \uB9C8\uBC95\uC0AC \uD2F0\uC624"
   showDistance: 1.5
   height: 0.15
---- !u!114 &1467326195
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1467326192}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8442d982c3fdb5f46a150e7cd418d071, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GuildNpc
-  role: 6
-  npcName: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
-  line: 
 --- !u!23 &1467326196
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -15315,6 +15296,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1467326192}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1467326199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1467326192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34cdb5ef134cfa7418fcdef58f19c558, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuildWanderer
+  who: 2
 --- !u!1 &1472993256
 GameObject:
   m_ObjectHideFlags: 0
@@ -17764,8 +17758,8 @@ GameObject:
   - component: {fileID: 1747843347}
   - component: {fileID: 1747843346}
   - component: {fileID: 1747843345}
-  - component: {fileID: 1747843344}
   - component: {fileID: 1747843343}
+  - component: {fileID: 1747843348}
   m_Layer: 0
   m_Name: Wanderer2
   m_TagString: Untagged
@@ -17800,24 +17794,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d65577493fe800140b79fdebf028c92e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NearLabel
-  label: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
+  label: "\uB299\uC740 \uC804\uC0AC \uC624\uB974\uBC18"
   showDistance: 1.5
   height: 0.15
---- !u!114 &1747843344
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747843341}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8442d982c3fdb5f46a150e7cd418d071, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GuildNpc
-  role: 6
-  npcName: "\uB5A0\uB3CC\uC774 \uBAA8\uD5D8\uAC00"
-  line: 
 --- !u!23 &1747843345
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -17898,6 +17877,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1747843341}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1747843348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747843341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34cdb5ef134cfa7418fcdef58f19c558, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuildWanderer
+  who: 1
 --- !u!1 &1750929844
 GameObject:
   m_ObjectHideFlags: 0
