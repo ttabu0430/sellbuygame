@@ -170,7 +170,7 @@ public class AnvilPanel : MonoBehaviour
                 else
                 {
                     var to = WeaponEvolution.Result(slot, c);
-                    GUI.Label(new Rect(x, y, w, 50), $"촉매: {c.Name}\n→ {(to != null ? to.name : "?")} (시세 약 {(to != null ? to.sellPrice * (1 + slot.level * slot.level) : 0)} G)", body); y += 54;
+                    GUI.Label(new Rect(x, y, w, 50), $"촉매: {c.Name}\n→ {(to != null ? to.name : "?")} (시세 약 {(to != null ? Mathf.RoundToInt(to.sellPrice * Item.LevelFactor(slot.level)) : 0)} G)", body); y += 54;
                     GUI.Label(new Rect(x, y, w, 50), anvil.EvolveOdds(), new GUIStyle(gold) { fontSize = 15 }); y += 50;
                 }
             }
@@ -188,9 +188,10 @@ public class AnvilPanel : MonoBehaviour
         if (evolving)
             GUI.Label(new Rect(x, y, w, 26), $"진화 1번: 촉매 1개 · {WeaponEvolution.Minutes}분 (지금 {GameManager.ClockText(gm.clock)})", body);
         else
-            GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 · {GameManager.StrikeMinutes}분 (보유 {gm.Stock(anvil.strikeMaterial)} · 지금 {GameManager.ClockText(gm.clock)})", body);
-        y += 34;
-        GUI.Label(new Rect(x, y, w, 50), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 56;
+            GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {EnhanceAnvil.CostText(slot != null ? slot.level : 0)} · {GameManager.StrikeMinutes}분", body);
+        y += 30;
+        GUI.Label(new Rect(x, y, w, 24), $"보유: 철광석 {gm.Stock("철광석")} · 마력석 {gm.Stock("마력석")} · 지금 {GameManager.ClockText(gm.clock)}", new GUIStyle(body) { fontSize = 15 }); y += 28;
+        GUI.Label(new Rect(x, y, w, 30), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 34;
 
         GUI.enabled = slot != null && !anvil.Swinging;
         if (GUI.Button(new Rect(x, y, w, 50), evolving ? "진화 시도" : "망치로 내려치기", btn)) anvil.Hit();

@@ -267,7 +267,7 @@ public class EvolutionGuide : MonoBehaviour
     {
         string cat = WeaponEvolution.Categories[codexCat];
         var list = WeaponEvolution.All.FindAll(r => WeaponEvolution.Category(r) == cat && BaseOk(r));
-        y = Line(x, y, w, "<size=15>만들어 본 무기는 초록색 ✓. 기본 시세는 강화 +0 기준이에요 (+n이면 × (1 + n²))</size>");
+        y = Line(x, y, w, "<size=15>만들어 본 무기는 초록색 ✓. 기본 시세는 강화 +0 기준이에요 (+n이면 × (1 + n + n²÷3), +5면 약 14배)</size>");
         const int cols = 3;
         float cw = w / cols;
         for (int i = 0; i < list.Count; i++)
@@ -301,6 +301,10 @@ public class EvolutionGuide : MonoBehaviour
             for (var r = gm.NextBook(s); r != null; r = gm.NextBook(r)) chain.Add(r.name);
             y = Line(x + 20, y, w - 20, string.Join("  ×2 →  ", chain));
         }
+
+        y = Header(x, y, w, $"강화 모루 — 망치질 1번 재료 ({GameManager.StrikeMinutes}분, 지금 단계 기준)");
+        for (int lv = 0; lv < EnhanceAnvil.OrePerStrike.Length; lv++)
+            y = Line(x + 20, y, w - 20, $"+{lv} → +{lv + 1}:  {EnhanceAnvil.CostText(lv)}", 17);
 
         y = Header(x, y, w, "강화 모루 — 진화 특수 조합 (2차 진화, 두 계열 순서 상관없음)");
         y = Line(x + 20, y, w - 20, "<size=15>한 계열로 1차 진화한 무기에 다른 계열 촉매를 넣으면 조합 무기가 돼요</size>");

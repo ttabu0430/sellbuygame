@@ -90,10 +90,14 @@ public class Item
 
     public bool Contraband => recipe.contraband;
 
-    // 시세. 무기는 강화할수록 크게 오름: +1 = 2배, +2 = 5배, +3 = 10배 ...
+    // 강화 단계에 따른 값 배율: 1 + n + n²/3 (+1 2.3배, +3 7배, +5 14.3배, +7 24.3배, +10 44.3배)
+    // 예전 1 + n²은 높은 단계 값이 너무 빨리 올라 강화만 하면 돈이 너무 남았음 (2026-12-14 시뮬레이션으로 바꿈)
+    public static float LevelFactor(int n) => 1 + n + n * n / 3f;
+
+    // 시세. 무기는 강화할수록 오름 (LevelFactor)
     // 감정서가 붙으면 +10%
     // 특성이 있으면 특성 배율도 곱함
-    public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * (1 + level * level) * count
+    public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * LevelFactor(level) * count
         * (certified ? GuildAppraiser.CertBonus : 1f) * WeaponEvolution.TraitValue(this));
 }
 

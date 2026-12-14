@@ -16,8 +16,13 @@ public class EnhanceAnvil : Interactable
     AudioSource audioSource;
     static AudioClip clang, tink, crash;
     public int maxLevel = 10;
-    public string strikeMaterial = "철광석";
-    public int costPerStrike = 1;
+    // 망치질 1번에 드는 재료 (지금 단계별). 높은 단계일수록 철광석이 더 들고, +3부터 마력석도 듦
+    // 평균 완성 비용(일반 상점 묶음값 기준) 대비 용사가 주는 값(시세 약 2배): +2 약 3.5배 · +3 약 4.5배 · +5 약 2배 · +7 1배 아래 (도박)
+    public static readonly int[] OrePerStrike  = { 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 };
+    public static readonly int[] ManaPerStrike = { 0, 1, 1, 2, 3, 3, 3, 4, 4, 5 };
+    public static int OreAt(int level) => OrePerStrike[Mathf.Clamp(level, 0, OrePerStrike.Length - 1)];
+    public static int ManaAt(int level) => ManaPerStrike[Mathf.Clamp(level, 0, ManaPerStrike.Length - 1)];
+    public static string CostText(int level) => ManaAt(level) > 0 ? $"철광석 {OreAt(level)} · 마력석 {ManaAt(level)}" : $"철광석 {OreAt(level)}";
 
     [Header("실패 페널티")]
     public int dropStartLevel = 3;      // 이 단계부터 실패 시 하락할 수 있음
@@ -113,10 +118,12 @@ public class EnhanceAnvil : Interactable
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         if (WeaponEvolution.NeedsEvolution(slot)) { Evolve(); return; }
-        if (gm.Stock(strikeMaterial) < costPerStrike) { gm.ShowMessage($"{strikeMaterial}이 부족해요"); return; }
+        int ore = OreAt(slot.level), mana = ManaAt(slot.level);
+        if (gm.Stock("철광석") < ore || gm.Stock("마력석") < mana) { gm.ShowMessage($"재료가 부족해요 (망치질 1번: {CostText(slot.level)})"); return; }
         if (!gm.SpendTime(GameManager.StrikeMinutes)) return; // 망치질 1번 5분
 
-        gm.AddStock(strikeMaterial, -costPerStrike);
+        gm.AddStock("철광석", -ore);
+        if (mana > 0) gm.AddStock("마력석", -mana);
         StartCoroutine(Strike());
     }
 
