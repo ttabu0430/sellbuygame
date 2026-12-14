@@ -11343,8 +11343,8 @@ MonoBehaviour:
     needRumor: 0
     weekendOnly: 0
   - name: "\uAE38\uB4DC"
-    description: "\uBAA8\uD5D8\uAC00\uB4E4\uC774 \uC758\uB8B0\uB97C \uBC1B\uC544
-      \uAC00\uB294 \uACF3 (\uC900\uBE44 \uC911)"
+    description: "\uC758\uB8B0\uB97C \uBC1B\uACE0, \uC804\uB9AC\uD488\uC744 \uB9E1\uAE30\uACE0,
+      \uC6D0\uC815\uB300\uB97C \uBCF4\uB0B4\uB294 \uACF3"
     point: {fileID: 381772994}
     nightOnly: 0
     needRumor: 0
@@ -18155,7 +18155,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1762615062}
-  m_Text: "\uBAA8\uD5D8\uAC00 \uAE38\uB4DC\n(\uC900\uBE44 \uC911)"
+  m_Text: "\uBAA8\uD5D8\uAC00 \uAE38\uB4DC"
   m_OffsetZ: 0
   m_CharacterSize: 0.04
   m_LineSpacing: 1
