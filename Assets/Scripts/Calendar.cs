@@ -101,7 +101,7 @@ public class Calendar : Interactable
     public override string GetPrompt()
     {
         var gm = GameManager.Instance;
-        return gm == null ? "달력" : $"달력: {DateString(gm.day)} {(gm.night ? "밤" : "낮")} · {gm.day}일차";
+        return gm == null ? "달력" : $"달력: {DateString(gm.day)} {(gm.night ? "밤" : "낮 " + GameManager.ClockText(gm.clock))} · {gm.day}일차";
     }
 
     public override void Interact() { }

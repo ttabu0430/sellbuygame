@@ -99,6 +99,17 @@ public class GameManager : MonoBehaviour
     // 하루 흐름: 낮(가게 영업) → 영업 종료하면 밤(제작·강화, 도박장·암시장 외출) → 침대에서 잠들면 다음 날 낮
     public bool night;
 
+    // 가게 시계 (분, 0시부터). 아침 9시에 열고 저녁 6시가 되면 지금 손님까지만 받고 문을 닫음
+    // 영업 화면이 열려 있는 동안 1초에 2분씩, 손님을 맞을 때마다 15분씩 흐름 (하루 손님 약 8~12명)
+    public const int OpenTime = 9 * 60, CloseTime = 18 * 60;
+    public const float MinutesPerSecond = 2f;
+    public const int MinutesPerCustomer = 15;
+    public int clock = OpenTime;
+    float clockAcc;
+    public bool AfterHours => clock >= CloseTime;
+    public void PassMinutes(int m) => clock = Mathf.Min(clock + m, 24 * 60 - 1);
+    public static string ClockText(int m) { int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
+
     // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
 
@@ -125,6 +136,7 @@ public class GameManager : MonoBehaviour
     {
         night = false;
         day++;
+        clock = OpenTime;
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
         Characters.OnMorning(this); // 루나의 아침 귀띔
@@ -372,6 +384,14 @@ public class GameManager : MonoBehaviour
     float nextSave;
     void Update()
     {
+        // 영업 중에만 시계가 흐름 (일시정지 중엔 deltaTime이 0)
+        if (TradePanel.IsOpen && !night)
+        {
+            clockAcc += Time.deltaTime * MinutesPerSecond;
+            int whole = Mathf.FloorToInt(clockAcc);
+            if (whole > 0) { clockAcc -= whole; PassMinutes(whole); }
+        }
+
         if (Time.time < nextSave) return;
         nextSave = Time.time + 10f;
         SaveSystem.Save(this);

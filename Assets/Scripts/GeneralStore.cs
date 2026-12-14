@@ -63,8 +63,9 @@ public class GeneralStore : Interactable
         gm.ShowMessage($"{GoodsName(g)} 구매 (-{g.price} G)");
     }
 
-    // 상점 주인은 장물·가짜를 받지 않음
-    int SellValue(Item item) => item.fake ? 0 : Mathf.Max(1, Mathf.FloorToInt(item.SellPrice * buyBackRate));
+    // 상점 주인은 장물을 받지 않음. 가짜는 판 뒤에야 알아채고 1 G만 줌
+    // (팔기 전에 값이나 말로 가짜인 게 드러나면 공짜 감정소가 되므로 겉으로는 똑같이 보여 줌)
+    int SellValue(Item item) => Mathf.Max(1, Mathf.FloorToInt(item.SellPrice * buyBackRate));
 
     public override void Haggle()
     {
@@ -72,7 +73,13 @@ public class GeneralStore : Interactable
         var item = gm.heldItem;
         if (item == null) { gm.ShowMessage("팔 물건을 손에 들어 주세요"); return; }
         if (item.stolen) { gm.ShowMessage("\"장물은 안 받습니다. 암시장에나 가 보시죠.\""); return; }
-        if (item.fake) { gm.ShowMessage("\"이건 가짜잖아요. 안 삽니다.\""); return; }
+        if (item.fake)
+        {
+            gm.heldItem = null;
+            gm.gold += 1;
+            gm.ShowMessage("\"어디 보자... 이거 가짜네요. 받긴 했으니 1 G만 드리죠.\" (+1 G)", 3f);
+            return;
+        }
         int price = SellValue(item);
         gm.heldItem = null;
         gm.gold += price;

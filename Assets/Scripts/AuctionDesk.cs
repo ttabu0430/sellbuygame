@@ -96,9 +96,6 @@ public class AuctionDesk : PanelStation
         GUI.Label(new Rect(x, y, w, 26), $"지금까지 낙찰 {gm.stats.auctionWins}번", Label(17, false, TextAnchor.MiddleCenter));
     }
 
-    // 번호로 입찰 (확인용)
-    public string BidOn(int i) { OnOpen(); Bid(lots[i]); return $"{lots[i].item.Name} 상태={lots[i].state} 값={lots[i].price} / {note}"; }
-
     void Bid(Lot lot)
     {
         var gm = GameManager.Instance;

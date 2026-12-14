@@ -126,9 +126,4 @@ public class BlackMarketStall : PanelStation
         else Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
         Note($"{it.Name} 판매 (+{pay} G)", true);
     }
-
-    // 확인용
-    public string Debug_BuyFirst() { OnOpen(); if (offers.Count == 0) return "no offers"; Buy(offers[0]); return note; }
-    public string Debug_SellFirst() { var i = GameManager.Instance.bag.Find(x => x.Contraband || x.stolen); if (i == null) return "none"; Sell(i); return note; }
-    public int OfferCount => offers.Count;
 }

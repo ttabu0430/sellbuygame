@@ -3,6 +3,7 @@ using UnityEngine;
 // 가게 영업 화면: 카운터에서 E로 열면 손님 얼굴이 화면 가운데 위쪽에 오도록 시점을 고정하고,
 // 왼쪽에 거래 패널, 오른쪽 아래에 인벤토리를 띄움 (가운데는 손님 얼굴을 보도록 비워 둠)
 // 버튼: 거래한다 / 흥정 / 거절 / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
+// 가게 시계: 아침 9시 ~ 저녁 6시 (GameManager.clock). 6시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
 // 손님은 '다음 손님'을 눌러야 들어옴 (영업 시작할 때 첫 손님은 자동으로 부름)
 public class TradePanel : MonoBehaviour
 {
@@ -89,7 +90,10 @@ public class TradePanel : MonoBehaviour
         var btn = new GUIStyle(GUI.skin.button) { fontSize = 20, wordWrap = true };
 
         float x = panel.x + 20, w = panel.width - 40, y = panel.y + 16;
+        var gmc = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 36), "영업 중", title);
+        var clockStyle = new GUIStyle(title) { fontSize = 22, alignment = TextAnchor.MiddleRight, normal = { textColor = gmc.AfterHours ? new Color(1f, 0.55f, 0.5f) : Color.white } };
+        GUI.Label(new Rect(x, y, w, 36), gmc.AfterHours ? "마지막 손님" : GameManager.ClockText(gmc.clock) + " (6시 마감)", clockStyle);
         y += 44;
 
         var c = counter.Ready();

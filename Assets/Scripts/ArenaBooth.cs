@@ -95,8 +95,6 @@ public class ArenaBooth : PanelStation
         GUI.Label(new Rect(x, y, w, 26), $"지금까지 내기 승리 {gm.stats.arenaWins}번", Label(17, false, TextAnchor.MiddleCenter));
     }
 
-    // 번호로 내기 (확인용)
-    public string BetOn(int i, bool pickA, int bet) { OnOpen(); var m = matches[i]; if (m.done) return "이미 끝난 경기"; Fight(m, pickA, bet); return m.result; }
     public void NewDay() => matchDay = -1;
 
     void Fight(Match m, bool pickA, int bet)

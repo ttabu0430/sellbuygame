@@ -61,7 +61,8 @@ public class DisplayStand : Interactable
     // 손님이 아직 노리지 않은 진열품 중 하나 (없으면 null)
     public static DisplayStand PickFree()
     {
-        var free = All.FindAll(s => s.item != null && !s.reserved);
+        // 유통 금지 물건은 진열해도 일반 손님이 사 가지 않음 (암시장에서만)
+        var free = All.FindAll(s => s.item != null && !s.reserved && !s.item.Contraband);
         return free.Count > 0 ? free[Random.Range(0, free.Count)] : null;
     }
 }

@@ -52,6 +52,7 @@ public static class SaveSystem
         public string savedAt;   // 저장한 실제 시각 (메뉴 표시용)
         public int gold, day = 1;
         public bool night;
+        public int clock;           // 가게 시계 (분). 0이면 옛 기록 → 아침 9시
         public int rumorDay;
         public int weekSales, debt, missedWeeks;
         public int trust = 30, fame, shady;
@@ -100,7 +101,7 @@ public static class SaveSystem
         if (!Ready || gm == null) return false;
         var d = new Data
         {
-            gold = gm.gold, day = gm.day, night = gm.night,
+            gold = gm.gold, day = gm.day, night = gm.night, clock = gm.clock,
             weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
@@ -198,6 +199,7 @@ public static class SaveSystem
         gm.gold = d.gold;
         gm.day = Mathf.Max(1, d.day);
         gm.night = d.night;
+        gm.clock = d.clock > 0 ? d.clock : GameManager.OpenTime;
         gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();

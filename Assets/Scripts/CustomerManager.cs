@@ -44,6 +44,7 @@ public class CustomerManager : MonoBehaviour
     string lastType;
     TextMesh labelTemplate;
     SellCounter counter;
+    bool lastCallWarned;
 
     void Awake() { Instance = this; }
 
@@ -55,9 +56,25 @@ public class CustomerManager : MonoBehaviour
     // 손님은 가게가 영업 중일 때 '다음 손님'을 불러야만 들어옴
     void Update()
     {
+        var gm = GameManager.Instance;
+        // 저녁 6시가 지나면 새 손님은 안 받음. 지금 손님이 떠나면 자동으로 문을 닫음
+        if (TradePanel.IsOpen && gm != null && gm.AfterHours)
+        {
+            if (Current == null)
+            {
+                nextRequested = false;
+                TradePanel.Instance.Close();
+                gm.ShowMessage($"{GameManager.ClockText(GameManager.CloseTime)}, 가게 문을 닫았어요. 이제 밤이에요", 3f);
+                return;
+            }
+            if (!lastCallWarned) { lastCallWarned = true; gm.ShowMessage("저녁 6시예요. 지금 손님이 오늘 마지막 손님이에요", 3f); }
+        }
+        else lastCallWarned = false;
+
         if (Current == null && nextRequested && TradePanel.IsOpen)
         {
             nextRequested = false;
+            gm.PassMinutes(GameManager.MinutesPerCustomer); // 손님을 맞는 데 드는 시간
             Spawn();
         }
 
