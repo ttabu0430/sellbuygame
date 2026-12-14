@@ -68,6 +68,8 @@ public class Item
     public int count = 1; // 재료 묶음 개수
     public bool stolen;   // 도적에게 산 장물 (경비병에게 걸리면 압수)
     public bool fake;     // 사기꾼에게 산 가짜 (겉으로는 구분 안 됨)
+    public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
+    public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -80,13 +82,17 @@ public class Item
     public string Name =>
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
+        + (certified ? " [감정서]" : appraised ? (fake ? " [가짜]" : " [진품]") : "")
         + (stolen ? " [장물]" : "")
         + (Contraband ? " [유통 금지]" : "");
 
     public bool Contraband => recipe.contraband;
 
     // 시세. 무기는 강화할수록 크게 오름: +1 = 2배, +2 = 5배, +3 = 10배 ...
-    public int SellPrice => recipe.sellPrice * (1 + level * level) * count;
+    // 감정서가 붙으면 +10%
+    public int SellPrice => certified
+        ? Mathf.RoundToInt(recipe.sellPrice * (1 + level * level) * count * GuildAppraiser.CertBonus)
+        : recipe.sellPrice * (1 + level * level) * count;
 }
 
 // 게임 상태: 골드, 재료 창고, 칸 인벤토리, 물건 목록
@@ -128,6 +134,12 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int trust = 30, fame, shady;
     [System.NonSerialized] public RunStats stats = new RunStats(); // 엔딩 판정용 기록
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
+    [System.NonSerialized] public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>(); // 길드 의뢰 (게시판 + 받은 것)
+    [System.NonSerialized] public int questsDay; // 게시판을 마지막으로 채운 날
+    [System.NonSerialized] public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State(); // 길드 원정
+    [System.NonSerialized] public int guildDone, guildRank; // 길드: 끝낸 의뢰 수, 등급 (0 동, 1 은, 2 금, 3 미스릴)
+    [System.NonSerialized] public GuildQuests.Quest specialOffer; // 이번 주 길드장 특별 의뢰 (받기 전)
+    [System.NonSerialized] public int specialWeek; // 특별 의뢰를 마지막으로 만든 주 (+1, 0이면 아직 없음)
     public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
     public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
     public void RecordSale(int amount) { weekSales += Mathf.Max(0, amount); stats.trades++; }
@@ -152,6 +164,8 @@ public class GameManager : MonoBehaviour
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
         if (WeeklyBill.IsMonday(day)) Reputation.WeeklyCalm(this); // 한 주 조용했으면 뒷골목 평판 내려감
         Characters.OnMorning(this); // 루나의 아침 귀띔
+        GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
+        GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         SaveSystem.Save(this);
     }

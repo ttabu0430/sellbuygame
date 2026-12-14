@@ -26,7 +26,7 @@ public static class SaveSystem
         public string recipe;
         public ItemType type;
         public int level, count = 1, x, y;
-        public bool stolen, fake, rotated;
+        public bool stolen, fake, rotated, appraised, certified;
     }
 
     [System.Serializable]
@@ -58,6 +58,11 @@ public static class SaveSystem
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
         public List<Characters.State> people = new List<Characters.State>();
+        public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>();
+        public int questsDay;
+        public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State();
+        public int guildDone, guildRank, specialWeek;
+        public GuildQuests.Quest specialOffer;
         public List<string> knownPlaces = new List<string>();
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
@@ -118,6 +123,8 @@ public static class SaveSystem
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
+            quests = gm.quests, questsDay = gm.questsDay, expedition = gm.expedition,
+            guildDone = gm.guildDone, guildRank = gm.guildRank, specialWeek = gm.specialWeek, specialOffer = gm.specialOffer,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
         };
@@ -216,6 +223,9 @@ public static class SaveSystem
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();
+        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay;
+        gm.expedition = d.expedition ?? new GuildExpeditionLeader.State();
+        gm.guildDone = d.guildDone; gm.guildRank = d.guildRank; gm.specialWeek = d.specialWeek; gm.specialOffer = d.specialOffer;
         gm.knownPlaces.Clear();
         gm.knownPlaces.AddRange(d.knownPlaces);
         for (int i = 0; i < d.stockNames.Count; i++)
@@ -297,7 +307,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, fake = it.fake, x = it.x, y = it.y, rotated = it.rotated,
+        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -305,7 +315,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        return new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, x = d.x, y = d.y, rotated = d.rotated };
+        return new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated };
     }
 
     // 예전 PlayerPrefs 기록 → 새 형식 (골드·날짜·낮밤·알게 된 장소·재료만 있었음)

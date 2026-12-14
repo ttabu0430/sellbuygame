@@ -8,6 +8,7 @@ public abstract class PanelStation : Interactable
 
     public abstract string Title { get; }
     protected string note = "";        // 창 아래쪽 결과 메시지
+    public string NoteText => note;
     protected Color noteColor = Color.white;
 
     public override void Interact()

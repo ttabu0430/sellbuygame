@@ -135,6 +135,7 @@ public class EnhanceAnvil : Interactable
         else if (Random.Range(0, 100) < Chance)
         {
             slot.level++;
+            slot.certified = false; // 단계가 바뀌면 감정서는 무효
             gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
             gm.ShowMessage($"깡! 강화 성공 → {slot.Name}");
             visual.name = slot.Name;
@@ -152,6 +153,7 @@ public class EnhanceAnvil : Interactable
         else if (Random.Range(0, 100) < DropOnFail)
         {
             slot.level--;
+            slot.certified = false;
             gm.ShowMessage($"강화 실패... 단계 하락 → {slot.Name}");
             visual.name = slot.Name;
             result = StrikeResult.Drop;
