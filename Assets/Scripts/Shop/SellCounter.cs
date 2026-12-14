@@ -9,10 +9,10 @@ public class SellCounter : Interactable
 {
     public float wholesaleRate = 0.5f;
     public int finePerStolen = 15;   // 장물 1개당 벌금
-    public int finePerContraband = 100; // 유통 금지 물건 1개당 벌금 (못 내면 빚)
+    public int finePerContraband = 100; // 유통 금지 물건 1개당 최소 벌금 (시세의 60%가 더 크면 그만큼. 못 내면 빚)
     public int bribe = 30;           // 경비병 뇌물
     [Range(0, 1)] public float bribeSuccess = 0.6f;
-    public float royalBonus = 5f;    // 왕족에게 흥정 없이 팔면 받는 배수
+    public float royalBonus = 5f;    // 왕족에게 흥정 없이 팔면 받는 사례 (물건 기본 시세의 배수)
 
     GameManager GM => GameManager.Instance;
     CustomerManager CM => CustomerManager.Instance;
@@ -141,7 +141,7 @@ public class SellCounter : Interactable
                 else gm.heldItem = null;
                 if (c.royal && !c.haggled)
                 {
-                    int bonus = Mathf.RoundToInt(pay * royalBonus * Characters.RoyalBonusMul(gm)); // 왕녀 효과
+                    int bonus = Mathf.RoundToInt(held.recipe.sellPrice * royalBonus * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
                     gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
                     gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G");
@@ -383,6 +383,9 @@ public class SellCounter : Interactable
         CM.Finish(last);
     }
 
+    // 유통 금지 물건 벌금: 기본 벌금과 물건 시세의 60% 중 큰 쪽 (비싼 물건일수록 걸리면 크게 잃음)
+    int ContrabandFine(Item it) => Mathf.Max(finePerContraband, Mathf.RoundToInt(it.SellPrice * 0.6f));
+
     // 경비병 검사 (fineMul배: 뇌물이 들키면 2배)
     // - 장물: 가방에서 압수 + 벌금 (가진 만큼만)
     // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (월요일 정산에 들어감)
@@ -397,14 +400,14 @@ public class SellCounter : Interactable
             CM.Finish("협조 고맙소");
             return;
         }
-        int stolen = 0, banned = 0;
+        int stolen = 0, banned = 0, bannedFine = 0;
         foreach (var it in gm.bag.FindAll(i => i.stolen || i.Contraband))
         {
-            if (it.Contraband) banned++; else stolen++;
+            if (it.Contraband) { banned++; bannedFine += ContrabandFine(it); } else stolen++;
             gm.RemoveItem(it);
         }
         foreach (var s in DisplayStand.All)
-            if (s.item != null && s.item.Contraband && !s.reserved) { banned++; s.Clear(); }
+            if (s.item != null && s.item.Contraband && !s.reserved) { banned++; bannedFine += ContrabandFine(s.item); s.Clear(); }
 
         if (stolen == 0 && banned == 0)
         {
@@ -430,7 +433,7 @@ public class SellCounter : Interactable
         }
         if (banned > 0)
         {
-            int fine = banned * finePerContraband * fineMul;
+            int fine = bannedFine * fineMul;
             int paid = Mathf.Min(gm.gold, fine);
             gm.gold -= paid;
             gm.debt += fine - paid;

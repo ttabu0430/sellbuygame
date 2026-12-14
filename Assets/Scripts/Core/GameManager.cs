@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 물건 분류: 무기 / 재료 / 마법북 / 전리품(석상·사치품, 되팔기 전용) / 스크롤(합성하면 초급 마법북) / 몬스터 전리품(MonsterLoot)
-public enum ItemType { Weapon, Material, Book, Treasure, Scroll, Loot }
+public enum ItemType { Weapon, Material, Book, Treasure, Scroll, Loot, Herb, Potion } // 뒤에만 덧붙일 것 (저장 기록이 번호로 기억함)
 
 // 제작에 드는 재료 (재료 이름, 개수)
 [System.Serializable]
@@ -21,8 +21,8 @@ public class ItemRecipe
     public ItemType type;
     public int sellPrice;       // 시세 (재료는 1개 값)
     public Cost[] cost;         // 제작에 드는 재료
-    public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품)
-    public int tier;            // 마법북 단계 (0 초급, 1 중급, 2 상급), 전리품 희귀도 (0 흔함 ~ 2 귀함)
+    public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품). 약초·물약은 비어 있음
+    public int tier;            // 마법북 단계 (0 초급, 1 중급, 2 상급), 전리품·약초·물약 희귀도 (0 흔함 ~ 2 귀함)
     public PrimitiveType shape;
     public Color color;
     public Vector3 heldScale = Vector3.one * 0.15f;
@@ -314,6 +314,28 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cube, color = new Color(0.5f, 0.5f, 0.45f), heldScale = new Vector3(0.18f, 0.2f, 0.14f) },
     };
 
+    // 약초: 약초꾼이 캐 와서 팔고, 연금술사가 사 감 (tier 0 흔함 ~ 2 귀함)
+    [System.NonSerialized] public List<ItemRecipe> herbs = new List<ItemRecipe>
+    {
+        new ItemRecipe { name = "들꽃 약초", type = ItemType.Herb, tier = 0, sellPrice = 8,
+                         shape = PrimitiveType.Capsule, color = new Color(0.45f, 0.75f, 0.3f), heldScale = new Vector3(0.05f, 0.1f, 0.05f) },
+        new ItemRecipe { name = "은빛 이끼", type = ItemType.Herb, tier = 1, sellPrice = 20,
+                         shape = PrimitiveType.Sphere, color = new Color(0.7f, 0.8f, 0.75f), heldScale = new Vector3(0.08f, 0.04f, 0.08f) },
+        new ItemRecipe { name = "달빛 버섯", type = ItemType.Herb, tier = 2, sellPrice = 45,
+                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.55f, 0.9f), heldScale = new Vector3(0.07f, 0.08f, 0.07f) },
+    };
+
+    // 물약: 연금술사가 만들어 팔고, 용사가 가끔 사 감
+    [System.NonSerialized] public List<ItemRecipe> potions = new List<ItemRecipe>
+    {
+        new ItemRecipe { name = "회복 물약", type = ItemType.Potion, tier = 0, sellPrice = 25,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.9f, 0.2f, 0.25f), heldScale = new Vector3(0.05f, 0.07f, 0.05f) },
+        new ItemRecipe { name = "마나 물약", type = ItemType.Potion, tier = 1, sellPrice = 50,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.25f, 0.4f, 0.95f), heldScale = new Vector3(0.05f, 0.07f, 0.05f) },
+        new ItemRecipe { name = "엘릭서", type = ItemType.Potion, tier = 2, sellPrice = 120,
+                         shape = PrimitiveType.Cylinder, color = new Color(1f, 0.85f, 0.3f), heldScale = new Vector3(0.05f, 0.08f, 0.05f) },
+    };
+
     // 속성별 마법북 (초급 → 중급 → 상급). 같은 속성·단계 2권을 합성하면 다음 단계 1권
     public List<ItemRecipe> books = MakeBooks();
 
@@ -409,6 +431,8 @@ public class GameManager : MonoBehaviour
             ItemType.Treasure => treasures,
             ItemType.Book => books,
             ItemType.Loot => loot,
+            ItemType.Herb => herbs,
+            ItemType.Potion => potions,
             _ => scrolls,
         };
         var found = list.Find(r => r.name == name);

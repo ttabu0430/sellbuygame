@@ -82,6 +82,19 @@ public static class MonsterLoot
         return list;
     }
 
+    // 전리품의 몬스터 분류 (야수, 언데드, 식물·구조물 …). 전리품이 아니면 null
+    static Dictionary<string, string> kinds;
+    public static string KindOf(ItemRecipe r)
+    {
+        if (r == null || r.type != ItemType.Loot) return null;
+        if (kinds == null)
+        {
+            kinds = new Dictionary<string, string>();
+            foreach (var tier in MonsterLootData.Tiers) foreach (var (loot, _, kind) in tier) kinds[loot] = kind;
+        }
+        return kinds.TryGetValue(r.name, out var k) ? k : null;
+    }
+
     // 등급의 전리품 하나 (유통 금지는 기본으로 뺌)
     public static Item Pick(GameManager gm, int minTier, int maxTier, bool contraband = false)
     {

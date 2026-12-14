@@ -51,7 +51,7 @@ public class AuctionDesk : PanelStation
             {
                 item = it,
                 price = Mathf.Max(5, Mathf.RoundToInt(value * 0.5f)),
-                rivalMax = Mathf.RoundToInt(value * Random.Range(0.7f, 1.4f)),
+                rivalMax = Mathf.RoundToInt(value * Random.Range(0.85f, 1.5f)), // 돈 균형: 0.7~1.4에서 올림
                 rival = Rivals[Random.Range(0, Rivals.Length)],
             });
         }
