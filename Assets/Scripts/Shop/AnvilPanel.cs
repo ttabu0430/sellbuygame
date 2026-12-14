@@ -76,7 +76,7 @@ public class AnvilPanel : MonoBehaviour
 
     void Update()
     {
-        if (!IsOpen || PauseMenu.IsOpen) return;
+        if (!IsOpen || PauseMenu.IsOpen || EvolutionGuide.IsOpen) return;
         var mouse = Mouse.current;
         var kb = Keyboard.current;
 
@@ -202,6 +202,7 @@ public class AnvilPanel : MonoBehaviour
         if (!string.IsNullOrEmpty(gm.Message))
             GUI.Label(new Rect(x, y, w, 60), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
 
+        if (GUI.Button(new Rect(x, panelRect.yMax - 122, w, 46), "진화 안내서 (G)", btn)) EvolutionGuide.Open();
         if (GUI.Button(new Rect(x, panelRect.yMax - 66, w, 50), "나가기", btn)) Close();
         UIScale.Reset();
     }

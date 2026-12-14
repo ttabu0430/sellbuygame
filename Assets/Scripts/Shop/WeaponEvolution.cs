@@ -94,6 +94,26 @@ public static class WeaponEvolution
     // 전설 고유 무기: 3차 진화에 전설 전리품을 넣으면 그 몬스터의 이름이 붙은 무기 (57마리 × 3)
     static readonly string[] SignatureNoun = { "비검", "비궁", "비창" };
 
+    // 안내서(EvolutionGuide)에서 보여 줄 목록
+    public static (string a, string b, string root)[] ComboList => Combos;
+    public static string ComboName(string root, int baseIndex) => root + ComboNoun[baseIndex];
+    public static string[] MutantNames(int baseIndex) => Mutants[baseIndex];
+    public static readonly string[] BaseNames = Bases;
+    public static readonly int[] BaseChanceTable = { 0, 60, 45, 30 };
+
+    // 도감 분류 이름
+    public static string Category(ItemRecipe r)
+    {
+        var i = InfoOf(r);
+        if (i == null) return "";
+        if (i.mutant) return "변이";
+        if (i.signature) return "전설 고유";
+        if (i.stage == 1) return "1차";
+        if (i.stage == 2) return i.combo ? "특수 조합" : i.pure ? "2차 상위" : "혼합";
+        return i.pure ? "순혈" : "3차 전설";
+    }
+    public static readonly string[] Categories = { "1차", "2차 상위", "혼합", "특수 조합", "3차 전설", "순혈", "전설 고유", "변이" };
+
     public static string ComboRoot(Family x, Family y)
     {
         foreach (var c in Combos)
