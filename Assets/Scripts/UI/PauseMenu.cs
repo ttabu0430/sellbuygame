@@ -24,6 +24,7 @@ public class PauseMenu : MonoBehaviour
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
         // 진화 안내서가 열려 있으면 Esc는 안내서만 닫음
         if (EvolutionGuide.IsOpen) { EvolutionGuide.Close(); return; }
+        if (Achievements.IsOpen) { Achievements.Close(); return; }
         // 이동 메뉴가 열려 있으면 Esc는 이동 메뉴만 닫음
         if (TravelMenu.IsOpen) { TravelMenu.Instance.Close(); return; }
         // 인벤토리 창도 마찬가지

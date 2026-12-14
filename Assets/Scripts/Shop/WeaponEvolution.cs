@@ -314,6 +314,7 @@ public static class WeaponEvolution
         int c = BaseChance[next] + CatalystBonus(catalyst) + OmenOf(catalyst);
         var t = TraitOf(weapon);
         if (t != null) c += t.evolve;
+        c += Achievements.EvolveBonus; // 도감 보상
         return Mathf.Clamp(c, 5, 90);
     }
 

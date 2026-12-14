@@ -483,7 +483,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 700, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}", big);
+        GUI.Label(new Rect(20, 20, 700, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
         var mats = new List<string>();
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);
@@ -497,7 +497,7 @@ public class GameManager : MonoBehaviour
         if (!InventoryWindow.IsOpen && PanelStation.Current == null) FirstDaysGuide.Draw(this, 20, 150);
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
-        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen;
+        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
         if (!windowOpen) GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
 
         if (!string.IsNullOrEmpty(prompt))
@@ -506,6 +506,6 @@ public class GameManager : MonoBehaviour
         if (Time.time < messageTime)
             GUI.Label(new Rect(0, sh / 2 + 65, sw, 30), message, center);
 
-        GUI.Label(new Rect(20, sh - 40, 1880, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · C 평판 · G 진화 안내서 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
+        GUI.Label(new Rect(20, sh - 40, 1880, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
     }
 }

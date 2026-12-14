@@ -63,7 +63,7 @@ public class EvolutionGuide : MonoBehaviour
         if (!kb.gKey.wasPressedThisFrame) return;
         if (IsOpen) { Close(); return; }
         // 다른 창이 열려 있을 땐 G로 열지 않음 (모루 화면에서는 열 수 있음)
-        if (PauseMenu.IsOpen || Ending.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen) return;
+        if (PauseMenu.IsOpen || Ending.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen || Achievements.IsOpen) return;
         Open();
     }
 
@@ -220,7 +220,7 @@ public class EvolutionGuide : MonoBehaviour
 
         y = Header(x, y, w, "확률 규칙");
         y = Line(x + 20, y, w - 20,
-            "· 진화 확률 = 단계 기본값 + 촉매 등급 + 무기 특성 + 오늘의 길흉 (최저 5%, 최고 90%)\n" +
+            "· 진화 확률 = 단계 기본값 + 촉매 등급 + 무기 특성 + 오늘의 길흉 + 도감 보상(J 업적 창) (최저 5%, 최고 90%)\n" +
             "· 실패하면 촉매는 사라져요. 가짜 촉매는 무조건 실패해요\n" +
             $"· 성공하면 {WeaponEvolution.GreatChance}% 대성공(+1단계 덤), {WeaponEvolution.TraitChance}% 확률로 특성이 붙거나 바뀜\n" +
             $"· 오늘의 길흉 (날마다 바뀜): 길 {Fam(WeaponEvolution.LuckyToday(GameManager.Instance.day))} +{WeaponEvolution.OmenBonus}% · 흉 {Fam(WeaponEvolution.UnluckyToday(GameManager.Instance.day))} -{WeaponEvolution.OmenBonus}%", 17);

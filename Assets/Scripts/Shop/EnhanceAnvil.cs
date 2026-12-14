@@ -41,7 +41,7 @@ public class EnhanceAnvil : Interactable
     // +0→+1 90%, 단계마다 12%씩 감소, 최저 10% (78 · 66 · 54 · 42 · 30 · 18 · 10%)
     // 평균 망치질: +3 약 4번, +5 약 10번, +7 약 64번 (옛 규칙은 3 · 6.5 · 14번)
     // 무기 특성(가벼운·행운의·불안정한 …)이 있으면 더하거나 뺌
-    public int Chance => Mathf.Clamp(Mathf.Max(10, 90 - slot.level * 12) + (WeaponEvolution.TraitOf(slot)?.strike ?? 0), 5, 95);
+    public int Chance => Mathf.Clamp(Mathf.Max(10, 90 - slot.level * 12) + (WeaponEvolution.TraitOf(slot)?.strike ?? 0) + Achievements.StrikeBonus, 5, 95);
 
     // 실패했을 때 파괴/하락될 확률 (실패 중에서의 비율)
     int DestroyOnFail => slot.level >= destroyStartLevel
@@ -189,6 +189,8 @@ public class EnhanceAnvil : Interactable
                 traitNote = string.IsNullOrEmpty(slot.trait) ? $" · 특성 [{t.name}] 붙음" : t.name == slot.trait ? "" : $" · 특성 [{slot.trait}] → [{t.name}]";
                 slot.trait = t.name;
             }
+            gm.stats.evolved++;
+            if (mutate) gm.stats.mutated++;
             bool isNew = !gm.evolveSeen.Contains(to.name);
             WeaponEvolution.Discover(gm, to);
             gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
@@ -204,6 +206,7 @@ public class EnhanceAnvil : Interactable
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();
+            gm.stats.shattered++;
             result = StrikeResult.Destroy;
         }
         else if (Random.Range(0, 100) < WeaponEvolution.DropOnFail(slot))
@@ -274,6 +277,7 @@ public class EnhanceAnvil : Interactable
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();
+            gm.stats.shattered++;
             result = StrikeResult.Destroy;
         }
         else if (Random.Range(0, 100) < DropOnFail)

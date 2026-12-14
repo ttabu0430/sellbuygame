@@ -24,4 +24,13 @@ public class RunStats
     public bool openedShop;      // 가게를 열어 봤는가
     public int trades;           // 카운터에서 손님과 사고판 횟수
     public int storeBuys;        // 일반 상점에서 산 횟수
+
+    // 진화·강화 기록 (업적)
+    public int evolved;          // 진화에 성공한 횟수 (변이 포함)
+    public int mutated;          // 변이가 나온 횟수
+    public int shattered;        // 강화·진화하다 무기가 부서진 횟수
+
+    // 업적·도감 보상 (Achievements)
+    public System.Collections.Generic.List<string> achieved = new System.Collections.Generic.List<string>(); // 받은 업적·도감 보상 id
+    public string title = "";    // 달고 있는 칭호 (도감 보상으로 얻음)
 }

@@ -76,7 +76,7 @@ public class AnvilPanel : MonoBehaviour
 
     void Update()
     {
-        if (!IsOpen || PauseMenu.IsOpen || EvolutionGuide.IsOpen) return;
+        if (!IsOpen || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen) return;
         var mouse = Mouse.current;
         var kb = Keyboard.current;
 
