@@ -191,11 +191,13 @@ public class EnhanceAnvil : Interactable
             }
             gm.stats.evolved++;
             if (mutate) gm.stats.mutated++;
+            if (WeaponEvolution.StageOf(to) >= 3) gm.stats.evolved3++;
             bool isNew = !gm.evolveSeen.Contains(to.name);
             WeaponEvolution.Discover(gm, to);
             gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
             gm.ShowMessage((mutate ? $"번쩍!! 변이! {from} → {slot.Name}" : $"번쩍! 진화 성공 → {slot.Name}")
-                           + (great ? " · 대성공! +1단계" : "") + traitNote + (isNew ? " · 도감 등록!" : ""), 4f);
+                           + (great ? " · 대성공! +1단계" : "") + traitNote + (isNew ? " · 도감 등록!" : "")
+                           + (gm.stats.evolved == 1 ? "\n진화 무기는 경매장에 출품하거나 암시장에 팔 수 있어요 (G 안내서)" : ""), gm.stats.evolved == 1 ? 6f : 4f);
             Refresh();
             StartCoroutine(Punch(visual.transform));
             result = mutate ? StrikeResult.Mutate : great ? StrikeResult.Great : StrikeResult.Evolve;

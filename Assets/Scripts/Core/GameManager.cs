@@ -531,7 +531,7 @@ public class GameManager : MonoBehaviour
             GUI.Label(new Rect(0, sh / 2 + 30, sw, 30), prompt, center);
 
         if (Time.time < messageTime)
-            GUI.Label(new Rect(0, sh / 2 + 65, sw, 30), message, center);
+            GUI.Label(new Rect(0, sh / 2 + 65, sw, 90), message, new GUIStyle(center) { alignment = TextAnchor.UpperCenter }); // 두세 줄 메시지도 보이게 (위에서부터)
 
         GUI.Label(new Rect(20, sh - 40, 1880, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
     }

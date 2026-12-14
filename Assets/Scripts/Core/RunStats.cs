@@ -28,6 +28,7 @@ public class RunStats
 
     // 진화·강화 기록 (업적)
     public int evolved;          // 진화에 성공한 횟수 (변이 포함)
+    public int evolved3;         // 3차 진화에 성공한 횟수 (전설의 무기 장인 엔딩)
     public int mutated;          // 변이가 나온 횟수
     public int shattered;        // 강화·진화하다 무기가 부서진 횟수
 

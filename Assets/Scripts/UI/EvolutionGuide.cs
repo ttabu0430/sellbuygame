@@ -228,6 +228,13 @@ public class EvolutionGuide : MonoBehaviour
         y = Header(x, y, w, "특성 (진화 성공 시 무작위, 이름 앞에 붙음)");
         foreach (var t in WeaponEvolution.Traits)
             y = Line(x + 20, y, w - 20, $"<b>{t.name}</b> — {t.desc}", 16);
+
+        y = Header(x, y, w, "진화 무기 팔기 (진화 무기는 나만 만들 수 있어요)");
+        y = Line(x + 20, y, w - 20,
+            "· <b>손님</b>: 용사·기사 손님이 시세보다 비싸게 사 가요\n" +
+            "· <b>경매장 (마을)</b>: '내 진화 무기 출품' 탭. 하루 1점, 수수료 10%. 1차도 시세의 약 1.5배, 3차·순혈·전설 고유·변이는 최대 2배\n" +
+            $"· <b>암시장 (주말 밤)</b>: 시세 그대로, 저주·악마·언데드·변이 무기는 1.6배. 하루 {BlackMarketStall.EvolvedPerDay}개까지\n" +
+            "· <color=#ff8080>저주 계열 무기는 유통 금지라 경매장에 못 내요. 암시장에만 팔 수 있어요</color>", 17);
         return y;
     }
 
