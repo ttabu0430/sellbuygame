@@ -390,6 +390,7 @@ public class GameManager : MonoBehaviour
         AddStock("철광석", 6);
         AddStock("나무", 4);
         AddStock("가죽", 2);
+        AddStock("마력석", 3); // 강화 +1부터 마력석이 들어서 처음에 몇 번 두드려 볼 만큼
         AddItem(new Item(weapons.Find(w => w.name == "검")));
         AddItem(new Item(weapons.Find(w => w.name == "활")));
         AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")));

@@ -12,7 +12,7 @@ public static class FirstDaysGuide
         ("손님과 사고팔기 (F 흥정, 원하는 물건이 없으면 거절)", g => g.stats.trades > 0),
         ("작업대에서 무기 만들기 (재료 창고의 재료를 씀)", g => g.stats.crafted > 0),
         ("문으로 나가 일반 상점에서 재료 사기", g => g.stats.storeBuys > 0),
-        ("모루에서 무기 강화해 보기 (강화할수록 비싸게 팔림)", g => g.stats.maxEnhance > 0),
+        ("모루에서 무기 강화해 보기 (비싸게 팔림 · +1부터 마력석이 듦)", g => g.stats.maxEnhance > 0),
         ("밤에 침대에서 자기 (밤 12시 전에)", g => g.day > 1),
     };
 

@@ -248,7 +248,7 @@ public class Achievements : MonoBehaviour
         // 달성 알림 (화면 위쪽 가운데, 창보다 위에)
         if (Time.unscaledTime < toastUntil && current.head != null)
         {
-            var r = new Rect((UIScale.W - 640) / 2, 100, 640, 86);
+            var r = new Rect((UIScale.W - 640) / 2, 6, 640, 82); // 맨 위: 업적·안내서 창 제목을 가리지 않게
             GUI.color = new Color(0.1f, 0.08f, 0.02f, 0.92f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = Color.white;
