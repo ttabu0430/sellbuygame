@@ -20,9 +20,9 @@ public class EnhanceAnvil : Interactable
     public int costPerStrike = 1;
 
     [Header("실패 페널티")]
-    public int dropStartLevel = 5;      // 이 단계부터 실패 시 하락할 수 있음
+    public int dropStartLevel = 3;      // 이 단계부터 실패 시 하락할 수 있음
     public int dropChanceOnFail = 50;   // 실패했을 때 하락할 확률(%)
-    public int destroyStartLevel = 7;   // 이 단계부터 실패 시 파괴될 수 있음
+    public int destroyStartLevel = 5;   // 이 단계부터 실패 시 파괴될 수 있음
     public int destroyChanceBase = 10;  // 파괴 시작 단계에서 실패 시 파괴 확률(%)
     public int destroyChancePerLevel = 10; // 단계마다 추가되는 파괴 확률(%)
 
@@ -33,8 +33,9 @@ public class EnhanceAnvil : Interactable
 
     const float RestAngle = -65f; // 망치를 들어 올린 각도
 
-    // +0→+1 100%, 단계마다 10%씩 감소, 최저 10%
-    public int Chance =>Mathf.Max(10, 100 - slot.level * 10);
+    // +0→+1 90%, 단계마다 12%씩 감소, 최저 10% (78 · 66 · 54 · 42 · 30 · 18 · 10%)
+    // 평균 망치질: +3 약 4번, +5 약 10번, +7 약 64번 (옛 규칙은 3 · 6.5 · 14번)
+    public int Chance => Mathf.Max(10, 90 - slot.level * 12);
 
     // 실패했을 때 파괴/하락될 확률 (실패 중에서의 비율)
     int DestroyOnFail => slot.level >= destroyStartLevel
@@ -97,6 +98,7 @@ public class EnhanceAnvil : Interactable
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         if (gm.Stock(strikeMaterial) < costPerStrike) { gm.ShowMessage($"{strikeMaterial}이 부족해요"); return; }
+        if (!gm.SpendTime(GameManager.StrikeMinutes)) return; // 망치질 1번 5분
 
         gm.AddStock(strikeMaterial, -costPerStrike);
         StartCoroutine(Strike());

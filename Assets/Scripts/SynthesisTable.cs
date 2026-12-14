@@ -27,6 +27,7 @@ public class SynthesisTable : Interactable
         if (next == null) { gm.ShowMessage("최고 단계라 합성할 수 없어요"); return; }
         var other = gm.FindOther(held.recipe);
         if (other == null) { gm.ShowMessage($"{held.Name}이(가) 하나 더 필요해요"); return; }
+        if (!gm.SpendTime(GameManager.SynthMinutes)) return; // 10분
 
         gm.RemoveItem(other);
         gm.heldItem = new Item(next);

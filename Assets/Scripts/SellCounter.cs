@@ -118,6 +118,7 @@ public class SellCounter : Interactable
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
                 else gm.AddItem(c.offer);
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
+                gm.stats.trades++;
                 CM.Finish("거래 고마워요!");
                 break;
             }

@@ -57,6 +57,7 @@ public class DiceTable : PanelStation
     {
         var gm = GameManager.Instance;
         if (gm.gold < bet) { Note("돈이 모자라요", false); return; }
+        if (!gm.SpendTime(GameManager.GambleMinutes)) { Note("밤 12시가 넘었어요. 오늘은 그만", false); return; }
         mine = new[] { Random.Range(1, 7), Random.Range(1, 7) };
         dealer = new[] { Random.Range(1, 7), Random.Range(1, 7) };
         int a = mine[0] + mine[1], b = dealer[0] + dealer[1];

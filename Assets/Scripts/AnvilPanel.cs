@@ -150,7 +150,7 @@ public class AnvilPanel : MonoBehaviour
             GUI.Label(new Rect(x, y, w, 26), slot.level >= anvil.maxLevel ? "최대 강화!" : anvil.Odds(), gold); y += 34;
         }
 
-        GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 (보유 {gm.Stock(anvil.strikeMaterial)})", body); y += 34;
+        GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 · {GameManager.StrikeMinutes}분 (보유 {gm.Stock(anvil.strikeMaterial)} · 지금 {GameManager.ClockText(gm.clock)})", body); y += 34;
         GUI.Label(new Rect(x, y, w, 50), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 56;
 
         GUI.enabled = slot != null && !anvil.Swinging;

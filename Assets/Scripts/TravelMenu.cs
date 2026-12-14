@@ -46,6 +46,13 @@ public class TravelMenu : MonoBehaviour
 
     public void Go(Destination d)
     {
+        // 오가는 데 20분. 밤 12시가 넘었어도 가게로 돌아가는 건 됨
+        var gm = GameManager.Instance;
+        if (gm != null && !gm.SpendTime(GameManager.TravelMinutes))
+        {
+            if (d.name != "가게") return;
+            gm.clock = GameManager.Midnight;
+        }
         var player = FindAnyObjectByType<PlayerController>();
         if (player != null && d.point != null) player.Teleport(d.point.position, d.point.rotation);
         current = d.name;
@@ -57,16 +64,17 @@ public class TravelMenu : MonoBehaviour
     {
         if (!IsOpen) return;
         GUI.depth = -5;
+        UIScale.Apply();
 
         GUI.color = new Color(0, 0, 0, 0.55f);
-        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(0, 0, UIScale.W, UIScale.H), Texture2D.whiteTexture);
         GUI.color = Color.white;
 
         var gm = GameManager.Instance;
         var others = destinations.FindAll(d => d.name != current && (!d.needRumor || (gm != null && gm.Knows(d.name))));
         const float w = 460, rowH = 84, pad = 24;
         float h = 90 + others.Count * (rowH + 12) + 70;
-        var panel = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+        var panel = new Rect((UIScale.W - w) / 2, (UIScale.H - h) / 2, w, h);
         GUI.Box(panel, "");
 
         var title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
@@ -94,5 +102,6 @@ public class TravelMenu : MonoBehaviour
         var cancel = new GUIStyle(GUI.skin.button) { fontSize = 20 };
         if (GUI.Button(new Rect(panel.x + w / 2 - 90, y + 6, 180, 44), "취소 (Esc)", cancel))
             Close();
+        UIScale.Reset();
     }
 }

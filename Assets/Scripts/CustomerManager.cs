@@ -255,15 +255,17 @@ public class CustomerManager : MonoBehaviour
     // 맡아 둔 물건 목록 (화면 오른쪽 위)
     void OnGUI()
     {
-        if (tickets.Count == 0) return;
+        if (tickets.Count == 0 || Reputation.IsOpen) return; // 평판 창과 같은 자리라 평판 창이 열리면 숨김
+        UIScale.Apply();
         var style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight };
         float y = 20;
-        GUI.Label(new Rect(Screen.width - 520, y, 500, 26), "[맡아 둔 물건]", style);
+        GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[맡아 둔 물건]", style);
         foreach (var t in tickets)
         {
             y += 24;
             string when = t.dueIn > 0 ? $"손님 {t.dueIn}명 뒤" : "곧";
-            GUI.Label(new Rect(Screen.width - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
+            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
         }
+        UIScale.Reset();
     }
 }

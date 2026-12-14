@@ -1,4 +1,4 @@
-// 작업대: Q로 만들 무기 선택, E로 제작 (재료 창고에서 재료 소모 → 인벤토리)
+// 작업대: Q로 만들 무기 선택, E로 제작 (재료 창고에서 재료 소모 → 인벤토리). 한 번에 30분
 public class Workbench : Interactable
 {
     int selected;
@@ -6,7 +6,7 @@ public class Workbench : Interactable
     ItemRecipe Current => GameManager.Instance.weapons[selected];
 
     public override string GetPrompt() =>
-        $"[E] {Current.name} 제작 ({Current.CostText()})   [Q] 다른 무기";
+        $"[E] {Current.name} 제작 ({Current.CostText()} · 30분)   [Q] 다른 무기";
 
     public override void AltInteract()
     {
@@ -18,6 +18,7 @@ public class Workbench : Interactable
         var gm = GameManager.Instance;
         if (!gm.CanFit(Current)) { gm.ShowMessage($"인벤토리에 {Current.Size.x}×{Current.Size.y}칸 자리가 없어요"); return; }
         if (!gm.CanPay(Current.cost)) { gm.ShowMessage($"재료가 부족해요 ({Current.CostText()})"); return; }
+        if (!gm.SpendTime(GameManager.CraftMinutes)) return; // 30분
 
         gm.Pay(Current.cost);
         gm.AddItem(new Item(Current));

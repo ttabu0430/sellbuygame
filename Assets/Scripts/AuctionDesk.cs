@@ -102,6 +102,7 @@ public class AuctionDesk : PanelStation
         int bid = lot.price + Step(lot.price);
         if (gm.gold < bid) { Note("돈이 모자라요", false); return; }
         if (!gm.CanFit(lot.item)) { Note("가방에 자리가 없어요 (Tab으로 정리)", false); return; }
+        if (!gm.SpendTime(GameManager.GambleMinutes)) { Note("밤 12시가 넘었어요. 경매장도 문을 닫아요", false); return; }
 
         lot.price = bid;
         lot.mine = true;

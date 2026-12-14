@@ -16,7 +16,8 @@ public class TitleScreen : MonoBehaviour
 
     void OnGUI()
     {
-        float cx = Screen.width / 2f;
+        UIScale.Apply(); // 1920×1080 기준으로 그리고 화면 크기에 맞춤
+        float cx = UIScale.W / 2f;
 
         var titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 72, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         titleStyle.normal.textColor = new Color(1f, 0.85f, 0.45f);
@@ -24,12 +25,12 @@ public class TitleScreen : MonoBehaviour
         subStyle.normal.textColor = new Color(0.85f, 0.8f, 0.7f);
         var button = new GUIStyle(GUI.skin.button) { fontSize = 28 };
 
-        float top = Screen.height * 0.22f;
-        GUI.Label(new Rect(0, top, Screen.width, 90), gameTitle, titleStyle);
-        GUI.Label(new Rect(0, top + 90, Screen.width, 40), subtitle, subStyle);
+        float top = UIScale.H * 0.22f;
+        GUI.Label(new Rect(0, top, UIScale.W, 90), gameTitle, titleStyle);
+        GUI.Label(new Rect(0, top + 90, UIScale.W, 40), subtitle, subStyle);
 
         const float w = 280, h = 60, gap = 18;
-        float y = Screen.height * 0.5f;
+        float y = UIScale.H * 0.5f;
 
         if (GUI.Button(new Rect(cx - w / 2, y, w, h), "새 게임", button))
         {
@@ -53,5 +54,6 @@ public class TitleScreen : MonoBehaviour
             Application.Quit();
 #endif
         }
+        UIScale.Reset();
     }
 }

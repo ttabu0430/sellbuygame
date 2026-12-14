@@ -99,19 +99,30 @@ public class GameManager : MonoBehaviour
     // 하루 흐름: 낮(가게 영업) → 영업 종료하면 밤(제작·강화, 도박장·암시장 외출) → 침대에서 잠들면 다음 날 낮
     public bool night;
 
-    // 가게 시계 (분, 0시부터). 아침 9시에 열고 저녁 6시가 되면 지금 손님까지만 받고 문을 닫음
-    // 영업 화면이 열려 있는 동안 1초에 2분씩, 손님을 맞을 때마다 15분씩 흐름 (하루 손님 약 8~12명)
-    public const int OpenTime = 9 * 60, CloseTime = 18 * 60;
+    // 하루 시계 (분, 0시부터). 아침 9시에 시작, 저녁 6시에 가게 마감, 밤 12시가 넘으면 아무것도 못 하고 자야 함
+    // - 영업 화면이 열려 있는 동안 1초에 2분씩, 손님을 맞을 때마다 15분씩 흐름 (하루 손님 약 8~12명)
+    // - 제작·강화·합성·외출·도박도 시간이 듦 (SpendTime). 밤에 무기를 끝없이 만들 수 없게
+    public const int OpenTime = 9 * 60, CloseTime = 18 * 60, Midnight = 24 * 60;
     public const float MinutesPerSecond = 2f;
     public const int MinutesPerCustomer = 15;
     public int clock = OpenTime;
     float clockAcc;
     public bool AfterHours => clock >= CloseTime;
     public void PassMinutes(int m) => clock = Mathf.Min(clock + m, 24 * 60 - 1);
-    public static string ClockText(int m) { int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
+    // 일에 시간을 씀. 밤 12시를 넘기면 못 하고 false
+    public bool SpendTime(int minutes)
+    {
+        if (clock + minutes > Midnight) { ShowMessage("밤 12시가 넘어요. 오늘은 그만하고 자야 해요", 3f); return false; }
+        clock += minutes;
+        return true;
+    }
+    public const int CraftMinutes = 30, BookMinutes = 20, SynthMinutes = 10, StrikeMinutes = 5, TravelMinutes = 20, GambleMinutes = 5, FightMinutes = 15;
+
+    public static string ClockText(int m) { if (m >= Midnight) return "밤 12:00"; int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
 
     // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
+    [System.NonSerialized] public int lastShadyDay; // 마지막으로 뒷골목 평판이 오른 날
 
     // 평판 (Reputation): 신뢰는 아버지 덕에 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
@@ -119,7 +130,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
     public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
-    public void RecordSale(int amount) => weekSales += Mathf.Max(0, amount);
+    public void RecordSale(int amount) { weekSales += Mathf.Max(0, amount); stats.trades++; }
 
     // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
     [System.NonSerialized] public List<string> knownPlaces = new List<string>();
@@ -139,6 +150,7 @@ public class GameManager : MonoBehaviour
         clock = OpenTime;
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
+        if (WeeklyBill.IsMonday(day)) Reputation.WeeklyCalm(this); // 한 주 조용했으면 뒷골목 평판 내려감
         Characters.OnMorning(this); // 루나의 아침 귀띔
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         SaveSystem.Save(this);
@@ -448,7 +460,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 400, 30), $"골드: {gold} G", big);
+        GUI.Label(new Rect(20, 20, 700, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}", big);
         var mats = new List<string>();
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);
@@ -457,6 +469,9 @@ public class GameManager : MonoBehaviour
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
 
         GUI.Label(new Rect(20, 80, 500, 30), $"손에 든 것: {(heldItem != null ? heldItem.Name : "없음")}", big);
+
+        // 처음 며칠 안내 (평판 알림 줄 아래)
+        if (!InventoryWindow.IsOpen && PanelStation.Current == null) FirstDaysGuide.Draw(this, 20, 150);
 
         // 조준점
         GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);

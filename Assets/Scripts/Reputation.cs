@@ -20,7 +20,7 @@ public class Reputation : MonoBehaviour
     {
         "마을 사람들이 믿는 정도 · 높을수록 전당 손님·초보 모험가가 자주 와요",
         "모험가·귀족 사이에 알려진 정도 · 높을수록 용사·수집가·귀족이 자주 와요",
-        "암흑가에서의 평판 · 높을수록 도적과 경비병이 자주 와요",
+        "암흑가에서의 평판 · 높을수록 도적과 경비병이 자주 와요 · 한 주 동안 손 씻으면 내려가요",
     };
     static readonly string[][] Ranks =
     {
@@ -61,6 +61,7 @@ public class Reputation : MonoBehaviour
         int before = gm.GetRep(k);
         int after = Mathf.Clamp(before + amount, 0, 100);
         gm.SetRep(k, after);
+        if (k == Kind.Shady && amount > 0) gm.lastShadyDay = gm.day; // 뒷골목 일을 한 날 (한 주 조용하면 내려감)
         if (Instance == null) return;
 
         string text = $"{KindNames[(int)k]} {(amount > 0 ? "+" : "")}{amount}  ({reason})";
@@ -69,6 +70,13 @@ public class Reputation : MonoBehaviour
         if (Instance.log.Count > 8) Instance.log.RemoveAt(Instance.log.Count - 1);
         Instance.flash = Rank(k, before) != Rank(k, after) ? $"{text} → {Rank(k, after)}" : text;
         Instance.flashTime = Time.time + 3f;
+    }
+
+    // 매주 월요일 아침: 지난 7일 동안 뒷골목 일을 안 했으면 뒷골목 -5
+    public static void WeeklyCalm(GameManager gm)
+    {
+        if (gm.shady > 0 && gm.day - gm.lastShadyDay >= 7)
+            Add(Kind.Shady, -5, "한 주 동안 깨끗하게 장사했어요");
     }
 
     // 평판은 그대로 두고 최근 변화·알림에만 남김 (인물 호감도 등)

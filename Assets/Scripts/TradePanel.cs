@@ -42,6 +42,7 @@ public class TradePanel : MonoBehaviour
         foreach (var tm in FindObjectsByType<TextMesh>())
             if (tm.text == "카운터") { counterLabel = tm.GetComponent<Renderer>(); counterLabel.enabled = false; }
 
+        GameManager.Instance.stats.openedShop = true;
         if (cm.Current == null) cm.CallNext();
         GameManager.Instance.ShowMessage("가게 문을 열었어요");
     }

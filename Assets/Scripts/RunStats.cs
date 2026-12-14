@@ -19,4 +19,9 @@ public class RunStats
     public int auctionWins;      // 경매 낙찰 횟수 (경매장이 생기면 채움)
     public bool betrayedThieves; // 도적을 경비대에 고발했는가 (고발 기능이 생기면 채움)
     public string ending;        // 본 엔딩 이름 (없으면 빈 칸)
+
+    // 처음 며칠 안내(FirstDaysGuide)에 쓰는 기록
+    public bool openedShop;      // 가게를 열어 봤는가
+    public int trades;           // 카운터에서 손님과 사고판 횟수
+    public int storeBuys;        // 일반 상점에서 산 횟수
 }

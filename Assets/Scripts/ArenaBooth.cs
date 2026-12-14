@@ -101,6 +101,7 @@ public class ArenaBooth : PanelStation
     {
         var gm = GameManager.Instance;
         if (gm.gold < bet) { Note("돈이 모자라요", false); return; }
+        if (!gm.SpendTime(GameManager.FightMinutes)) { Note("밤 12시가 넘었어요. 오늘은 그만", false); return; }
         gm.gold -= bet;
         bool aWins = Random.value < WinChance(m.powA, m.powB);
         string winner = aWins ? m.a : m.b, loser = aWins ? m.b : m.a;

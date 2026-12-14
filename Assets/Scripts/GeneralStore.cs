@@ -59,6 +59,7 @@ public class GeneralStore : Interactable
             gm.AddStock(g.recipe.name, g.count);
         else if (!gm.AddItem(new Item(g.recipe))) { gm.ShowMessage("인벤토리가 가득 찼어요"); return; }
 
+        gm.stats.storeBuys++;
         gm.gold -= g.price;
         gm.ShowMessage($"{GoodsName(g)} 구매 (-{g.price} G)");
     }

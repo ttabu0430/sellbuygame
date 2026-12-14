@@ -19,7 +19,7 @@ public class Bookshelf : Interactable
 
     ItemRecipe Current => Options[selected % Options.Count];
 
-    public override string GetPrompt() => $"[E] {Current.name} 만들기 ({Current.CostText()})   [Q] 다른 것";
+    public override string GetPrompt() => $"[E] {Current.name} 만들기 ({Current.CostText()} · 20분)   [Q] 다른 것";
 
     public override void AltInteract() => selected = (selected + 1) % Options.Count;
 
@@ -28,6 +28,7 @@ public class Bookshelf : Interactable
         var gm = GameManager.Instance;
         if (!gm.CanFit(Current)) { gm.ShowMessage($"인벤토리에 {Current.Size.x}×{Current.Size.y}칸 자리가 없어요"); return; }
         if (!gm.CanPay(Current.cost)) { gm.ShowMessage($"재료가 부족해요 ({Current.CostText()})"); return; }
+        if (!gm.SpendTime(GameManager.BookMinutes)) return; // 20분
 
         gm.Pay(Current.cost);
         gm.AddItem(new Item(Current));
