@@ -10,7 +10,7 @@ public class EnhanceAnvil : Interactable
     public GameObject Visual => visual;
 
     // 망치질 결과 (화면에 "깡!" 같은 글자를 띄울 때 씀)
-    public enum StrikeResult { Success, Fail, Drop, Destroy, Fake }
+    public enum StrikeResult { Success, Fail, Drop, Destroy, Fake, Evolve, Mutate, EvolveFail, Great }
     public event System.Action<StrikeResult> OnStrike;
 
     AudioSource audioSource;
@@ -35,11 +35,13 @@ public class EnhanceAnvil : Interactable
 
     // +0→+1 90%, 단계마다 12%씩 감소, 최저 10% (78 · 66 · 54 · 42 · 30 · 18 · 10%)
     // 평균 망치질: +3 약 4번, +5 약 10번, +7 약 64번 (옛 규칙은 3 · 6.5 · 14번)
-    public int Chance => Mathf.Max(10, 90 - slot.level * 12);
+    // 무기 특성(가벼운·행운의·불안정한 …)이 있으면 더하거나 뺌
+    public int Chance => Mathf.Clamp(Mathf.Max(10, 90 - slot.level * 12) + (WeaponEvolution.TraitOf(slot)?.strike ?? 0), 5, 95);
 
     // 실패했을 때 파괴/하락될 확률 (실패 중에서의 비율)
     int DestroyOnFail => slot.level >= destroyStartLevel
-        ? Mathf.Min(100, destroyChanceBase + (slot.level - destroyStartLevel) * destroyChancePerLevel) : 0;
+        ? Mathf.Min(100, Mathf.RoundToInt((destroyChanceBase + (slot.level - destroyStartLevel) * destroyChancePerLevel)
+                                           * (WeaponEvolution.TraitOf(slot)?.destroy ?? 1f))) : 0;
     int DropOnFail => slot.level >= dropStartLevel ? dropChanceOnFail : 0;
 
     // 화면에 보여줄 전체 확률
@@ -76,10 +78,23 @@ public class EnhanceAnvil : Interactable
         if (AnvilPanel.Instance != null && !AnvilPanel.IsOpen) AnvilPanel.Instance.Open(this);
     }
 
+    // 진화 촉매: 가방에 그대로 두고 가리키기만 함 (진화를 시도할 때 가방에서 빠짐)
+    public Item Catalyst => catalyst != null && GameManager.Instance.bag.Contains(catalyst) ? catalyst : null;
+    Item catalyst;
+
     // 인벤토리에서 끌어 온 아이템을 모루에 올림 (무기만, 모루가 비어 있을 때만)
     public bool Place(Item item)
     {
         var gm = GameManager.Instance;
+        // 진화가 필요한 무기가 올라가 있으면, 끌어 온 아이템을 촉매로 고름
+        if (slot != null && WeaponEvolution.NeedsEvolution(slot) && item != slot)
+        {
+            if (WeaponEvolution.FamilyOf(item) == null) { gm.ShowMessage("촉매로 쓸 수 없어요 (마법북·스크롤·보물·몬스터 전리품)"); return false; }
+            catalyst = item;
+            var to = WeaponEvolution.Result(slot, item);
+            gm.ShowMessage($"촉매: {item.Name} → {(to != null ? to.name : "?")}");
+            return false; // 가방에 그대로 둠
+        }
         if (item.recipe.type != ItemType.Weapon) { gm.ShowMessage("무기만 올릴 수 있어요"); return false; }
         if (slot != null) { gm.ShowMessage("모루에 이미 무기가 있어요. 먼저 회수하세요"); return false; }
         if (swinging) return false;
@@ -97,11 +112,114 @@ public class EnhanceAnvil : Interactable
         if (swinging) return;
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
+        if (WeaponEvolution.NeedsEvolution(slot)) { Evolve(); return; }
         if (gm.Stock(strikeMaterial) < costPerStrike) { gm.ShowMessage($"{strikeMaterial}이 부족해요"); return; }
         if (!gm.SpendTime(GameManager.StrikeMinutes)) return; // 망치질 1번 5분
 
         gm.AddStock(strikeMaterial, -costPerStrike);
         StartCoroutine(Strike());
+    }
+
+    // 진화 확률 (화면 표시용). 촉매가 없으면 빈 문자열
+    public string EvolveOdds()
+    {
+        var c = Catalyst;
+        if (slot == null || c == null) return "";
+        int ok = WeaponEvolution.Chance(slot, c);
+        int fail = 100 - ok;
+        int destroy = fail * WeaponEvolution.DestroyOnFail(slot) / 100;
+        int drop = (fail - destroy) * WeaponEvolution.DropOnFail(slot) / 100;
+        string s = $"진화 {ok}% (변이 {WeaponEvolution.MutateChance(slot)}% 포함)";
+        int omen = WeaponEvolution.OmenOf(c);
+        if (omen != 0) s += omen > 0 ? " · 오늘 길일!" : " · 오늘 흉일…";
+        if (drop > 0) s += $" · 하락 {drop}%";
+        if (destroy > 0) s += $" · 파괴 {destroy}%";
+        return s + " · 실패하면 촉매가 사라짐";
+    }
+
+    // 촉매를 넣고 진화 시도 (+3 · +6 · +9에서)
+    public void Evolve()
+    {
+        var gm = GameManager.Instance;
+        if (swinging || slot == null || !WeaponEvolution.NeedsEvolution(slot)) return;
+        var c = Catalyst;
+        if (c == null) { gm.ShowMessage("진화가 필요해요! 인벤토리에서 촉매(마법북·스크롤·보물·몬스터 전리품)를 끌어다 모루에 놓으세요"); return; }
+        if (!gm.SpendTime(WeaponEvolution.Minutes)) return; // 진화 1번 10분
+        gm.RemoveItem(c);
+        catalyst = null;
+        StartCoroutine(EvolveStrike(c));
+    }
+
+    IEnumerator EvolveStrike(Item c)
+    {
+        swinging = true;
+        yield return Rotate(RestAngle, 5f, 0.1f);
+
+        var gm = GameManager.Instance;
+        var fam = WeaponEvolution.FamilyOf(c);
+        StrikeResult result;
+        if (slot.fake)
+        {
+            gm.ShowMessage($"와장창! {slot.Name}은(는) 가짜였어요... 촉매도 날아갔어요");
+            Shatter(visual.transform.position, slot.recipe.color);
+            slot = null;
+            Refresh();
+            result = StrikeResult.Fake;
+        }
+        else if (!c.fake && Random.Range(0, 100) < WeaponEvolution.Chance(slot, c))
+        {
+            bool mutate = Random.Range(0, 100) < WeaponEvolution.MutateChance(slot);
+            bool great = Random.Range(0, 100) < WeaponEvolution.GreatChance;
+            var to = mutate ? WeaponEvolution.RandomMutant(slot) : WeaponEvolution.Result(slot, c);
+            string from = slot.Name;
+            int lv = great ? Mathf.Min(maxLevel, slot.level + 1) : slot.level;
+            slot = new Item(to, lv) { stolen = slot.stolen, appraised = slot.appraised, trait = slot.trait };
+            // 특성: 가끔 붙거나 바뀜 (좋을 수도 나쁠 수도)
+            string traitNote = "";
+            if (Random.Range(0, 100) < WeaponEvolution.TraitChance)
+            {
+                var t = WeaponEvolution.RollTrait();
+                traitNote = string.IsNullOrEmpty(slot.trait) ? $" · 특성 [{t.name}] 붙음" : t.name == slot.trait ? "" : $" · 특성 [{slot.trait}] → [{t.name}]";
+                slot.trait = t.name;
+            }
+            bool isNew = !gm.evolveSeen.Contains(to.name);
+            WeaponEvolution.Discover(gm, to);
+            gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
+            gm.ShowMessage((mutate ? $"번쩍!! 변이! {from} → {slot.Name}" : $"번쩍! 진화 성공 → {slot.Name}")
+                           + (great ? " · 대성공! +1단계" : "") + traitNote + (isNew ? " · 도감 등록!" : ""), 4f);
+            Refresh();
+            StartCoroutine(Punch(visual.transform));
+            result = mutate ? StrikeResult.Mutate : great ? StrikeResult.Great : StrikeResult.Evolve;
+        }
+        else if (Random.Range(0, 100) < WeaponEvolution.DestroyOnFail(slot))
+        {
+            gm.ShowMessage($"와장창! 진화 실패... {slot.Name}이(가) 부서졌어요");
+            Shatter(visual.transform.position, slot.recipe.color);
+            slot = null;
+            Refresh();
+            result = StrikeResult.Destroy;
+        }
+        else if (Random.Range(0, 100) < WeaponEvolution.DropOnFail(slot))
+        {
+            slot.level--;
+            slot.certified = false;
+            gm.ShowMessage($"진화 실패... {c.recipe.name}이(가) 타 버리고 단계 하락 → {slot.Name}");
+            visual.name = slot.Name;
+            result = StrikeResult.Drop;
+        }
+        else
+        {
+            gm.ShowMessage(c.fake ? $"치익... {c.recipe.name}은(는) 가짜 촉매였어요" : $"치익... 진화 실패. {c.recipe.name}이(가) 타 버렸어요");
+            result = StrikeResult.EvolveFail;
+        }
+
+        audioSource.pitch = Random.Range(0.93f, 1.07f);
+        audioSource.PlayOneShot(result == StrikeResult.Evolve || result == StrikeResult.Mutate || result == StrikeResult.Great ? clang
+                              : result == StrikeResult.Destroy || result == StrikeResult.Fake ? crash : tink);
+        OnStrike?.Invoke(result);
+
+        yield return Rotate(5f, RestAngle, 0.25f);
+        swinging = false;
     }
 
     // 모루 위 무기를 인벤토리로 회수
@@ -112,6 +230,7 @@ public class EnhanceAnvil : Interactable
         if (!gm.AddItem(slot)) { gm.ShowMessage("인벤토리에 자리가 없어요"); return; }
         gm.ShowMessage($"{slot.Name}을(를) 회수했어요");
         slot = null;
+        catalyst = null;
         Refresh();
     }
 

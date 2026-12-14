@@ -101,7 +101,7 @@ public static class CustomerTypes
             {
                 var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
                 int lv = Random.Range(1, 4);
-                Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe == w && i.level >= lv, 1.1f, 1.5f, 1.05f, 1.4f, 0.2f, 0.25f);
+                Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == w.name && i.level >= lv, 1.1f, 1.5f, 1.05f, 1.4f, 0.2f, 0.25f);
                 break;
             }
 
@@ -147,7 +147,7 @@ public static class CustomerTypes
                 {
                     var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
                     int lv = Random.Range(4, 8);
-                    Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe == w && i.level >= lv, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
+                    Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == w.name && i.level >= lv, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
                 }
                 break;
             }

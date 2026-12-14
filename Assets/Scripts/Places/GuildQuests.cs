@@ -87,7 +87,7 @@ public static class GuildQuests
     {
         List<Item> list = q.kind switch
         {
-            Kind.Weapon => gm.bag.FindAll(i => i.recipe.type == ItemType.Weapon && i.recipe.name == q.target && i.level >= q.minLevel),
+            Kind.Weapon => gm.bag.FindAll(i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == q.target && i.level >= q.minLevel),
             Kind.Loot => gm.bag.FindAll(i => i.recipe.type == ItemType.Loot && i.recipe.tier == q.tier && !i.Contraband),
             _ => new List<Item>(),
         };

@@ -70,6 +70,7 @@ public class Item
     public bool fake;     // 사기꾼에게 산 가짜 (겉으로는 구분 안 됨)
     public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
+    public string trait;   // 진화할 때 가끔 붙는 무작위 특성 (날카로운·튼튼한·금 간 …). WeaponEvolution.Traits
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -80,7 +81,8 @@ public class Item
     public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; }
 
     public string Name =>
-        (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
+        (string.IsNullOrEmpty(trait) ? "" : trait + " ")
+        + (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
         + (certified ? " [감정서]" : appraised ? (fake ? " [가짜]" : " [진품]") : "")
         + (stolen ? " [장물]" : "")
@@ -90,9 +92,9 @@ public class Item
 
     // 시세. 무기는 강화할수록 크게 오름: +1 = 2배, +2 = 5배, +3 = 10배 ...
     // 감정서가 붙으면 +10%
-    public int SellPrice => certified
-        ? Mathf.RoundToInt(recipe.sellPrice * (1 + level * level) * count * GuildAppraiser.CertBonus)
-        : recipe.sellPrice * (1 + level * level) * count;
+    // 특성이 있으면 특성 배율도 곱함
+    public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * (1 + level * level) * count
+        * (certified ? GuildAppraiser.CertBonus : 1f) * WeaponEvolution.TraitValue(this));
 }
 
 // 게임 상태: 골드, 재료 창고, 칸 인벤토리, 물건 목록
@@ -146,6 +148,7 @@ public class GameManager : MonoBehaviour
 
     // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
     [System.NonSerialized] public List<string> knownPlaces = new List<string>();
+    [System.NonSerialized] public List<string> evolveSeen = new List<string>(); // 진화 도감: 만들어 본 진화 무기 이름
     public bool Knows(string place) => knownPlaces.Contains(place);
     public void Learn(string place) { if (!Knows(place)) knownPlaces.Add(place); }
 
@@ -403,7 +406,9 @@ public class GameManager : MonoBehaviour
             ItemType.Loot => loot,
             _ => scrolls,
         };
-        return list.Find(r => r.name == name);
+        var found = list.Find(r => r.name == name);
+        if (found == null && type == ItemType.Weapon) found = WeaponEvolution.Find(name); // 진화 무기
+        return found;
     }
 
     // 10초마다, 그리고 게임을 끌 때 자동 저장

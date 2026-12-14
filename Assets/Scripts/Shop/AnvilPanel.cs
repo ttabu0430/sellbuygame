@@ -99,6 +99,10 @@ public class AnvilPanel : MonoBehaviour
             case EnhanceAnvil.StrikeResult.Success: popText = $"깡! +{anvil.Slot.level}"; popColor = new Color(1f, 0.85f, 0.3f); break;
             case EnhanceAnvil.StrikeResult.Fail:    popText = "팅…";                     popColor = new Color(0.8f, 0.8f, 0.85f); break;
             case EnhanceAnvil.StrikeResult.Drop:    popText = $"팅… -1";                 popColor = new Color(1f, 0.55f, 0.3f); break;
+            case EnhanceAnvil.StrikeResult.Evolve:    popText = "진화!";                    popColor = new Color(0.5f, 1f, 0.9f); break;
+            case EnhanceAnvil.StrikeResult.Mutate:    popText = "변이!!";                   popColor = new Color(1f, 0.5f, 1f); break;
+            case EnhanceAnvil.StrikeResult.Great:     popText = "대성공!!";                 popColor = new Color(1f, 0.95f, 0.4f); break;
+            case EnhanceAnvil.StrikeResult.EvolveFail: popText = "치익…";                 popColor = new Color(0.7f, 0.7f, 0.75f); break;
             default:                                popText = "와장창!";                  popColor = new Color(1f, 0.3f, 0.3f); break;
         }
     }
@@ -124,7 +128,7 @@ public class AnvilPanel : MonoBehaviour
             GUI.color = Color.white;
         }
 
-        panelRect = new Rect(20, 150, 420, 560);
+        panelRect = new Rect(20, 100, 480, 780);
         GUI.color = new Color(0, 0, 0, 0.8f);
         GUI.DrawTexture(panelRect, Texture2D.whiteTexture);
         GUI.color = Color.white;
@@ -135,7 +139,9 @@ public class AnvilPanel : MonoBehaviour
         var btn = new GUIStyle(GUI.skin.button) { fontSize = 20 };
 
         float x = panelRect.x + 20, w = panelRect.width - 40, y = panelRect.y + 16;
-        GUI.Label(new Rect(x, y, w, 36), "강화 모루", title); y += 46;
+        GUI.Label(new Rect(x, y, w, 36), "강화 모루", title);
+        GUI.Label(new Rect(x, y + 8, w, 26), $"진화 도감 {gm.evolveSeen.Count} / {WeaponEvolution.All.Count}", new GUIStyle(body) { fontSize = 15, alignment = TextAnchor.UpperRight }); y += 40;
+        GUI.Label(new Rect(x, y, w, 24), $"오늘의 길흉 · 길: {WeaponEvolution.LuckyToday(gm.day).name} (+{WeaponEvolution.OmenBonus}%) · 흉: {WeaponEvolution.UnluckyToday(gm.day).name} (-{WeaponEvolution.OmenBonus}%)", new GUIStyle(body) { fontSize = 14, normal = { textColor = new Color(0.9f, 0.8f, 1f) } }); y += 30;
 
         var slot = anvil.Slot;
         if (slot == null)
@@ -146,15 +152,48 @@ public class AnvilPanel : MonoBehaviour
         else
         {
             GUI.Label(new Rect(x, y, w, 30), slot.Name, new GUIStyle(body) { fontSize = 24, fontStyle = FontStyle.Bold }); y += 34;
-            GUI.Label(new Rect(x, y, w, 26), $"시세 {slot.SellPrice} G", body); y += 30;
-            GUI.Label(new Rect(x, y, w, 26), slot.level >= anvil.maxLevel ? "최대 강화!" : anvil.Odds(), gold); y += 34;
+            var evo = WeaponEvolution.InfoOf(slot.recipe);
+            string line = evo == null ? "기본 무기" : evo.mutant ? "변이 무기 (완성형)" : $"{evo.stage}차 진화 · {evo.family.name} 계열{(evo.pure && evo.stage == 3 ? " · 순혈" : "")}";
+            GUI.Label(new Rect(x, y, w, 26), $"{line} · 시세 {slot.SellPrice} G", body); y += 30;
+            var trait = WeaponEvolution.TraitOf(slot);
+            if (trait != null) { GUI.Label(new Rect(x, y, w, 24), $"특성 [{trait.name}]: {trait.desc}", new GUIStyle(body) { fontSize = 15, normal = { textColor = new Color(0.75f, 0.9f, 1f) } }); y += 26; }
+            if (WeaponEvolution.NeedsEvolution(slot))
+            {
+                int next = WeaponEvolution.StageOf(slot.recipe) + 1;
+                GUI.Label(new Rect(x, y, w, 26), $"{next}차 진화가 필요해요!", new GUIStyle(gold) { fontStyle = FontStyle.Bold }); y += 30;
+                var c = anvil.Catalyst;
+                if (c == null)
+                {
+                    GUI.Label(new Rect(x, y, w, 120), "인벤토리에서 촉매를 끌어다 모루에 놓으세요\n마법북·스크롤 → 속성 / 몬스터 전리품 → 몬스터 계열\n보물 → 장식 / 유통 금지 물건 → 저주\n특정 두 계열은 2차에서 특수 조합, 3차에 전설 전리품은 고유 무기", new GUIStyle(body) { fontSize = 15 });
+                    y += 104;
+                }
+                else
+                {
+                    var to = WeaponEvolution.Result(slot, c);
+                    GUI.Label(new Rect(x, y, w, 50), $"촉매: {c.Name}\n→ {(to != null ? to.name : "?")} (시세 약 {(to != null ? to.sellPrice * (1 + slot.level * slot.level) : 0)} G)", body); y += 54;
+                    GUI.Label(new Rect(x, y, w, 50), anvil.EvolveOdds(), new GUIStyle(gold) { fontSize = 15 }); y += 50;
+                }
+            }
+            else
+            {
+                GUI.Label(new Rect(x, y, w, 26), slot.level >= anvil.maxLevel ? "최대 강화!" : anvil.Odds(), gold); y += 34;
+                if (WeaponEvolution.StageOf(slot.recipe) < WeaponEvolution.FinalStage)
+                {
+                    GUI.Label(new Rect(x, y, w, 26), $"+{(WeaponEvolution.StageOf(slot.recipe) + 1) * WeaponEvolution.StageEvery}에서 진화가 필요해요", new GUIStyle(body) { fontSize = 15 }); y += 28;
+                }
+            }
         }
 
-        GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 · {GameManager.StrikeMinutes}분 (보유 {gm.Stock(anvil.strikeMaterial)} · 지금 {GameManager.ClockText(gm.clock)})", body); y += 34;
+        bool evolving = slot != null && WeaponEvolution.NeedsEvolution(slot);
+        if (evolving)
+            GUI.Label(new Rect(x, y, w, 26), $"진화 1번: 촉매 1개 · {WeaponEvolution.Minutes}분 (지금 {GameManager.ClockText(gm.clock)})", body);
+        else
+            GUI.Label(new Rect(x, y, w, 26), $"망치질 1번: {anvil.strikeMaterial} {anvil.costPerStrike}개 · {GameManager.StrikeMinutes}분 (보유 {gm.Stock(anvil.strikeMaterial)} · 지금 {GameManager.ClockText(gm.clock)})", body);
+        y += 34;
         GUI.Label(new Rect(x, y, w, 50), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 56;
 
         GUI.enabled = slot != null && !anvil.Swinging;
-        if (GUI.Button(new Rect(x, y, w, 50), "망치로 내려치기", btn)) anvil.Hit();
+        if (GUI.Button(new Rect(x, y, w, 50), evolving ? "진화 시도" : "망치로 내려치기", btn)) anvil.Hit();
         y += 60;
         if (GUI.Button(new Rect(x, y, w, 50), "무기 회수", btn)) anvil.Retrieve();
         GUI.enabled = true;
