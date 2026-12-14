@@ -61,6 +61,7 @@ public static class SaveSystem
         public List<Characters.State> people = new List<Characters.State>();
         public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>();
         public int questsDay;
+        public int consignDay;
         public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State();
         public int guildDone, guildRank, specialWeek;
         public GuildQuests.Quest specialOffer;
@@ -125,7 +126,7 @@ public static class SaveSystem
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
-            quests = gm.quests, questsDay = gm.questsDay, expedition = gm.expedition,
+            quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, expedition = gm.expedition,
             guildDone = gm.guildDone, guildRank = gm.guildRank, specialWeek = gm.specialWeek, specialOffer = gm.specialOffer,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
@@ -226,7 +227,7 @@ public static class SaveSystem
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();
-        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay;
+        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay;
         gm.expedition = d.expedition ?? new GuildExpeditionLeader.State();
         gm.guildDone = d.guildDone; gm.guildRank = d.guildRank; gm.specialWeek = d.specialWeek; gm.specialOffer = d.specialOffer;
         gm.knownPlaces.Clear();

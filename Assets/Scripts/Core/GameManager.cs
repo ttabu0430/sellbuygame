@@ -142,6 +142,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     [System.NonSerialized] public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>(); // 길드 의뢰 (게시판 + 받은 것)
     [System.NonSerialized] public int questsDay; // 게시판을 마지막으로 채운 날
+    [System.NonSerialized] public int consignDay; // 경매장에 진화 무기를 마지막으로 출품한 날 (하루 1점)
     [System.NonSerialized] public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State(); // 길드 원정
     [System.NonSerialized] public int guildDone, guildRank; // 길드: 끝낸 의뢰 수, 등급 (0 동, 1 은, 2 금, 3 미스릴)
     [System.NonSerialized] public GuildQuests.Quest specialOffer; // 이번 주 길드장 특별 의뢰 (받기 전)

@@ -144,7 +144,6 @@ public class AuctionDesk : PanelStation
     // 단계가 높고 드문 무기(순혈·특수 조합·전설 고유·변이)일수록 비싸게. 수수료 10%, 5분
     public const float ConsignFee = 0.1f;
     [System.NonSerialized] public int tab; // 0 경매 참가, 1 출품
-    int consignDay = -1;  // 오늘 출품했는가
     Vector2 consignScroll;
 
     // 경매장 손님들이 탐내는 정도 (시세에 곱함)
@@ -168,7 +167,7 @@ public class AuctionDesk : PanelStation
         var gm = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 56), "내가 진화시킨 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
         y += 60;
-        if (consignDay == gm.day) { GUI.Label(new Rect(x, y, w, 30), "<color=#ffd966>오늘은 이미 출품했어요. 내일 다시 오세요.</color>", Label(19)); return; }
+        if (gm.consignDay == gm.day) { GUI.Label(new Rect(x, y, w, 30), "<color=#ffd966>오늘은 이미 출품했어요. 내일 다시 오세요.</color>", Label(19)); return; }
 
         var mine = gm.bag.FindAll(Evolved);
         if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "가방에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
@@ -210,7 +209,7 @@ public class AuctionDesk : PanelStation
         gm.RemoveItem(it);
         gm.gold += price - fee;
         gm.stats.auctionSold++;
-        consignDay = gm.day;
+        gm.consignDay = gm.day;
         Reputation.Add(Reputation.Kind.Fame, dm >= 1.5f ? 2 : 1, "경매장에 진화 무기를 출품했어요");
         Note($"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G", true);
     }
