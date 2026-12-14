@@ -243,7 +243,7 @@ MonoBehaviour:
   gameTitle: "\uC804\uB2F9\uD3EC"
   subtitle: "\uBAA8\uD5D8\uAC00\uB4E4\uC758 \uC804\uB9AC\uD488\uC774 \uBAA8\uC774\uB294
     \uACF3"
-  gameScene: SampleScene
+  gameScene: Game
 --- !u!4 &1322280557
 Transform:
   m_ObjectHideFlags: 0

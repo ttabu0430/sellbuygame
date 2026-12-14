@@ -10,7 +10,7 @@
 
 - **Unity 6000.4.0f1** (URP)로 이 폴더를 열어요.
 - `Assets/Scenes/Title.unity`에서 ▶를 누르면 타이틀 화면부터 시작해요.
-  - 가게만 바로 보려면 `Assets/Scenes/SampleScene.unity`를 열어요.
+  - 가게만 바로 보려면 `Assets/Scenes/Game.unity`를 열어요.
 
 ## 조작
 
@@ -95,11 +95,20 @@
 
 | 위치 | 내용 |
 |---|---|
-| `Assets/Scripts` | 게임 코드 |
-| `Assets/Scenes` | 타이틀(`Title`)과 가게·마을(`SampleScene`) |
+| `Assets/Scenes` | 타이틀(`Title`)과 가게·마을(`Game`) |
+| `Assets/Scripts/Core` | 게임 전체 상태, 저장, 날짜, 플레이어, 상호작용 바탕 |
+| `Assets/Scripts/Shop` | 가게 안: 카운터, 진열대, 작업대, 책장, 합성대, 모루, 침대, 주간 정산 |
+| `Assets/Scripts/Customers` | 손님, 손님 종류, 인물, 평판 |
+| `Assets/Scripts/Places` | 이동 메뉴와 문, 일반 상점, 암시장, 도박장, 격투장, 경매장 |
+| `Assets/Scripts/Items` | 몬스터 전리품 목록, 물건 모양 |
+| `Assets/Scripts/UI` | 타이틀, Esc 메뉴, 인벤토리, 처음 할 일, 가까이 이름, 엔딩 |
+| `Assets/Editor` | 에디터 메뉴 (시험 플레이 자동 저장) |
+| `Assets/Materials` | 장소별 재질 (Shop, Outside, Store, BlackMarket, Guild, Casino, Arena, Auction, Text) |
+| `Assets/Settings` | 렌더링 설정, 입력 설정 |
+| `Assets/Shaders` | 3D 글씨용 셰이더 |
 | `Docs` | 기획 문서 (엔딩, 몬스터 전리품, 나중에 할 일) |
 
 ## 저장
 
-- 10초마다, 잠잘 때, 게임을 끌 때 자동 저장돼요. Esc 메뉴에서 5칸에 직접 저장할 수도 있어요.
+- 10초마다, 잠잘 때, 게임을 끌 때 자동 저장돼요 (에디터 시험 플레이에서는 꺼짐. 메뉴 Game2 > 시험 플레이 자동 저장). Esc 메뉴에서 5칸에 직접 저장할 수도 있어요.
 - 저장 위치 (Windows): `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Game2\`
