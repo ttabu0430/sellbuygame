@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 암시장 노점 (주말 밤에만 열림)
 // - 사기: 매일 불길한 유통 금지 전리품 4점 (시세의 130%)
-// - 팔기: 유통 금지 물건은 시세 그대로 (밀수왕 엔딩 기록), 장물은 시세의 80%, 내가 만든 진화 무기는 시세 그대로 (저주·악마·언데드·변이는 1.6배). 가짜는 안 받음
+// - 팔기: 유통 금지 물건은 시세 그대로 (밀수왕 엔딩 기록), 장물은 시세의 80%, 내가 만든 진화 무기는 시세 그대로 (저주·악마·언데드·변이는 1.6배, 하루 3개까지). 가짜는 안 받음
 //   (유통 금지 물건은 도적에게 싸게 사서 여기 넘기면 남음)
 // - 거래할 때마다 뒷골목 평판이 오름. 산 물건은 경비병 검사에 걸리면 압수 + 큰 벌금
 public class BlackMarketStall : PanelStation
@@ -58,6 +58,9 @@ public class BlackMarketStall : PanelStation
         return false;
     }
 
+    public const int EvolvedPerDay = 3; // 진화 무기는 하루 3개까지만 사 감
+    static int EvolvedLeft(GameManager gm) => EvolvedPerDay - (gm.bmEvolvedDay == gm.day ? gm.bmEvolvedCount : 0);
+
     static int SellValue(Item i) =>
         i.fake ? 0 : Mathf.Max(1, Mathf.RoundToInt(i.SellPrice * (DarkEvolved(i) ? SellDarkEvolvedMul : Evolved(i) ? SellEvolvedMul
                                                                   : i.Contraband ? SellContrabandMul : SellStolenMul)));
@@ -94,12 +97,13 @@ public class BlackMarketStall : PanelStation
         }
 
         // 팔기
-        GUI.Label(new Rect(rx, y, colW, 28), "<b>내 물건 팔기</b>", Label(20));
+        int left = EvolvedLeft(gm);
+        GUI.Label(new Rect(rx, y, colW, 28), $"<b>내 물건 팔기</b>  <size=15>진화 무기 오늘 {left}/{EvolvedPerDay}개 더</size>", Label(20));
         var mine = gm.bag.FindAll(i => i.Contraband || i.stolen || Evolved(i));
         var view = new Rect(rx, y + 32, colW, 360);
         if (mine.Count == 0)
         {
-            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n진화 무기는 시세 그대로\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
+            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n진화 무기는 시세 그대로, 하루 3개\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
             return;
         }
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, colW - 20, mine.Count * 64));
@@ -110,7 +114,9 @@ public class BlackMarketStall : PanelStation
             GUI.DrawTexture(new Rect(0, sy, colW - 20, 58), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(8, sy + 4, colW - 160, 50), $"{it.Name}\n<size=14>시세 {it.SellPrice} G{(DarkEvolved(it) ? " · <color=#f88>탐내는 무기</color>" : "")}</size>", Label(16));
-            if (GUI.Button(new Rect(colW - 150, sy + 9, 120, 40), $"+{SellValue(it)} G", Button(18))) { Sell(it); break; }
+            bool full = left <= 0 && Evolved(it) && !it.Contraband && !it.stolen;
+            if (full) GUI.Label(new Rect(colW - 150, sy + 9, 120, 40), "<color=#aaa>오늘은 그만</color>", Label(16, false, TextAnchor.MiddleCenter));
+            else if (GUI.Button(new Rect(colW - 150, sy + 9, 120, 40), $"+{SellValue(it)} G", Button(18))) { Sell(it); break; }
             sy += 64;
         }
         GUI.EndScrollView();
@@ -131,8 +137,15 @@ public class BlackMarketStall : PanelStation
     {
         var gm = GameManager.Instance;
         if (it.fake) { Note("\"가짜를 들고 오다니, 간이 크군. 꺼지시오.\"", false); return; }
+        bool evolvedOnly = Evolved(it) && !it.Contraband && !it.stolen; // 유통 금지·장물 진화 무기는 원래대로 받음
+        if (evolvedOnly && EvolvedLeft(gm) <= 0) { Note($"\"진화 무기는 오늘 {EvolvedPerDay}개면 충분하오. 다음에 오시오.\"", false); return; }
         int pay = SellValue(it);
         gm.RemoveItem(it);
+        if (evolvedOnly)
+        {
+            if (gm.bmEvolvedDay != gm.day) { gm.bmEvolvedDay = gm.day; gm.bmEvolvedCount = 0; }
+            gm.bmEvolvedCount++;
+        }
         gm.gold += pay;
         if (it.Contraband)
         {

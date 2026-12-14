@@ -70,6 +70,8 @@ public class Achievements : MonoBehaviour
         A("caught",   "걸렸다!",         "경비병에게 처음 적발되기 (위로금)",        20,  g => g.stats.contrabandCaught >= 1),
         A("auc1",     "첫 낙찰",         "경매에서 처음 낙찰받기",                   50,  g => g.stats.auctionWins >= 1),
         A("auc10",    "경매왕",          "경매에서 10번 낙찰받기",                   200, g => g.stats.auctionWins >= 10),
+        A("con1",     "첫 출품",         "경매장에 내 진화 무기를 처음 출품하기",     50,  g => g.stats.auctionSold >= 1),
+        A("con10",    "이름난 대장장이", "경매장에 진화 무기 10번 출품하기",         150, g => g.stats.auctionSold >= 10),
         A("arena5",   "격투장 단골",     "격투장 내기에서 5번 이기기",               100, g => g.stats.arenaWins >= 5),
         A("dice1k",   "주사위 대박",     "도박장에서 1,000 G 넘게 따기",             100, g => g.stats.casinoProfit >= 1000),
         // 길드

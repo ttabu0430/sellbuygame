@@ -140,13 +140,16 @@ public class AuctionDesk : PanelStation
     }
 
     // ── 내 진화 무기 출품 ──
-    // 진화 무기는 나만 만들 수 있음. 하루 1점을 맡기면 경쟁자들이 입찰해 시세의 약 0.9~2배에 팔림
+    // 진화 무기는 나만 만들 수 있음. 하루 1점을 맡기면 경쟁자들이 입찰해 시세의 약 1.1~2배에 팔림
     // 단계가 높고 드문 무기(순혈·특수 조합·전설 고유·변이)일수록 비싸게. 수수료 10%, 5분
     public const float ConsignFee = 0.1f;
     [System.NonSerialized] public int tab; // 0 경매 참가, 1 출품
     Vector2 consignScroll;
 
     // 경매장 손님들이 탐내는 정도 (시세에 곱함)
+    // 낙찰 배수: 1차도 평균 약 1.5배 (용사 손님과 비슷), 드문 무기는 최대 2배
+    static float MinMul(float dm) => Mathf.Min(2f, 1.1f * dm);
+    static float MaxMul(float dm) => Mathf.Min(2f, 1.7f * dm);
     public static float Demand(Item it)
     {
         var info = WeaponEvolution.InfoOf(it.recipe);
@@ -181,7 +184,7 @@ public class AuctionDesk : PanelStation
             GUI.DrawTexture(new Rect(0, sy, w - 20, 64), Texture2D.whiteTexture);
             GUI.color = Color.white;
             float dm = Demand(it);
-            int lo = Mathf.RoundToInt(it.SellPrice * 0.9f * dm), hi = Mathf.RoundToInt(it.SellPrice * Mathf.Min(2f, 1.4f * dm));
+            int lo = Mathf.RoundToInt(it.SellPrice * MinMul(dm)), hi = Mathf.RoundToInt(it.SellPrice * MaxMul(dm));
             GUI.Label(new Rect(10, sy + 4, w - 220, 30), $"<b>{it.Name}</b>  <size=15>{WeaponEvolution.Category(it.recipe)}</size>", Label(18));
             GUI.Label(new Rect(10, sy + 34, w - 220, 26), $"시세 {it.SellPrice} G · 예상 낙찰 {lo}~{hi} G (수수료 빼기 전)", Label(15));
             if (GUI.Button(new Rect(w - 200, sy + 12, 170, 42), "출품", Button(19))) { Consign(it); break; }
@@ -203,7 +206,7 @@ public class AuctionDesk : PanelStation
             float m = Random.Range(0.75f, 1.25f);
             if (m > best) { best = m; winner = Rivals[Random.Range(0, Rivals.Length)]; }
         }
-        float mul = Mathf.Clamp(best * 1.12f * dm, 0.9f * dm, Mathf.Min(2f, 1.4f * dm));
+        float mul = Mathf.Clamp(best * 1.35f * dm, MinMul(dm), MaxMul(dm));
         int price = Mathf.RoundToInt(it.SellPrice * mul);
         int fee = Mathf.RoundToInt(price * ConsignFee);
         gm.RemoveItem(it);
