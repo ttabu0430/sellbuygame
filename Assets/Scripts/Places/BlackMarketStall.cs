@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 암시장 노점 (주말 밤에만 열림)
 // - 사기: 매일 불길한 유통 금지 전리품 4점 (시세의 130%)
-// - 팔기: 유통 금지 물건은 시세 그대로 (밀수왕 엔딩 기록), 장물은 시세의 80%. 가짜는 안 받음
+// - 팔기: 유통 금지 물건은 시세 그대로 (밀수왕 엔딩 기록), 장물은 시세의 80%, 내가 만든 진화 무기는 시세 그대로 (저주·악마·언데드·변이는 1.6배). 가짜는 안 받음
 //   (유통 금지 물건은 도적에게 싸게 사서 여기 넘기면 남음)
 // - 거래할 때마다 뒷골목 평판이 오름. 산 물건은 경비병 검사에 걸리면 압수 + 큰 벌금
 public class BlackMarketStall : PanelStation
@@ -43,8 +43,24 @@ public class BlackMarketStall : PanelStation
         }
     }
 
+    // 진화 무기: 시세 그대로, 저주·악마·언데드 계열과 변이 무기는 1.6배 (뒷골목 손님들이 탐냄)
+    const float SellEvolvedMul = 1.0f, SellDarkEvolvedMul = 1.6f;
+    static readonly string[] DarkFamilies = { "저주", "악마·요괴", "언데드" };
+
+    static bool Evolved(Item i) => i.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(i.recipe) != null;
+    static bool DarkEvolved(Item i)
+    {
+        var info = WeaponEvolution.InfoOf(i.recipe);
+        if (info == null) return false;
+        if (info.mutant) return true;
+        foreach (var n in DarkFamilies)
+            if ((info.family != null && info.family.name == n) || (info.first != null && info.first.name == n)) return true;
+        return false;
+    }
+
     static int SellValue(Item i) =>
-        i.fake ? 0 : Mathf.Max(1, Mathf.RoundToInt(i.SellPrice * (i.Contraband ? SellContrabandMul : SellStolenMul)));
+        i.fake ? 0 : Mathf.Max(1, Mathf.RoundToInt(i.SellPrice * (DarkEvolved(i) ? SellDarkEvolvedMul : Evolved(i) ? SellEvolvedMul
+                                                                  : i.Contraband ? SellContrabandMul : SellStolenMul)));
 
     protected override void DrawBody(float x, float y, float w)
     {
@@ -79,11 +95,11 @@ public class BlackMarketStall : PanelStation
 
         // 팔기
         GUI.Label(new Rect(rx, y, colW, 28), "<b>내 물건 팔기</b>", Label(20));
-        var mine = gm.bag.FindAll(i => i.Contraband || i.stolen);
+        var mine = gm.bag.FindAll(i => i.Contraband || i.stolen || Evolved(i));
         var view = new Rect(rx, y + 32, colW, 360);
         if (mine.Count == 0)
         {
-            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.</size>", Label(17));
+            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n진화 무기는 시세 그대로\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
             return;
         }
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, colW - 20, mine.Count * 64));
@@ -93,7 +109,7 @@ public class BlackMarketStall : PanelStation
             GUI.color = new Color(1, 1, 1, 0.08f);
             GUI.DrawTexture(new Rect(0, sy, colW - 20, 58), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(8, sy + 4, colW - 160, 50), $"{it.Name}\n<size=14>시세 {it.SellPrice} G</size>", Label(16));
+            GUI.Label(new Rect(8, sy + 4, colW - 160, 50), $"{it.Name}\n<size=14>시세 {it.SellPrice} G{(DarkEvolved(it) ? " · <color=#f88>탐내는 무기</color>" : "")}</size>", Label(16));
             if (GUI.Button(new Rect(colW - 150, sy + 9, 120, 40), $"+{SellValue(it)} G", Button(18))) { Sell(it); break; }
             sy += 64;
         }
@@ -123,7 +139,8 @@ public class BlackMarketStall : PanelStation
             gm.stats.contrabandSold++;
             Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 유통 금지 물건을 팔았어요");
         }
-        else Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
+        else if (it.stolen) Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
+        else Reputation.Add(Reputation.Kind.Shady, DarkEvolved(it) ? 2 : 1, "암시장에 진화 무기를 넘겼어요");
         Note($"{it.Name} 판매 (+{pay} G)", true);
     }
 }

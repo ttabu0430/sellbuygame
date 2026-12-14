@@ -6,6 +6,7 @@ using UnityEngine;
 // - 경쟁자가 포기하면 낙찰: 그 값을 내고 물건을 가방에 받음
 // - 포기하면 경쟁자가 가져감. 한 물건은 하루에 한 번만 경매
 // 감정가는 시세. 감정가보다 싸게 낙찰받으면 가게에서 남길 수 있음
+// 출품: 내가 만든 진화 무기를 하루 1점 맡겨 팔 수 있음 (DrawConsign)
 public class AuctionDesk : PanelStation
 {
     public override string Title => "경매장";
@@ -63,14 +64,27 @@ public class AuctionDesk : PanelStation
 
     protected override void DrawBody(float x, float y, float w)
     {
+        string[] tabs = { "경매 참가", "내 진화 무기 출품" };
+        for (int i = 0; i < 2; i++)
+        {
+            GUI.color = tab == i ? new Color(1f, 0.9f, 0.5f) : Color.white;
+            if (GUI.Button(new Rect(x + i * 250, y, 240, 40), tabs[i], Button(19))) tab = i;
+        }
+        GUI.color = Color.white;
+        y += 50;
+        if (tab == 1) DrawConsign(x, y, w); else DrawLots(x, y, w);
+    }
+
+    void DrawLots(float x, float y, float w)
+    {
         var gm = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 60), "입찰하면 값이 10%씩 올라요. 경쟁자가 포기하면 낙찰!\n감정가는 시세예요. 그보다 싸게 사면 가게에서 남길 수 있어요.", Label(18));
-        y += 70;
+        y += 56;
 
         foreach (var lot in lots)
         {
             GUI.color = new Color(1, 1, 1, 0.08f);
-            GUI.DrawTexture(new Rect(x, y, w, 120), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x, y, w, 112), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
             GUI.Label(new Rect(x + 14, y + 8, w - 300, 30), $"<b>{lot.item.Name}</b>", Label(22));
@@ -91,7 +105,7 @@ public class AuctionDesk : PanelStation
                 GUI.enabled = true;
                 if (GUI.Button(new Rect(x + w - 270, y + 68, 256, 40), "포기", Button(18))) { lot.state = 2; Note($"{lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false); }
             }
-            y += 132;
+            y += 120;
         }
         GUI.Label(new Rect(x, y, w, 26), $"지금까지 낙찰 {gm.stats.auctionWins}번", Label(17, false, TextAnchor.MiddleCenter));
     }
@@ -123,5 +137,81 @@ public class AuctionDesk : PanelStation
         gm.stats.auctionWins++;
         lot.state = 1;
         Note($"낙찰! {lot.item.Name}을(를) {bid} G에 샀어요 (감정가 {lot.item.SellPrice} G)", true);
+    }
+
+    // ── 내 진화 무기 출품 ──
+    // 진화 무기는 나만 만들 수 있음. 하루 1점을 맡기면 경쟁자들이 입찰해 시세의 약 0.9~2배에 팔림
+    // 단계가 높고 드문 무기(순혈·특수 조합·전설 고유·변이)일수록 비싸게. 수수료 10%, 5분
+    public const float ConsignFee = 0.1f;
+    [System.NonSerialized] public int tab; // 0 경매 참가, 1 출품
+    int consignDay = -1;  // 오늘 출품했는가
+    Vector2 consignScroll;
+
+    // 경매장 손님들이 탐내는 정도 (시세에 곱함)
+    public static float Demand(Item it)
+    {
+        var info = WeaponEvolution.InfoOf(it.recipe);
+        if (info == null) return 1f;
+        float d = info.stage >= 3 ? 1.35f : info.stage == 2 ? 1.15f : 1f;
+        if (info.combo) d += 0.15f;
+        if (info.pure && info.stage >= 3) d += 0.25f; // 순혈은 3차에서만
+        if (info.signature) d += 0.35f;
+        if (info.mutant) d += 0.3f;
+        return d;
+    }
+
+    // 유통 금지(저주 계열)는 경매장이 안 받음 → 암시장으로
+    static bool Evolved(Item it) => it.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(it.recipe) != null && !it.Contraband;
+
+    void DrawConsign(float x, float y, float w)
+    {
+        var gm = GameManager.Instance;
+        GUI.Label(new Rect(x, y, w, 56), "내가 진화시킨 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
+        y += 60;
+        if (consignDay == gm.day) { GUI.Label(new Rect(x, y, w, 30), "<color=#ffd966>오늘은 이미 출품했어요. 내일 다시 오세요.</color>", Label(19)); return; }
+
+        var mine = gm.bag.FindAll(Evolved);
+        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "가방에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
+
+        var view = new Rect(x, y, w, 330);
+        consignScroll = GUI.BeginScrollView(view, consignScroll, new Rect(0, 0, w - 20, mine.Count * 70));
+        float sy = 0;
+        foreach (var it in mine)
+        {
+            GUI.color = new Color(1, 1, 1, 0.08f);
+            GUI.DrawTexture(new Rect(0, sy, w - 20, 64), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            float dm = Demand(it);
+            int lo = Mathf.RoundToInt(it.SellPrice * 0.9f * dm), hi = Mathf.RoundToInt(it.SellPrice * Mathf.Min(2f, 1.4f * dm));
+            GUI.Label(new Rect(10, sy + 4, w - 220, 30), $"<b>{it.Name}</b>  <size=15>{WeaponEvolution.Category(it.recipe)}</size>", Label(18));
+            GUI.Label(new Rect(10, sy + 34, w - 220, 26), $"시세 {it.SellPrice} G · 예상 낙찰 {lo}~{hi} G (수수료 빼기 전)", Label(15));
+            if (GUI.Button(new Rect(w - 200, sy + 12, 170, 42), "출품", Button(19))) { Consign(it); break; }
+            sy += 70;
+        }
+        GUI.EndScrollView();
+    }
+
+    void Consign(Item it)
+    {
+        var gm = GameManager.Instance;
+        if (!gm.SpendTime(GameManager.GambleMinutes)) { Note("밤 12시가 넘었어요. 경매장도 문을 닫아요", false); return; }
+        float dm = Demand(it);
+        // 경쟁자 2~4명이 속으로 정한 최대 금액 중 가장 큰 값 근처에서 낙찰
+        int bidders = Random.Range(2, 5);
+        float best = 0; string winner = Rivals[0];
+        for (int i = 0; i < bidders; i++)
+        {
+            float m = Random.Range(0.75f, 1.25f);
+            if (m > best) { best = m; winner = Rivals[Random.Range(0, Rivals.Length)]; }
+        }
+        float mul = Mathf.Clamp(best * 1.12f * dm, 0.9f * dm, Mathf.Min(2f, 1.4f * dm));
+        int price = Mathf.RoundToInt(it.SellPrice * mul);
+        int fee = Mathf.RoundToInt(price * ConsignFee);
+        gm.RemoveItem(it);
+        gm.gold += price - fee;
+        gm.stats.auctionSold++;
+        consignDay = gm.day;
+        Reputation.Add(Reputation.Kind.Fame, dm >= 1.5f ? 2 : 1, "경매장에 진화 무기를 출품했어요");
+        Note($"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G", true);
     }
 }

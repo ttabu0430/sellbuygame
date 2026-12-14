@@ -24,6 +24,7 @@ public class RunStats
     public bool openedShop;      // 가게를 열어 봤는가
     public int trades;           // 카운터에서 손님과 사고판 횟수
     public int storeBuys;        // 일반 상점에서 산 횟수
+    public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수
 
     // 진화·강화 기록 (업적)
     public int evolved;          // 진화에 성공한 횟수 (변이 포함)
