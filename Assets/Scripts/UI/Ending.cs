@@ -24,21 +24,21 @@ public class Ending : MonoBehaviour
     {
         new Def { title = "감옥행", bad = true,
             when = g => g.stats.contrabandCaught >= 3,
-            text = "유통 금지 물건이 세 번째로 적발되던 날,\n경비대장 하겐이 직접 수갑을 채웠다.\n\n아버지의 가게 문에는 경비대의 봉인이 붙었다." },
+            text = "유통 금지 물건이 세 번째로 적발되던 날,\n경비대장 하겐이 직접 수갑을 채웠다.\n\n내 가게 문에는 경비대의 봉인이 붙었다." },
         new Def { title = "불타 버린 가게", bad = true,
             when = g => g.stats.betrayedThieves && g.shady >= 60,
             text = "도적들을 경비대에 넘긴 지 사흘째 밤,\n가게 창문 너머로 붉은빛이 번졌다.\n\n그들은 배신을 잊지 않았다." },
         new Def { title = "압류된 가게", bad = true,
             when = g => g.debt >= 500 || g.missedWeeks >= 3,
-            text = "집행관이 가게 문에 압류 딱지를 붙였다.\n\n아버지가 평생 지킨 간판이\n빚 문서 한 장에 내려갔다." },
+            text = "집행관이 가게 문에 압류 딱지를 붙였다.\n\n내가 지키던 간판이\n빚 문서 한 장에 내려갔다." },
     };
 
     // 본편 엔딩 (11월 30일 이후, 위에서부터 처음 맞는 것)
     static readonly List<Def> Season = new List<Def>
     {
-        new Def { title = "아버지를 넘어선 가게",
+        new Def { title = "마을 제일의 전당포",
             when = g => g.trust >= 80 && g.fame >= 80 && g.shady < 20 && g.debt == 0,
-            text = "마을 사람들은 믿고, 모험가들은 이름을 안다.\n\n아버지의 낡은 간판 옆에\n오늘 내 이름이 새겨진 간판이 걸렸다." },
+            text = "마을 사람들은 믿고, 모험가들은 이름을 안다.\n\n낡은 간판을 내리고\n오늘 내 이름이 새겨진 새 간판을 걸었다." },
         new Def { title = "왕녀의 친구",
             when = g => g.stats.royalHonest >= 3,
             text = "허름한 차림의 그 여행자가\n오늘은 왕실 마차를 타고 왔다.\n\n\"정직한 상인은 드물지. 앞으로도 친구로 지내 주겠나?\"" },
@@ -74,7 +74,7 @@ public class Ending : MonoBehaviour
             text = "귀부인들이 차를 마시러 가게에 들른다.\n\n전당포라는 간판이 조금 어색해졌지만,\n장사는 그 어느 때보다 잘된다." },
         new Def { title = "정직한 바보",
             when = g => g.trust >= 90 && g.debt > 0,
-            text = "마을에서 가장 믿을 만한 가게.\n그리고 마을에서 가장 가난한 가게.\n\n너무 정직해서 돈은 못 벌었다.\n그래도 아버지라면 웃었을 것이다." },
+            text = "마을에서 가장 믿을 만한 가게.\n그리고 마을에서 가장 가난한 가게.\n\n너무 정직해서 돈은 못 벌었다.\n그래도 후회는 없다." },
         new Def { title = "그럭저럭 버틴 가게",
             when = g => true,
             text = "대단한 일은 없었다.\n그래도 가게는 아직 문을 열고 있다.\n\n첫눈이 오기 전, 겨울을 날 준비를 한다." },

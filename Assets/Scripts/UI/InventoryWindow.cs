@@ -36,6 +36,7 @@ public class InventoryWindow : MonoBehaviour
     public void SetOpen(bool open)
     {
         IsOpen = open;
+        if (open && GameManager.Instance != null) GameManager.Instance.stats.openedBag = true; // 처음 할 일
         dragging = null;
         Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = open;

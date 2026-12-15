@@ -136,7 +136,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
     [System.NonSerialized] public int lastShadyDay; // 마지막으로 뒷골목 평판이 오른 날
 
-    // 평판 (Reputation): 신뢰는 아버지 덕에 30에서 시작
+    // 평판 (Reputation): 신뢰는 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
     [System.NonSerialized] public RunStats stats = new RunStats(); // 엔딩 판정용 기록
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
@@ -145,6 +145,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int consignDay; // 경매장에 진화 무기를 마지막으로 출품한 날 (하루 1점)
     [System.NonSerialized] public int bmEvolvedDay, bmEvolvedCount; // 암시장에 진화 무기를 판 날과 그날 판 개수 (하루 3개)
     [System.NonSerialized] public int eventDay, eventKind, eventUsed; // 중반 사건 (DayEvents): 마지막 사건이 생긴 날, 종류, 귀한 손님이 왔는지
+    [System.NonSerialized] public int firstDayStep; // 첫날 정해진 손님을 몇 명째까지 보냈는지 (CustomerManager.FirstDayType)
     [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
     string pendingNote; // 주간 정산·엔딩 창이 닫히면 보여 줄 아침 사건 알림
     bool pendingWaited; // 그 알림이 창이 닫히길 기다렸는지
@@ -414,7 +415,7 @@ public class GameManager : MonoBehaviour
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
 
-    // 새 게임 시작 물건 (아버지가 남긴 것): 첫 손님부터 팔거나 만들 게 있도록
+    // 새 게임 시작 물건: 첫 손님부터 팔거나 만들 게 있도록
     public void GiveStartingKit()
     {
         AddStock("철광석", 6);

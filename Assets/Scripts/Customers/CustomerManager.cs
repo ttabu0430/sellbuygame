@@ -152,8 +152,19 @@ public class CustomerManager : MonoBehaviour
         else
         {
             foreach (var t in tickets) t.dueIn--;
-            var who = Characters.PickVisitor(gm, characterChance);
-            if (who != null)
+            var first = FirstDayType(gm);
+            var who = first == null ? Characters.PickVisitor(gm, characterChance) : null;
+            if (first != null)
+            {
+                // 첫날 정해진 손님 (시작 물건으로 사고팔기를 배우게)
+                var def = CustomerTypes.All.Find(d => d.type == first);
+                c = CreateBody(def.color);
+                c.displayName = def.names[Random.Range(0, def.names.Length)];
+                CustomerTypes.Setup(c, def.type, gm);
+                lastType = def.type;
+                SetupFirstDay(c, gm);
+            }
+            else if (who != null)
             {
                 // 다시 찾아오는 인물
                 c = CreateBody(who.color);
@@ -193,6 +204,39 @@ public class CustomerManager : MonoBehaviour
 
         c.Init(spot.position + Vector3.up, entrance + Vector3.up, bubble);
         Current = c;
+    }
+
+    // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 → ③ 마법사가 '화염 스크롤'을 사러
+    // 시작 물건(검·화염 스크롤)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
+    static bool HasBase(GameManager gm, string name) =>
+        gm.bag.Exists(i => i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
+
+    string FirstDayType(GameManager gm)
+    {
+        if (gm.day != 1) return null;
+        while (gm.firstDayStep < 3)
+        {
+            int s = gm.firstDayStep;
+            if (s == 0 && HasBase(gm, "검")) return "기사";
+            if (s == 1) return "초보 모험가";
+            if (s == 2 && HasBase(gm, "화염 스크롤")) return "마법사";
+            gm.firstDayStep++; // 가진 게 없으면 건너뜀
+        }
+        return null;
+    }
+
+    void SetupFirstDay(Customer c, GameManager gm)
+    {
+        int s = gm.firstDayStep++;
+        if (s == 1) return; // 초보 모험가는 원래 물건을 싸게 팔러 옴
+        string want = s == 0 ? "검" : "화염 스크롤";
+        c.role = CustomerRole.Buyer;
+        c.offer = null;
+        c.wantText = want;
+        c.wants = i => i.recipe.name == want || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == want);
+        c.priceFactor = Random.Range(1.3f, 1.5f);
+        c.maxFactor = c.priceFactor * 1.15f;
+        c.walkOffBase = 0.05f; c.walkOffStep = 0.15f;
     }
 
     // 진열대에 물건이 있으면 일정 확률로 그 물건을 보고 사러 온 손님으로 바꿈

@@ -8,9 +8,10 @@ public static class FirstDaysGuide
 
     static readonly (string text, System.Func<GameManager, bool> done)[] Steps =
     {
-        ("카운터에서 E로 가게 열기 (아침 9시 ~ 저녁 6시)", g => g.stats.openedShop),
-        ("손님과 사고팔기 (F 흥정, 원하는 물건이 없으면 거절)", g => g.stats.trades > 0),
+        ("Tab으로 가방 열어 가진 물건 보기 (검·활·화염 스크롤)", g => g.stats.openedBag),
         ("작업대에서 무기 만들기 (재료 창고의 재료를 씀)", g => g.stats.crafted > 0),
+        ("카운터에서 E로 가게 열기 (아침 9시 ~ 저녁 6시)", g => g.stats.openedShop),
+        ("손님과 사고팔기 (첫 손님들은 가진 물건을 찾아와요 · F 흥정)", g => g.stats.trades > 0),
         ("문으로 나가 일반 상점에서 재료 사기", g => g.stats.storeBuys > 0),
         ("모루에서 무기 강화해 보기 (비싸게 팔림 · +1부터 마력석이 듦)", g => g.stats.maxEnhance > 0),
         ("밤에 침대에서 자기 (밤 12시 전에)", g => g.day > 1),

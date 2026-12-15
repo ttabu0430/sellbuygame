@@ -6,7 +6,6 @@ using UnityEngine;
 //   금: 원정 성공 확률 +10%, 의뢰 보상 +20%
 //   미스릴: 의뢰 보상 +40% (엔딩 영향은 나중에)
 // - 특별 의뢰: 은 등급부터 주 1회 (월요일마다 새로). 기한 7일, 보상은 시세의 2배 + 명성 5, 못 하면 신뢰 -3
-// - 아버지 이야기: 처음 만날 때와 승급할 때마다 한 조각씩
 public class GuildMaster : PanelStation
 {
     public override string Title => "모험가 길드 · 길드장";
@@ -14,15 +13,6 @@ public class GuildMaster : PanelStation
 
     public static readonly string[] RankNames = { "동", "은", "금", "미스릴" };
     public static readonly int[] RankNeed = { 0, 5, 15, 30 }; // 그 등급이 되려면 끝낸 의뢰 수
-
-    // 아버지 이야기 (등급마다 한 조각. 0 = 처음 만났을 때)
-    public static readonly string[] Story =
-    {
-        "\"자네가 그 전당포 주인의 자식인가. 눈매가 꼭 닮았군.\n자네 아버지와 나는 젊을 때 같은 원정대였네. 그 친구는 칼보다 장부를 더 잘 다뤘지.\n길드 일을 해 주면, 아버지 이야기를 조금씩 더 들려주겠네.\"",
-        "\"자네 아버지가 왜 원정대를 그만뒀는지 아나?\n동료 하나가 던전에서 주운 반지를 몰래 팔았는데, 주인이 있는 물건이었지. 그 일로 사람이 크게 다쳤네.\n그 뒤로 그 친구는 '출처 모르는 물건은 받지 않는다'며 전당포를 열었지.\"",
-        "\"밤마다 쓰던 편지 말인가? ...그건 그때 다친 동료의 가족에게 보내던 거였네.\n매달 조금씩 돈을 넣어서, 이름도 안 쓰고.\n자기 잘못이 아니었는데도, 끝까지 한 번도 그렇게 말하지 않았지.\"",
-        "\"이건 자네 아버지가 길드에 맡겨 둔 등급패일세. 미스릴. 원정대 시절에 받은 거지.\n'내 아이가 여기까지 오면 주게'라고 했네.\n...이제 자네 것이야.\"",
-    };
 
     public const int SpecialFame = 5, SpecialFailTrust = -3;
 
@@ -69,8 +59,6 @@ public class GuildMaster : PanelStation
         q.reward = Mathf.RoundToInt(q.reward / 10f) * 10;
         return q;
     }
-
-    Vector2 scroll;
 
     protected override void OnOpen()
     {
@@ -132,18 +120,6 @@ public class GuildMaster : PanelStation
         }
         else
             GUI.Label(new Rect(x + 10, y + 8, w - 20, boxH), "<b>특별 의뢰</b>\n<size=15>이번 주 특별 의뢰는 끝났네. 다음 주에 오게.</size>", Label(18));
-        y += boxH + 10;
-
-        // 아버지 이야기 (들은 것까지, 새 이야기가 위로)
-        GUI.Label(new Rect(x, y, w, 26), "<b>아버지 이야기</b>", Label(18));
-        y += 28;
-        int heard = rank + 1;
-        var view = new Rect(x, y, w, 220);
-        float h = heard * 110;
-        scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, w - 20, h));
-        for (int i = 0; i < heard; i++)
-            GUI.Label(new Rect(0, (heard - 1 - i) * 110, w - 30, 106), $"<size=15>{Story[i]}</size>", Label(15));
-        GUI.EndScrollView();
     }
 
     public static int Reward(GuildQuests.Quest q) => Mathf.RoundToInt(q.reward * RewardMul);
