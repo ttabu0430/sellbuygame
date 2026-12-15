@@ -36,7 +36,7 @@ public class GeneralStore : Interactable
         get { if (goods == null) Build(); return goods[selected]; }
     }
 
-    string GoodsName(Goods g) => g.isLock ? "자물쇠 (도둑을 한 번 막아 줌)" : g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;
+    string GoodsName(Goods g) => g.isLock ? (GameManager.Instance.locks > 0 ? "자물쇠 (이미 달려 있음)" : "자물쇠 (도둑을 한 번 막아 줌)") : g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;
 
     public override string GetPrompt()
     {

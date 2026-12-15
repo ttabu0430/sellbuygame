@@ -528,7 +528,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
         var mats = new List<string>();
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);

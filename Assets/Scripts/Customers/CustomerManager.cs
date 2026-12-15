@@ -250,7 +250,7 @@ public class CustomerManager : MonoBehaviour
         if (d.type == lastType) return 0;
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
-        float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type); // 인물 효과 · 평판 효과
+        float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type); // 인물 효과 · 평판 효과 · 상단 도착
         if (d.type == "경비병" && hasStolen) w *= 3;
         return Mathf.Max(1, Mathf.RoundToInt(w));
     }
