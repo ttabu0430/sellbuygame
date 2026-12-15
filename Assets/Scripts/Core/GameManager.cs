@@ -384,7 +384,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<ItemRecipe> loot = MonsterLoot.Make();
 
     static readonly string[] TierNames = { "초급", "중급", "상급" };
-    static readonly int[] TierPrices = { 20, 50, 120 };
+    static readonly int[] TierPrices = { 20, 60, 160 }; // 합성할수록 값이 더 오름 (2권 → 1권이 손해가 아니게)
 
     static readonly (string name, Color color)[] Elements =
     {
@@ -441,6 +441,7 @@ public class GameManager : MonoBehaviour
     {
         Instance = this;
         stock = new int[materialTypes.Count];
+        foreach (var b in books) b.sellPrice = TierPrices[Mathf.Clamp(b.tier, 0, TierPrices.Length - 1)]; // 씬에 저장된 옛 값 대신 코드의 마법북 값
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
 

@@ -14,7 +14,8 @@ public class SellCounter : Interactable
     [Range(0, 1)] public float bribeSuccess = 0.6f;
     public const float RoyalBonus = 1.5f; // 왕족에게 흥정 없이 팔면 받는 사례 (물건 기본 시세의 배수)
     public const int RoyalBonusMax = 50;  // 사례금 최대 (초반 돈이 운에 너무 좌우되지 않게)
-    public const int HonestPerDay = 3;    // "정직한 값" 신뢰는 하루에 이만큼만 오름
+    public const int HonestPerDay = 2;    // "정직한 값" 신뢰는 하루에 이만큼만 오름
+    public const int OrderFailTrust = 2;  // 주문한 책을 못 주면 깎이는 신뢰
     int honestDay, honestCount;
 
     GameManager GM => GameManager.Instance;
@@ -59,6 +60,12 @@ public class SellCounter : Interactable
                 return $"구걸 중이에요\n{c.beggarAsk} G만 달래요";
             case CustomerRole.Rumor:
                 return c.rumorText;
+            case CustomerRole.Order:
+            {
+                var r = GM.books.Find(b => b.name == c.order.book);
+                int pay = r != null ? Mathf.RoundToInt(r.sellPrice * c.order.priceFactor) : 0;
+                return $"{c.order.book}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {pay} G(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
+            }
         }
         return "";
     }
@@ -78,6 +85,7 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:  return "검사 받기";
             case CustomerRole.Beggar: return $"돈 주기 (-{c.beggarAsk} G)";
             case CustomerRole.Rumor:  return "이야기 듣기";
+            case CustomerRole.Order:  return "주문 받기";
         }
         return "거래한다";
     }
@@ -159,6 +167,7 @@ public class SellCounter : Interactable
                     gm.gold += pay;
                     gm.RecordSale(pay);
                     gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}", 3.5f);
+                    if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "마법북 주문을 지켰어요");
                     CM.Finish("좋은 물건이네요!");
                 }
                 break;
@@ -201,6 +210,12 @@ public class SellCounter : Interactable
                 CM.Finish("고맙습니다!");
                 break;
 
+            case CustomerRole.Order:
+                CM.AcceptOrder(c);
+                gm.ShowMessage($"{c.order.book} 주문을 받았어요. {c.order.dueDay - gm.day}일 뒤에 찾으러 와요 (오른쪽 위 목록)", 3.5f);
+                CM.Finish("그럼 그날 뵙죠!");
+                break;
+
             case CustomerRole.Rumor:
                 gm.Learn(c.rumorPlace);
                 gm.ShowMessage($"{c.rumorPlace}의 존재를 알게 됐어요. 이제 뒷문에서 갈 수 있어요");
@@ -210,7 +225,7 @@ public class SellCounter : Interactable
     }
 
     // 손님에게 물건을 팔 때 평판
-    // 신뢰: 시세의 150% 미만이면 +1 (하루 HonestPerDay번까지), 150% 이상이면 바가지 -3. 왕족에게 정직하게 팔면 +5
+    // 신뢰: 흥정·값 부르기로 시세의 150% 이상 받으면 바가지 -3 (손님이 먼저 부른 값·예약 주문 값이면 변화 없음), 150% 미만이면 +1 (하루 HonestPerDay번까지). 왕족에게 정직하게 팔면 +5
     // 명성: 손님 종류 (용사 +4, 수집가 +3, 귀족 +2, 기사·마법사 +1), 왕족 +5
     // 뒷골목: 장물을 팔면 +2
     void RepForSale(Customer c, Item item, int pay)
@@ -221,8 +236,8 @@ public class SellCounter : Interactable
             Reputation.Add(Reputation.Kind.Trust, 5, "변장한 왕족에게 정직하게 팔았어요");
             Reputation.Add(Reputation.Kind.Fame, 5, "왕족이 가게를 기억해요");
         }
-        else if (factor >= 1.5f) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
-        else if (factor < 1.5f)
+        else if (factor >= 1.5f && c.haggled && !c.pickup) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
+        else if (factor < 1.5f) // 시세의 150% 미만 (손님이 먼저 150% 이상 쳐 준 값·예약 주문 값은 신뢰 변화 없음)
         {
             var gm = GameManager.Instance;
             if (honestDay != gm.day) { honestDay = gm.day; honestCount = 0; }
@@ -304,14 +319,12 @@ public class SellCounter : Interactable
         var gm = GM;
         if (!c.CanHaggle) { gm.ShowMessage("흥정할 수 있는 손님이 아니에요"); return; }
 
-        if (c.TryHaggle(out bool walkedOff))
+        if (c.TryHaggle(out bool walkedOff, out string say))
         {
-            if (c.role == CustomerRole.Buyer)
-                gm.ShowMessage(c.Accepts(SaleItem(c))
-                    ? $"{c.displayName}: 알겠어요, {c.PayFor(SaleItem(c))} G 드릴게요"
-                    : $"{c.displayName}: 좋아요, 시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%까지 쳐 드리죠");
-            else
-                gm.ShowMessage($"{c.displayName}: 좋아요, {c.askPrice} G로 하죠");
+            string price = c.role == CustomerRole.Buyer
+                ? (c.Accepts(SaleItem(c)) ? $"{c.PayFor(SaleItem(c))} G" : $"시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%")
+                : $"{c.askPrice} G";
+            gm.ShowMessage($"{c.displayName}: \"{say}\" → {price} {c.Mood}", 3f);
         }
         else if (walkedOff)
         {
@@ -320,7 +333,7 @@ public class SellCounter : Interactable
             gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
-        else gm.ShowMessage($"{c.displayName}: 그 값엔 안 돼요!");
+        else gm.ShowMessage($"{c.displayName}: \"{say}\" (한 번 더 밀면 떠날지도 몰라요)");
     }
 
     public override void AltInteract()
@@ -373,6 +386,7 @@ public class SellCounter : Interactable
 
             default:
                 gm.ShowMessage($"{c.displayName}을(를) 돌려보냈어요");
+                if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 마법북을 준비하지 못했어요");
                 Characters.Change(c, -2, "돌려보냈어요");
                 CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
                 return;
@@ -391,6 +405,7 @@ public class SellCounter : Interactable
             return;
         }
         Reputation.Add(Reputation.Kind.Trust, -1, "손님을 너무 오래 기다리게 했어요");
+        if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 마법북을 준비하지 못했어요");
         Characters.Change(c, -5, "너무 오래 기다렸어요");
         gm.ShowMessage($"{c.displayName}이(가) 기다리다 지쳐 떠났어요");
         CM.Finish(last);

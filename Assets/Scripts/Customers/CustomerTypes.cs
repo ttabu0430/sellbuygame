@@ -6,6 +6,14 @@ using UnityEngine;
 public static class CustomerTypes
 {
     public const float PawnFakeChance = 0.15f; // 전당 손님이 가짜를 맡길 확률 (가짜는 안 찾으러 옴)
+    public const float WeaponBuyerChance = 0.35f; // 초보·베테랑 모험가가 강화 무기를 사러 올 확률 (만든 무기 팔 곳)
+
+    // 마법사: 날짜에 따라 찾는 마법북 단계 (10일까지 초급, 20일까지 중급까지, 그 뒤 상급까지)
+    public static int BookTierFor(int day) => day <= 10 ? 0 : day <= 20 ? 1 : 2;
+    // 마법사 예약 주문
+    public const float OrderChance = 0.25f;                   // 마법북을 찾는 마법사가 예약 주문을 할 확률
+    public const int OrderDaysMin = 2, OrderDaysMax = 4;     // 며칠 뒤 찾으러 오는지
+    public const float OrderPriceMin = 1.8f, OrderPriceMax = 2.2f; // 주문한 책을 사 갈 때 시세 대비 값
 
     public class Def
     {
@@ -34,7 +42,7 @@ public static class CustomerTypes
         new Def { type = "경비병",        weight = 4,  color = new Color(0.25f, 0.35f, 0.6f), names = new[] { "경비병 로크", "경비대장 하겐" } },
         // 왕족은 허름한 차림으로 변장하고 옴
         new Def { type = "정체를 숨긴 왕족", weight = 2, color = new Color(0.5f, 0.45f, 0.4f), names = new[] { "수상한 여행자", "허름한 나그네" } },
-        new Def { type = "거지",          weight = 5,  color = new Color(0.45f, 0.4f, 0.35f), names = new[] { "거지 노엘", "거지 할멈", "떠돌이 꼬마" } },
+        new Def { type = "거지",          weight = 3,  color = new Color(0.45f, 0.4f, 0.35f), names = new[] { "거지 노엘", "거지 할멈", "떠돌이 꼬마" } },
     };
 
     // 종류에 맞게 손님 설정
@@ -43,8 +51,14 @@ public static class CustomerTypes
         c.typeName = type;
         switch (type)
         {
-            case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·초급 마법북, 흔한 전리품을 싸게
+            case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·초급 마법북, 흔한 전리품을 싸게. 가끔 첫 장비로 쓸 강화 무기를 사러 옴
             {
+                if (Random.value < WeaponBuyerChance)
+                {
+                    Buyer(c, "아무 무기 +1 이상", i => i.recipe.type == ItemType.Weapon && i.level >= 1, 1.0f, 1.25f, 1.1f, 1.35f, 0.15f, 0.2f);
+                    c.remark = "(첫 모험 준비 중)";
+                    break;
+                }
                 float r = Random.value;
                 var item = r < 0.35f ? MonsterLoot.Pick(gm, 0, 0) // 일반 몬스터 전리품
                          : r < 0.55f ? Materials(gm, false, 2, 5) : r < 0.7f ? Weapon(gm, 0, 1)
@@ -54,8 +68,16 @@ public static class CustomerTypes
                 break;
             }
 
-            case "베테랑 모험가": // 마력석, 높은 무기, 중·상급 마법북, 귀한 전리품을 제값에
+            case "베테랑 모험가": // 마력석, 높은 무기, 중·상급 마법북, 귀한 전리품을 제값에. 가끔 장비를 바꾸러 옴
             {
+                if (Random.value < WeaponBuyerChance)
+                {
+                    var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
+                    int lv = Random.Range(2, 5);
+                    Buyer(c, $"{w.name} +{lv} 이상", i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == w.name && i.level >= lv, 1.1f, 1.4f, 1.1f, 1.3f, 0.25f, 0.25f);
+                    c.remark = "(장비 바꾸는 중)";
+                    break;
+                }
                 float r = Random.value;
                 var item = r < 0.35f ? MonsterLoot.Pick(gm, 1, 2) // 고급·희귀 몬스터 전리품
                          : r < 0.5f ? (Random.value < 0.5f ? Materials(gm, true, 1, 3) : Materials(gm, false, 5, 8))
@@ -128,7 +150,22 @@ public static class CustomerTypes
                     Buyer(c, s.name, i => i.recipe == s, 1.45f, 1.9f, 1.1f, 1.5f, 0.1f, 0.2f); // 돈 균형: 1.2~1.6배에서 올림
                     break;
                 }
-                var b = gm.books[Random.Range(0, gm.books.Count)];
+                int maxTier = BookTierFor(gm.day); // 초반엔 낮은 단계만 찾음
+                var pool = gm.books.FindAll(x => x.tier <= maxTier);
+                var b = pool[Random.Range(0, pool.Count)];
+                var cm = CustomerManager.Instance;
+                if (cm != null && cm.orders.Count < CustomerManager.MaxOrders && Random.value < OrderChance)
+                {
+                    // 예약 주문: 며칠 뒤 이 책을 비싸게 사러 옴
+                    c.role = CustomerRole.Order;
+                    c.order = new BookOrder
+                    {
+                        book = b.name,
+                        dueDay = gm.day + Random.Range(OrderDaysMin, OrderDaysMax + 1),
+                        priceFactor = Random.Range(OrderPriceMin, OrderPriceMax),
+                    };
+                    break;
+                }
                 string el = b.group;
                 int tier = b.tier;
                 string text = tier == 0 ? $"{el} 마법북" : tier == 2 ? b.name : $"{el} 마법북({GameManager.TierName(tier)} 이상)";

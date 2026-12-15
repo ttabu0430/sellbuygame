@@ -10,6 +10,7 @@ public enum CustomerRole
     Guard,  // 장물 검사 (경비병)
     Beggar, // 구걸 (거지)
     Rumor,  // 이야기만 하고 감. 처음 듣는 장소(도박장·경매장)를 알려 줌
+    Order,  // 마법북을 미리 주문하고 감 (마법사). 정한 날 찾으러 옴
 }
 
 // 전당표: 맡아 둔 물건과 갚을 돈
@@ -20,6 +21,15 @@ public class PawnTicket
     public int loan, repay;  // 빌려준 돈, 갚을 돈(이자 포함)
     public int dueIn;        // 며칠 뒤에 찾으러 오는지
     public bool willReturn;  // 정말 찾으러 올지 (안 오면 물건이 가게 소유)
+}
+
+// 마법북 예약 주문: 정한 날 그 책을 비싸게 사러 옴
+public class BookOrder
+{
+    public string book;      // 책 이름 (예: 치유 마법북(상급))
+    public string owner;     // 주문한 손님 이름
+    public int dueDay;       // 찾으러 오는 날
+    public float priceFactor; // 시세 대비 쳐 주는 비율
 }
 
 // 손님 한 명: 걸어와서 카운터 앞에서 거래가 끝날 때까지 기다림
@@ -55,6 +65,8 @@ public class Customer : MonoBehaviour
     // 특수
     public bool royal;          // 정체를 숨긴 왕족
     public PawnTicket ticket;   // 되찾으러 온 전당표
+    public BookOrder order;     // 주문하러 온(Order) 또는 주문한 책을 찾으러 온(pickup) 마법북 주문
+    public bool pickup;         // 주문한 책을 찾으러 온 손님 (못 주면 신뢰가 깎임)
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
@@ -90,26 +102,72 @@ public class Customer : MonoBehaviour
 
     public int PayFor(Item item) => Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * priceFactor));
 
-    // 흥정: 값을 10% 내 쪽으로 당겨 봄. 한계를 넘으면 실패, 실패할수록 화나서 떠날 확률 증가
-    public bool TryHaggle(out bool walkedOff)
+    // 흥정 (역제안 밀당)
+    // - 누를수록 손님이 양보하는 폭이 줄어듦 (10% → 6% → 3% → 3% …)
+    // - 한계에 닿으면 그 값을 "마지막 값"으로 부름. 손님 말로 여유가 얼마나 남았는지 알려 줌
+    // - 마지막 값에서 더 밀면: 가끔 중간에서 한 번 더 양보, 아니면 거절하고 화나서 떠날 확률이 크게 오름
+    static readonly float[] HaggleSteps = { 0.10f, 0.06f, 0.03f };
+    public const float LastPushWalkOff = 0.35f;   // 마지막 값에서 더 밀 때 더해지는 떠날 확률
+    public const float MeetHalfwayChance = 0.25f; // 마지막 값에서 더 밀 때 한 번 더 양보할 확률
+    int haggleRound;           // 손님이 양보한 횟수
+    bool atLastOffer, metHalfway;
+    float startFactor; int startAsk;
+
+    public bool TryHaggle(out bool walkedOff, out string say)
     {
         walkedOff = false;
+        say = "";
+        if (!haggled) { startFactor = priceFactor; startAsk = askPrice; }
         haggled = true;
-        if (role == CustomerRole.Seller || role == CustomerRole.Pawn)
+        bool selling = role == CustomerRole.Seller || role == CustomerRole.Pawn; // 손님이 파는(빌리는) 쪽이면 값이 내려감
+        float step = HaggleSteps[Mathf.Min(haggleRound, HaggleSteps.Length - 1)];
+
+        if (!atLastOffer)
         {
-            int proposal = Mathf.Min(askPrice - 1, Mathf.RoundToInt(askPrice * 0.9f));
-            if (proposal >= minPrice) { askPrice = proposal; RefreshBubble(); return true; }
-        }
-        else
-        {
-            float proposal = priceFactor * 1.1f;
-            if (proposal <= maxFactor) { priceFactor = proposal; RefreshBubble(); return true; }
+            if (selling)
+            {
+                int proposal = Mathf.Min(askPrice - 1, Mathf.RoundToInt(askPrice * (1f - step)));
+                if (proposal <= minPrice) { proposal = minPrice; atLastOffer = true; }
+                askPrice = proposal;
+            }
+            else
+            {
+                float proposal = priceFactor * (1f + step);
+                if (proposal >= maxFactor) { proposal = maxFactor; atLastOffer = true; }
+                priceFactor = proposal;
+            }
+            haggleRound++;
+            say = atLastOffer ? "이게 마지막이에요! 더는 안 돼요" : Room() > 0.5f ? "음... 그 정도는 해 드리죠" : "으음... 이 이상은 힘들어요";
+            RefreshBubble();
+            return true;
         }
 
+        // 마지막 값에서 더 밀었음
+        if (!metHalfway && Random.value < MeetHalfwayChance)
+        {
+            metHalfway = true;
+            if (selling) askPrice = Mathf.Max(1, Mathf.RoundToInt(askPrice * 0.97f));
+            else priceFactor *= 1.03f;
+            say = "하... 좋아요, 중간에서 만나죠. 진짜 끝이에요";
+            RefreshBubble();
+            return true;
+        }
         haggleFails++;
-        walkedOff = Random.value < walkOffBase + walkOffStep * (haggleFails - 1);
+        walkedOff = Random.value < walkOffBase + LastPushWalkOff + walkOffStep * (haggleFails - 1);
+        say = "그 값엔 안 된다니까요!";
         return false;
     }
+
+    // 흥정 여유가 얼마나 남았나 (1 = 처음 값, 0 = 마지막 값)
+    float Room()
+    {
+        if (role == CustomerRole.Seller || role == CustomerRole.Pawn)
+            return startAsk > minPrice ? Mathf.Clamp01((askPrice - minPrice) / (float)(startAsk - minPrice)) : 0f;
+        return maxFactor > startFactor ? Mathf.Clamp01((maxFactor - priceFactor) / (maxFactor - startFactor)) : 0f;
+    }
+
+    // 손님 표정 (말풍선 아래): 흥정을 시작한 뒤에만 보임
+    public string Mood => !haggled ? "" : atLastOffer ? "(마지막 값)" : Room() > 0.5f ? "(여유 있어 보임)" : "(슬슬 망설임)";
 
     // 내가 값을 부름 (구매 손님에게 팔 때). 손님의 최대치 이하면 그 값에 삼
     // 넘으면 거절하고, 많이 넘을수록 화나서 떠날 확률이 커짐
@@ -138,9 +196,10 @@ public class Customer : MonoBehaviour
             CustomerRole.Guard  => "장물 검사 나왔소",
             CustomerRole.Beggar => $"한 푼만 줍쇼...\n{beggarAsk} G",
             CustomerRole.Rumor  => "주인장, 재밌는 얘기 하나 해 줄까?",
+            CustomerRole.Order  => $"{order.book} 주문할게요\n{order.dueDay - GameManager.Instance.day}일 뒤에 찾으러 올게요",
             _ => "",
         };
-        bubble.text = $"{displayName}\n{body}{(remark != "" ? "\n" + remark : "")}{(nag != "" ? "\n" + nag : "")}";
+        bubble.text = $"{displayName}\n{body}{(remark != "" ? "\n" + remark : "")}{(Mood != "" ? "\n" + Mood : "")}{(nag != "" ? "\n" + nag : "")}";
     }
 
     public void Leave(string line)

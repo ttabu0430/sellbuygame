@@ -41,6 +41,14 @@ public static class SaveSystem
     }
 
     [System.Serializable]
+    public class OrderData
+    {
+        public string book, owner;
+        public int dueDay;
+        public float priceFactor;
+    }
+
+    [System.Serializable]
     public class StandData
     {
         public int index;      // 진열대 순서 (위치 기준으로 정렬한 번호)
@@ -79,6 +87,7 @@ public static class SaveSystem
         public List<StandData> stands = new List<StandData>();
         public ItemData anvil;                           // 모루 위 무기 (없으면 recipe가 빈 칸)
         public List<TicketData> tickets = new List<TicketData>();
+        public List<OrderData> orders = new List<OrderData>();   // 마법북 예약 주문
     }
 
     // 불러온 기록 중 씬 물건(진열대·모루·전당표)에 넣을 부분. GameManager.Start에서 LoadWorld로 넣음
@@ -158,6 +167,8 @@ public static class SaveSystem
             d.rumorDay = cm.rumorDay;
             foreach (var t in cm.tickets)
                 d.tickets.Add(new TicketData { item = ToData(t.item), owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
+            foreach (var o in cm.orders)
+                d.orders.Add(new OrderData { book = o.book, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
             // 지금 거래 중인 진열품 손님이 있으면 그 물건은 아직 진열대에 있으므로 이미 저장됨
         }
 
@@ -291,6 +302,10 @@ public static class SaveSystem
                     if (it == null) continue;
                     cm.tickets.Add(new PawnTicket { item = it, owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
                 }
+                cm.orders.Clear();
+                if (d.orders != null)
+                    foreach (var o in d.orders)
+                        cm.orders.Add(new BookOrder { book = o.book, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
             }
         }
         Ready = true;

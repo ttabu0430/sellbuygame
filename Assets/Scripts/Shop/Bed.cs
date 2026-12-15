@@ -73,7 +73,7 @@ public class Bed : PanelStation
         int days = next - gm.day;
         string when = days == 1 ? "내일 아침" : $"{days}일 뒤 월요일";
         if (next < WeeklyBill.FirstPayDay) return $"{when} · 아직 면제 (첫 납부 {Calendar.DateString(WeeklyBill.FirstPayDay)})";
-        int tax = Mathf.RoundToInt(gm.weekSales * bill.taxRate);
+        int tax = Mathf.RoundToInt(gm.weekSales * bill.taxRate * (next < WeeklyBill.FirstPayDay + 7 ? WeeklyBill.FirstWeekTaxMul : 1f));
         return $"{when} · 임대료 {WeeklyBill.RentFor(next)} G + 세금 약 {tax} G" + (gm.debt > 0 ? $" + 밀린 돈 {gm.debt} G" : "");
     }
 }

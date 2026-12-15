@@ -15,7 +15,7 @@ public class Reputation : MonoBehaviour
     public static bool IsOpen => Instance != null && Instance.open;
 
     public enum Kind { Trust, Fame, Shady }
-    public const int TrustSlowFrom = 70; // 신뢰가 이 값 이상이면 오르는 양이 절반
+    public const int TrustSlowFrom = 50; // 신뢰가 이 값 이상이면 오르는 양이 절반
     public static readonly string[] KindNames = { "신뢰", "명성", "뒷골목" };
     static readonly string[] KindDesc =
     {

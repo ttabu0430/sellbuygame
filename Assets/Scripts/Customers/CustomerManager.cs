@@ -40,6 +40,8 @@ public class CustomerManager : MonoBehaviour
 
     public Customer Current { get; private set; }
     public readonly List<PawnTicket> tickets = new List<PawnTicket>();
+    public readonly List<BookOrder> orders = new List<BookOrder>(); // 마법북 예약 주문
+    public const int MaxOrders = 2;                                 // 한 번에 받을 수 있는 주문 수
 
     bool nextRequested;
     [System.NonSerialized] public int rumorDay; // 소문 손님이 마지막으로 온 날 (저장됨)
@@ -114,6 +116,13 @@ public class CustomerManager : MonoBehaviour
         return t;
     }
 
+    // 마법사의 마법북 주문을 받음
+    public void AcceptOrder(Customer c)
+    {
+        c.order.owner = c.displayName;
+        orders.Add(c.order);
+    }
+
     // 아침마다: 맡아 둔 물건의 남은 날을 하루 줄임 (0이 되면 그날 찾으러 오거나 가게 소유가 됨)
     public void OnMorning()
     {
@@ -138,9 +147,29 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
+        // 2) 주문한 날이 된 마법북 주문: 그 마법사가 책을 사러 옴
+        var order = due == null ? orders.Find(o => o.dueDay <= gm.day) : null;
+
         Customer c;
         var rumor = rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
-        if (due == null && rumor != null)
+        if (order != null)
+        {
+            var def = CustomerTypes.All.Find(d => d.type == "마법사");
+            c = CreateBody(def.color);
+            c.typeName = "마법사";
+            c.displayName = order.owner;
+            c.role = CustomerRole.Buyer;
+            c.wantText = $"주문한 {order.book}";
+            string want = order.book;
+            c.wants = i => i.recipe.name == want;
+            c.priceFactor = order.priceFactor;
+            c.maxFactor = order.priceFactor * 1.1f;
+            c.walkOffBase = 0.2f; c.walkOffStep = 0.3f;
+            c.order = order; c.pickup = true;
+            c.remark = "(예약 주문)";
+            orders.Remove(order); // 이번에 못 주면 주문은 끝 (신뢰 감소)
+        }
+        else if (due == null && rumor != null)
         {
             c = CreateBody(rumor.color);
             c.role = CustomerRole.Rumor;
@@ -251,7 +280,12 @@ public class CustomerManager : MonoBehaviour
     void SetupFirstDay(Customer c, GameManager gm)
     {
         int s = gm.firstDayStep++;
-        if (s == 1) return; // 초보 모험가는 원래 물건을 싸게 팔러 옴
+        if (s == 1)
+        {
+            // 초보 모험가는 물건을 싸게 팔러 옴 (가끔 무기를 사러 오는 경우는 첫날엔 빼기)
+            for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.remark = ""; CustomerTypes.Setup(c, "초보 모험가", gm); }
+            return;
+        }
         string want = s == 0 ? "검" : "화염 스크롤";
         c.role = CustomerRole.Buyer;
         c.offer = null;
@@ -327,16 +361,36 @@ public class CustomerManager : MonoBehaviour
     // 맡아 둔 물건 목록 (화면 오른쪽 위)
     void OnGUI()
     {
-        if (tickets.Count == 0 || Reputation.IsOpen) return; // 평판 창과 같은 자리라 평판 창이 열리면 숨김
+        if ((tickets.Count == 0 && orders.Count == 0) || Reputation.IsOpen) return; // 평판 창과 같은 자리라 평판 창이 열리면 숨김
         UIScale.Apply();
         var style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight };
-        float y = 20;
-        GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[맡아 둔 물건]", style);
-        foreach (var t in tickets)
+        float y = -4;
+        if (tickets.Count > 0)
         {
             y += 24;
-            string when = t.dueIn > 1 ? $"{t.dueIn}일 뒤" : t.dueIn == 1 ? "내일" : "오늘";
-            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
+            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[맡아 둔 물건]", style);
+            foreach (var t in tickets)
+            {
+                y += 24;
+                string when = t.dueIn > 1 ? $"{t.dueIn}일 뒤" : t.dueIn == 1 ? "내일" : "오늘";
+                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
+            }
+        }
+        if (orders.Count > 0)
+        {
+            y += 30;
+            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[마법북 주문]", style);
+            var gm = GameManager.Instance;
+            foreach (var o in orders)
+            {
+                y += 24;
+                int left = o.dueDay - gm.day;
+                string when = left > 1 ? $"{left}일 뒤" : left == 1 ? "내일" : "오늘";
+                var r = gm.books.Find(b => b.name == o.book);
+                string price = r != null ? $"{Mathf.RoundToInt(r.sellPrice * o.priceFactor)} G" : "";
+                string have = gm.bag.Exists(i => i.recipe.name == o.book) ? " · 준비됨" : "";
+                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.book} - {o.owner} ({when}, {price}{have})", style);
+            }
         }
         UIScale.Reset();
     }
