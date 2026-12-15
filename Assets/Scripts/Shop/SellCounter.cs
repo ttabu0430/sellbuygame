@@ -47,7 +47,7 @@ public class SellCounter : Interactable
                      + (c.Accepts(held) ? $"손에 든 {held.Name}: {c.PayFor(held)} G에 사겠대요"
                                         : "인벤토리에서 원하는 물건을 클릭해 손에 드세요");
             case CustomerRole.Pawn:
-                return $"{c.offer.Name}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CM.pawnInterest))} G)";
+                return $"{c.offer.Name}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CustomerManager.PawnInterest))} G)";
             case CustomerRole.Redeem:
                 return $"맡긴 {c.ticket.item.Name}을(를) 찾으러 왔어요\n{c.ticket.repay} G를 갚겠대요";
             case CustomerRole.Guard:
@@ -166,7 +166,7 @@ public class SellCounter : Interactable
                 gm.gold -= c.askPrice;
                 var t = CM.AcceptPawn(c);
                 Reputation.Add(Reputation.Kind.Trust, 1, "전당 손님에게 돈을 빌려줬어요");
-                gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 (손님 {t.dueIn}명 뒤 {t.repay} G)");
+                gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 ({t.dueIn}일 뒤 {t.repay} G에 찾으러 오기로 했어요)");
                 CM.Finish("꼭 찾으러 올게요!");
                 break;
 

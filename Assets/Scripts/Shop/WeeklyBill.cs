@@ -2,19 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 주간 정산: 매주 월요일 아침(잠에서 깬 직후) 가게 임대료 + 세금을 한 번에 냄
-// - 임대료: 고정 금액
+// - 임대료: 첫 납부 100 G에서 매주 50 G씩 올라 최대 400 G (RentFor)
 // - 세금: 지난주(월~일) 가게 카운터 매출의 일정 비율. 암시장·일반 상점에서 판 돈은 매출에 안 들어감
-// - 첫 납부는 firstPayDay(9월 16일 월요일)부터. 그 전 월요일(9월 9일)에는 안내만 함
+// - 첫 납부는 FirstPayDay(9월 9일 월요일)부터. 그 전 월요일(9월 2일)에는 안내만 함
 // - 못 낸 돈은 빚으로 쌓이고 매주 이자가 붙음. seizeAfter주 연속 못 내면 가방·진열대의 가장 비싼 물건을 압류
 public class WeeklyBill : MonoBehaviour
 {
     public static WeeklyBill Instance { get; private set; }
 
-    public int rent = 100;                        // 주간 임대료
+    public const int RentStart = 100, RentStep = 50, RentMax = 400; // 임대료: 첫 주 100 G, 매주 +50 G, 최대 400 G
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율
     [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (매주)
-    public int firstPayDay = 16;                  // 첫 납부일 (16일차 = 9월 16일 월요일)
+    public const int FirstPayDay = 9;             // 첫 납부일 (9일차 = 9월 9일 월요일)
     public int seizeAfter = 2;                    // 몇 주 연속 못 내면 압류하는지
+    public const float GraceRatio = 0.2f;         // 못 낸 돈이 이번 주 청구액(임대료+세금)의 이 비율 이하면 밀린 주로 안 셈
 
     string report;                                // 아침에 보여 줄 정산 결과 (null이면 안 보임)
     public static bool IsOpen => Instance != null && Instance.report != null;
@@ -23,17 +24,22 @@ public class WeeklyBill : MonoBehaviour
 
     public static bool IsMonday(int day) => Calendar.ToDate(day).weekday == 1;
 
+    // 그 월요일에 낼 임대료
+    public static int RentFor(int day) =>
+        Mathf.Min(RentMax, RentStart + RentStep * Mathf.Max(0, (day - FirstPayDay) / 7));
+
     // 잠에서 깬 직후 GameManager.Sleep이 부름
     public void OnMorning(GameManager gm)
     {
         if (!IsMonday(gm.day)) return;
 
-        if (gm.day < firstPayDay)
+        if (gm.day < FirstPayDay)
         {
-            if (gm.day + 7 >= firstPayDay)
-                Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(firstPayDay)})부터\n" +
+            if (gm.day + 7 >= FirstPayDay)
+                Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(FirstPayDay)})부터\n" +
                      $"매주 월요일 아침에 임대료와 세금을 걷습니다.\n\n" +
-                     $"임대료 {rent} G + 세금 (지난주 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%)");
+                     $"임대료 {RentStart} G + 세금 (지난주 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%)\n" +
+                     $"임대료는 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
             gm.weekSales = 0; // 면제 기간 매출은 세금에 안 들어감
             return;
         }
@@ -54,7 +60,9 @@ public class WeeklyBill : MonoBehaviour
 
         // 2) 이번 주 청구
         int tax = Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm)); // 왕녀 효과: 10% 할인
-        lines.Add($"임대료 {rent} G");
+        int rent = RentFor(gm.day);
+        int nextRent = RentFor(gm.day + 7);
+        lines.Add($"임대료 {rent} G" + (nextRent > rent ? $"  (다음 주 {nextRent} G)" : ""));
         lines.Add($"세금 {tax} G  (지난주 매출 {gm.weekSales} G의 {Mathf.RoundToInt(taxRate * 100)}%)");
         if (Characters.TaxMul(gm) < 1f) lines.Add("  (왕녀 덕분에 세금 10% 할인)");
         int total = gm.debt + rent + tax;
@@ -71,6 +79,11 @@ public class WeeklyBill : MonoBehaviour
         {
             gm.missedWeeks = 0;
             lines.Add($"<color=#9f9>{paid} G를 모두 냈어요.</color>");
+        }
+        else if (gm.debt <= Mathf.FloorToInt((rent + tax) * GraceRatio))
+        {
+            // 조금 모자란 건 빚으로만 남기고 밀린 주로 세지 않음
+            lines.Add($"<color=#fc9>{paid} G를 내고 {gm.debt} G가 빚으로 남았어요.\n조금 모자란 정도라 밀린 주로 세지 않아요.</color>");
         }
         else
         {

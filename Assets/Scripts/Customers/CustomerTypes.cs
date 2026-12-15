@@ -5,6 +5,8 @@ using UnityEngine;
 // 팔러 오는 물건: 무기 / 재료 / 마법북 / 스크롤 / 석상·사치품 / 몬스터 전리품 / 약초(약초꾼) / 물약(연금술사) (유통 금지 전리품은 도적만 가져옴)
 public static class CustomerTypes
 {
+    public const float PawnFakeChance = 0.15f; // 전당 손님이 가짜를 맡길 확률 (가짜는 안 찾으러 옴)
+
     public class Def
     {
         public string type;
@@ -223,9 +225,10 @@ public static class CustomerTypes
             {
                 float r = Random.value;
                 var item = r < 0.35f ? Treasure(gm, "사치품", 0, 2) : r < 0.7f ? Weapon(gm, 0, 3) : Book(gm, 0, 1);
+                item.fake = Random.value < PawnFakeChance; // 가끔 가짜를 맡기고 안 찾으러 옴 (감정해 보기 전엔 모름)
                 c.role = CustomerRole.Pawn;
                 c.offer = item;
-                c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.5f, 0.8f))); // 빌려 달라는 돈
+                c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.6f, 1.0f))); // 빌려 달라는 돈 (시세의 60~100%: 안 찾아가면 남는 게 적어서 흥정이 중요)
                 c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * Random.Range(0.7f, 0.9f)));
                 c.walkOffBase = 0.15f; c.walkOffStep = 0.2f;
                 break;

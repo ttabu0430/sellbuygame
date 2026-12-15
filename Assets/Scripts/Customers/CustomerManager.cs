@@ -9,7 +9,9 @@ public class CustomerManager : MonoBehaviour
 
     public Transform spot;                               // 손님이 서는 자리 (카운터 앞)
     public Vector3 entrance = new Vector3(13f, 0f, -7f); // 손님이 나타나고 사라지는 곳
-    public float pawnInterest = 0.3f;                    // 전당 이자 (빌려준 돈의 30%)
+    public const float PawnInterest = 0.2f;              // 전당 이자 (빌려준 돈의 20%)
+    public const int PawnDaysMin = 2, PawnDaysMax = 4;   // 며칠 뒤에 찾으러 오는지
+    public const int MaxPawns = 3;                       // 한 번에 맡을 수 있는 물건 수 (꽉 차면 전당 손님이 안 옴)
     [Range(0, 1)] public float pawnReturnChance = 0.7f;  // 전당 손님이 찾으러 올 확률
     [Range(0, 1)] public float displayBuyerChance = 0.6f; // 진열품이 있을 때 그걸 사러 오는 손님 확률
 
@@ -104,12 +106,18 @@ public class CustomerManager : MonoBehaviour
             item = c.offer,
             owner = c.displayName,
             loan = c.askPrice,
-            repay = Mathf.RoundToInt(c.askPrice * (1 + pawnInterest)),
-            dueIn = Random.Range(3, 7),
-            willReturn = Random.value < pawnReturnChance,
+            repay = Mathf.RoundToInt(c.askPrice * (1 + PawnInterest)),
+            dueIn = Random.Range(PawnDaysMin, PawnDaysMax + 1), // 며칠 뒤 (아침마다 OnMorning에서 하루씩 줄어듦)
+            willReturn = !c.offer.fake && Random.value < pawnReturnChance, // 가짜를 맡긴 손님은 안 옴
         };
         tickets.Add(t);
         return t;
+    }
+
+    // 아침마다: 맡아 둔 물건의 남은 날을 하루 줄임 (0이 되면 그날 찾으러 오거나 가게 소유가 됨)
+    public void OnMorning()
+    {
+        foreach (var t in tickets) if (t.dueIn > 0) t.dueIn--;
     }
 
     void Spawn()
@@ -152,7 +160,6 @@ public class CustomerManager : MonoBehaviour
         }
         else
         {
-            foreach (var t in tickets) t.dueIn--;
             var first = FirstDayType(gm);
             var who = first == null ? Characters.PickVisitor(gm, characterChance) : null;
             if (first != null)
@@ -311,6 +318,7 @@ public class CustomerManager : MonoBehaviour
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
         if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님
+        if (d.type == "전당 손님" && tickets.Count >= MaxPawns) return 0; // 맡을 자리가 없음
         float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type); // 인물 효과 · 평판 효과 · 상단 도착
         if (d.type == "경비병" && hasStolen) w *= 3;
         return Mathf.Max(1, Mathf.RoundToInt(w));
@@ -327,7 +335,7 @@ public class CustomerManager : MonoBehaviour
         foreach (var t in tickets)
         {
             y += 24;
-            string when = t.dueIn > 0 ? $"손님 {t.dueIn}명 뒤" : "곧";
+            string when = t.dueIn > 1 ? $"{t.dueIn}일 뒤" : t.dueIn == 1 ? "내일" : "오늘";
             GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
         }
         UIScale.Reset();

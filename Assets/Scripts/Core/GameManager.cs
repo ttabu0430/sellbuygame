@@ -205,6 +205,7 @@ public class GameManager : MonoBehaviour
         if (WeeklyBill.IsMonday(day)) Reputation.WeeklyCalm(this); // 한 주 조용했으면 뒷골목 평판 내려감
         Characters.OnMorning(this); // 루나의 아침 귀띔
         GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
+        if (CustomerManager.Instance != null) CustomerManager.Instance.OnMorning(); // 전당 물건 남은 날 줄이기
         GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)

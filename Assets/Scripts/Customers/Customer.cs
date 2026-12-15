@@ -18,7 +18,7 @@ public class PawnTicket
     public Item item;
     public string owner;
     public int loan, repay;  // 빌려준 돈, 갚을 돈(이자 포함)
-    public int dueIn;        // 손님 몇 명 뒤에 찾으러 오는지
+    public int dueIn;        // 며칠 뒤에 찾으러 오는지
     public bool willReturn;  // 정말 찾으러 올지 (안 오면 물건이 가게 소유)
 }
 
