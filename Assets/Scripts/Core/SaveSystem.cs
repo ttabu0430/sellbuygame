@@ -65,7 +65,7 @@ public static class SaveSystem
         public int consignDay;
         public int bmEvolvedDay, bmEvolvedCount;
         public int eventDay, eventKind, eventUsed, locks, firstDayStep;
-        public int dayStartGold = -1, daySold, dayBought, bestProfit; // 하루 기록 (옛 기록은 -1 → 불러온 돈으로 시작)
+        public int dayStartGold = -1, daySold, dayBought, bestProfit, dayMaterials, yesterdayNet = int.MinValue; // 하루 기록 (옛 기록은 -1 → 불러온 돈으로 시작)
         public string bestDeal = "";
         public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State();
         public int guildDone, guildRank, specialWeek;
@@ -131,7 +131,7 @@ public static class SaveSystem
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
-            quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, bmEvolvedDay = gm.bmEvolvedDay, bmEvolvedCount = gm.bmEvolvedCount, eventDay = gm.eventDay, eventKind = gm.eventKind, eventUsed = gm.eventUsed, locks = gm.locks, firstDayStep = gm.firstDayStep, dayStartGold = gm.dayStartGold, daySold = gm.daySold, dayBought = gm.dayBought, bestProfit = gm.bestProfit, bestDeal = gm.bestDeal, expedition = gm.expedition,
+            quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, bmEvolvedDay = gm.bmEvolvedDay, bmEvolvedCount = gm.bmEvolvedCount, eventDay = gm.eventDay, eventKind = gm.eventKind, eventUsed = gm.eventUsed, locks = gm.locks, firstDayStep = gm.firstDayStep, dayStartGold = gm.dayStartGold, daySold = gm.daySold, dayBought = gm.dayBought, bestProfit = gm.bestProfit, bestDeal = gm.bestDeal, dayMaterials = gm.dayMaterials, yesterdayNet = gm.yesterdayNet, expedition = gm.expedition,
             guildDone = gm.guildDone, guildRank = gm.guildRank, specialWeek = gm.specialWeek, specialOffer = gm.specialOffer,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
@@ -233,7 +233,7 @@ public static class SaveSystem
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();
-        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay; gm.bmEvolvedDay = d.bmEvolvedDay; gm.bmEvolvedCount = d.bmEvolvedCount; gm.eventDay = d.eventDay; gm.eventKind = d.eventKind; gm.eventUsed = d.eventUsed; gm.locks = d.locks; gm.firstDayStep = d.firstDayStep; gm.dayStartGold = d.dayStartGold; gm.daySold = d.daySold; gm.dayBought = d.dayBought; gm.bestProfit = d.bestProfit; gm.bestDeal = d.bestDeal ?? "";
+        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay; gm.bmEvolvedDay = d.bmEvolvedDay; gm.bmEvolvedCount = d.bmEvolvedCount; gm.eventDay = d.eventDay; gm.eventKind = d.eventKind; gm.eventUsed = d.eventUsed; gm.locks = d.locks; gm.firstDayStep = d.firstDayStep; gm.dayStartGold = d.dayStartGold; gm.daySold = d.daySold; gm.dayBought = d.dayBought; gm.bestProfit = d.bestProfit; gm.bestDeal = d.bestDeal ?? ""; gm.dayMaterials = d.dayMaterials; gm.yesterdayNet = d.yesterdayNet;
         gm.expedition = d.expedition ?? new GuildExpeditionLeader.State();
         gm.guildDone = d.guildDone; gm.guildRank = d.guildRank; gm.specialWeek = d.specialWeek; gm.specialOffer = d.specialOffer;
         gm.knownPlaces.Clear();
@@ -329,7 +329,9 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        return new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, trait = d.trait, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, trait = d.trait, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost };
+        if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
+        return it;
     }
 
     // 예전 PlayerPrefs 기록 → 새 형식 (골드·날짜·낮밤·알게 된 장소·재료만 있었음)

@@ -114,7 +114,7 @@ public class SellCounter : Interactable
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 c.offer.cost = c.askPrice; // 팔 때 남긴 돈 계산용
-                gm.RecordBuy();
+                gm.RecordBuy(isMaterial); // 재료는 따로 셈
                 if (c.offer.stolen) Reputation.Add(Reputation.Kind.Shady, 3, "도적에게 장물을 샀어요");
                 Characters.Change(c, 5, "물건을 사 줬어요");
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로

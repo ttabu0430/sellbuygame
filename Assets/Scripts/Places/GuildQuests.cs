@@ -106,11 +106,12 @@ public static class GuildQuests
         good = false;
         if (!CanDeliver(gm, q)) return "물건이 모자라요";
         bool fake = false;
-        if (q.kind == Kind.Material) gm.AddStock(q.target, -q.count);
+        int cost = 0; // 넘긴 물건에 들인 돈 (재료는 시세로 침)
+        if (q.kind == Kind.Material) { gm.AddStock(q.target, -q.count); cost = gm.MaterialPrice(q.target) * q.count; }
         else
         {
             var items = Matching(gm, q).GetRange(0, q.count);
-            foreach (var it in items) { if (it.fake) fake = true; gm.RemoveItem(it); }
+            foreach (var it in items) { if (it.fake) fake = true; cost = GameManager.AddCost(cost, it.cost); gm.RemoveItem(it); }
         }
         gm.quests.Remove(q);
         if (fake)
@@ -124,7 +125,7 @@ public static class GuildQuests
         gm.guildDone++;
         Reputation.Add(Reputation.Kind.Fame, q.fame, q.special ? "길드장의 특별 의뢰를 끝냈어요" : "길드 의뢰를 끝냈어요");
         good = true;
-        string msg = $"\"수고하셨어요!\" 보상 +{pay} G";
+        string msg = $"\"수고하셨어요!\" 보상 +{pay} G" + gm.RecordDeal($"길드 의뢰: {q.Title}", cost, pay, q.kind == Kind.Material);
         if (GuildMaster.CanPromote(gm)) msg += " · 길드장에게 가 보세요 (승급)";
         return msg;
     }

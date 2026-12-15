@@ -39,6 +39,7 @@ public class GuildExpeditionLeader : PanelStation
         public int sentDay, returnDay; // 돌아오는 날은 보낼 때 정해지지만 플레이어에게는 안 보여 줌
         public bool returned, success;
         public List<string> loot = new List<string>(); // 돌아와서 아직 안 받은 전리품 이름
+        public int paid = -1, costEach = -1; // 보낼 때 낸 돈, 전리품 하나에 든 돈 (낸 돈 ÷ 전리품 수. 옛 기록은 -1 → 시세로 침)
         public bool Busy => active;
     }
 
@@ -46,7 +47,7 @@ public class GuildExpeditionLeader : PanelStation
     {
         var r = Routes[index];
         gm.gold -= r.cost;
-        gm.expedition = new State { active = true, route = index, sentDay = gm.day, returnDay = gm.day + Random.Range(r.minDays, r.maxDays + 1) };
+        gm.expedition = new State { active = true, route = index, paid = r.cost, sentDay = gm.day, returnDay = gm.day + Random.Range(r.minDays, r.maxDays + 1) };
     }
 
     // 아침마다: 돌아올 날이면 결과를 정함
@@ -71,6 +72,7 @@ public class GuildExpeditionLeader : PanelStation
                 for (int n = Random.Range(1, 3); n > 0; n--) AddLoot(gm, e, 0);
             gm.ShowMessage($"원정대가 {r.name}에서 쫓겨 돌아왔어요... 길드에 들러 보세요", 4f);
         }
+        e.costEach = e.paid >= 0 && e.loot.Count > 0 ? e.paid / e.loot.Count : -1; // 보낸 돈을 전리품 수로 나눔
     }
 
     static void AddLoot(GameManager gm, State e, int tier)
@@ -88,7 +90,7 @@ public class GuildExpeditionLeader : PanelStation
         {
             var r = gm.FindRecipe(ItemType.Loot, e.loot[i]);
             if (r == null) { e.loot.RemoveAt(i); continue; }
-            if (!gm.AddItem(new Item(r))) { i++; continue; }
+            if (!gm.AddItem(new Item(r) { cost = e.costEach })) { i++; continue; }
             e.loot.RemoveAt(i);
             got++;
         }

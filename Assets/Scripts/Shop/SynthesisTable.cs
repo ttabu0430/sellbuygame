@@ -30,7 +30,7 @@ public class SynthesisTable : Interactable
         if (!gm.SpendTime(GameManager.SynthMinutes)) return; // 10분
 
         gm.RemoveItem(other);
-        gm.heldItem = new Item(next);
+        gm.heldItem = new Item(next) { cost = GameManager.AddCost(held.cost, other.cost) }; // 두 개에 들인 돈의 합
         gm.ShowMessage($"합성 성공! {next.name} 획득");
     }
 }

@@ -31,7 +31,7 @@ public class Bookshelf : Interactable
         if (!gm.SpendTime(GameManager.BookMinutes)) return; // 20분
 
         gm.Pay(Current.cost);
-        gm.AddItem(new Item(Current));
+        gm.AddItem(new Item(Current) { cost = gm.MaterialValue(Current.cost) }); // 재료값을 들인 돈으로
         gm.ShowMessage($"{Current.name} 완성!");
     }
 }

@@ -68,7 +68,7 @@ public class GeneralStore : Interactable
         if (g.recipe.type == ItemType.Material)
             gm.AddStock(g.recipe.name, g.count);
         else if (!gm.AddItem(new Item(g.recipe) { cost = g.price })) { gm.ShowMessage("인벤토리가 가득 찼어요"); return; }
-        gm.RecordBuy();
+        gm.RecordBuy(g.recipe.type == ItemType.Material); // 재료는 따로 셈
 
         gm.stats.storeBuys++;
         gm.gold -= g.price;

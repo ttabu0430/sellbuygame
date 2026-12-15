@@ -181,7 +181,7 @@ public class EnhanceAnvil : Interactable
             var to = mutate ? WeaponEvolution.RandomMutant(slot) : WeaponEvolution.Result(slot, c);
             string from = slot.Name;
             int lv = great ? Mathf.Min(maxLevel, slot.level + 1) : slot.level;
-            slot = new Item(to, lv) { stolen = slot.stolen, appraised = slot.appraised, trait = slot.trait };
+            slot = new Item(to, lv) { stolen = slot.stolen, appraised = slot.appraised, trait = slot.trait, cost = GameManager.AddCost(slot.cost, c.cost) }; // 촉매값도 들인 돈
             // 특성: 가끔 붙거나 바뀜 (좋을 수도 나쁠 수도)
             string traitNote = "";
             if (Random.Range(0, 100) < WeaponEvolution.TraitChance)
