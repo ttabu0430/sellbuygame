@@ -20,6 +20,8 @@ public class AuctionDesk : PanelStation
         public string rival;
         public bool mine;      // 지금 최고가가 내 입찰인가
         public int state;      // 0 진행 중, 1 낙찰, 2 놓침
+        public readonly List<(int price, bool mine)> log = new List<(int, bool)>(); // 부른 값 기록
+        public float answerAt; // 0이 아니면 경쟁자가 고민 중 (이 시각에 답함)
     }
 
     static readonly string[] Rivals = { "수집가 오웬", "백작 바론", "상인 길드장 모라", "가면 쓴 신사", "마법사 실비아", "자작 오스카" };
@@ -84,7 +86,7 @@ public class AuctionDesk : PanelStation
         foreach (var lot in lots)
         {
             GUI.color = new Color(1, 1, 1, 0.08f);
-            GUI.DrawTexture(new Rect(x, y, w, 112), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x, y, w, 118), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
             GUI.Label(new Rect(x + 14, y + 8, w - 300, 30), $"<b>{lot.item.Name}</b>", Label(22));
@@ -93,17 +95,20 @@ public class AuctionDesk : PanelStation
                 + (hint > 0 ? $"  <color=#f9c>클라라: 약 {hint} G까지</color>" : ""), Label(17));
             string status = lot.state == 1 ? "<color=#9f9>낙찰받았어요</color>"
                           : lot.state == 2 ? $"<color=#f99>{lot.rival}에게 넘어갔어요</color>"
+                          : lot.answerAt > 0 ? $"최고가 <b>{lot.price} G</b> (내 입찰) · <color=#ffd966>{lot.rival} 고민 중{new string('.', 1 + (int)(Time.unscaledTime * 3) % 3)}</color>"
                           : lot.mine ? $"최고가 <b>{lot.price} G</b> (내 입찰)"
                           : $"최고가 <b>{lot.price} G</b> ({lot.rival})";
             GUI.Label(new Rect(x + 14, y + 72, w - 300, 30), status, Label(19));
+            if (lot.log.Count > 0) GUI.Label(new Rect(x + 14, y + 96, w - 300, 20), LogText(lot), Label(14));
 
             if (lot.state == 0)
             {
                 int next = lot.price + Step(lot.price);
-                GUI.enabled = gm.gold >= next;
+                GUI.enabled = gm.gold >= next && lot.answerAt == 0;
                 if (GUI.Button(new Rect(x + w - 270, y + 14, 256, 50), $"{next} G 입찰", Button(20))) Bid(lot);
-                GUI.enabled = true;
+                GUI.enabled = lot.answerAt == 0;
                 if (GUI.Button(new Rect(x + w - 270, y + 68, 256, 40), "포기", Button(18))) { lot.state = 2; Note($"{lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false); }
+                GUI.enabled = true;
             }
             y += 120;
         }
@@ -120,6 +125,28 @@ public class AuctionDesk : PanelStation
 
         lot.price = bid;
         lot.mine = true;
+        lot.log.Add((bid, true));
+        lot.answerAt = Time.unscaledTime + AnswerDelay; // 경쟁자가 잠깐 고민한 뒤 답함 (Update → Answer)
+        Note($"{bid} G를 불렀어요. {lot.rival}이(가) 고민해요...", true);
+    }
+
+    public const float AnswerDelay = 0.9f;
+    void BidAt(int i) { if (i >= 0 && i < lots.Count) Bid(lots[i]); } // 번호로 입찰 (에디터 시험용, SendMessage)
+
+    // 부른 값 기록: 최근 6개, 내 값은 초록색
+    static string LogText(Lot lot)
+    {
+        var parts = new List<string>();
+        for (int i = Mathf.Max(0, lot.log.Count - 6); i < lot.log.Count; i++)
+            parts.Add(lot.log[i].mine ? $"<color=#9f9>나 {lot.log[i].price}</color>" : $"<color=#ccc>{lot.log[i].price}</color>");
+        return "<color=#999>기록:</color> " + (lot.log.Count > 6 ? "… → " : "") + string.Join(" → ", parts);
+    }
+
+    void Answer(Lot lot)
+    {
+        var gm = GameManager.Instance;
+        lot.answerAt = 0;
+        int bid = lot.price;
 
         // 경쟁자: 최대 금액 안이면 대개 따라 올림
         int counter = bid + Step(bid);
@@ -127,16 +154,30 @@ public class AuctionDesk : PanelStation
         {
             lot.price = counter;
             lot.mine = false;
-            Note($"{lot.rival}: {counter} G!", false);
+            lot.log.Add((counter, false));
+            Tell($"{lot.rival}: {counter} G!", false);
             return;
         }
 
-        // 낙찰
+        // 낙찰 (고민하는 사이 돈이나 가방 자리가 없어졌으면 놓침)
+        if (gm.gold < bid || !gm.CanFit(lot.item))
+        {
+            lot.state = 2;
+            Tell($"돈이나 가방 자리가 모자라 {lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false);
+            return;
+        }
         gm.gold -= bid;
         gm.AddItem(lot.item);
         gm.stats.auctionWins++;
         lot.state = 1;
-        Note($"낙찰! {lot.item.Name}을(를) {bid} G에 샀어요 (감정가 {lot.item.SellPrice} G)", true);
+        Tell($"낙찰! {lot.item.Name}을(를) {bid} G에 샀어요 (감정가 {lot.item.SellPrice} G)", true);
+    }
+
+    // 창이 열려 있으면 창 안에, 닫혀 있으면 화면 가운데에 알림
+    void Tell(string text, bool good)
+    {
+        Note(text, good);
+        if (PanelStation.Current != this && GameManager.Instance != null) GameManager.Instance.ShowMessage("경매장: " + text, 4f);
     }
 
     // ── 내 진화 무기 출품 ──
@@ -176,8 +217,12 @@ public class AuctionDesk : PanelStation
     bool CallsRunning => callsGold > 0;
     int CallsShown => Mathf.Min(calls.Count, 1 + (int)((Time.unscaledTime - callsStart) / CallGap));
 
-    // 패널을 닫아도 연출 시간이 지나면 돈을 줌
-    void Update() { if (CallsRunning && Time.unscaledTime - callsStart >= calls.Count * CallGap) FinishCalls(); }
+    // 패널을 닫아도 연출 시간이 지나면 돈을 줌. 경쟁자 답도 여기서
+    void Update()
+    {
+        if (CallsRunning && Time.unscaledTime - callsStart >= calls.Count * CallGap) FinishCalls();
+        foreach (var lot in lots) if (lot.answerAt > 0 && Time.unscaledTime >= lot.answerAt) Answer(lot);
+    }
 
     void FinishCalls()
     {
@@ -185,7 +230,7 @@ public class AuctionDesk : PanelStation
         if (GameManager.Instance == null) { callsGold = 0; return; } // 끌 때: 이미 저장에 넣어 둠
         GameManager.Instance.gold += callsGold;
         callsGold = 0;
-        Note(callsResult, true);
+        Tell(callsResult, true);
     }
 
     void DrawCalls(float x, float y, float w)

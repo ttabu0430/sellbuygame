@@ -144,7 +144,10 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int questsDay; // 게시판을 마지막으로 채운 날
     [System.NonSerialized] public int consignDay; // 경매장에 진화 무기를 마지막으로 출품한 날 (하루 1점)
     [System.NonSerialized] public int bmEvolvedDay, bmEvolvedCount; // 암시장에 진화 무기를 판 날과 그날 판 개수 (하루 3개)
-    [System.NonSerialized] public int eventDay, eventKind; // 중반 사건 (DayEvents): 마지막 사건이 생긴 날과 종류
+    [System.NonSerialized] public int eventDay, eventKind, eventUsed; // 중반 사건 (DayEvents): 마지막 사건이 생긴 날, 종류, 귀한 손님이 왔는지
+    [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
+    string pendingNote; // 주간 정산·엔딩 창이 닫히면 보여 줄 아침 사건 알림
+    bool pendingWaited; // 그 알림이 창이 닫히길 기다렸는지
     [System.NonSerialized] public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State(); // 길드 원정
     [System.NonSerialized] public int guildDone, guildRank; // 길드: 끝낸 의뢰 수, 등급 (0 동, 1 은, 2 금, 3 미스릴)
     [System.NonSerialized] public GuildQuests.Quest specialOffer; // 이번 주 길드장 특별 의뢰 (받기 전)
@@ -176,8 +179,8 @@ public class GameManager : MonoBehaviour
         Characters.OnMorning(this); // 루나의 아침 귀띔
         GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
         GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
-        string happened = DayEvents.OnMorning(this); // 축제·도둑
-        if (happened != null) ShowMessage($"{Message}\n{happened}", 7f); // 앞서 나온 아침 글(날짜·루나 귀띔) 아래에 붙임
+        string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
+        if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         SaveSystem.Save(this);
     }
@@ -449,6 +452,18 @@ public class GameManager : MonoBehaviour
     float nextSave;
     void Update()
     {
+        if (pendingNote != null)
+        {
+            if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;
+            else
+            {
+                // 바로 보여 줄 땐 아침 글(날짜·루나 귀띔) 아래에 붙이고, 창이 닫히길 기다렸으면 날짜를 앞에 붙임
+                string m = Message;
+                ShowMessage(!pendingWaited && m != "" ? $"{m}\n{pendingNote}" : $"{Calendar.DateString(day)} 아침\n{pendingNote}", 7f);
+                pendingNote = null;
+                pendingWaited = false;
+            }
+        }
         // 영업 중에만 시계가 흐름 (일시정지 중엔 deltaTime이 0)
         if (TradePanel.IsOpen && !night)
         {
@@ -513,7 +528,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.IsFestival(this) ? "   ·   <color=#ffd966>축제 날</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
         var mats = new List<string>();
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);

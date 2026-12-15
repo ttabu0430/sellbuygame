@@ -10,7 +10,8 @@ public class GeneralStore : Interactable
     public float productMarkup = 1.5f;    // 완제품은 시세의 150%
     public float buyBackRate = 0.6f;      // 내 물건은 시세의 60%에 사 줌
 
-    class Goods { public ItemRecipe recipe; public int count; public int price; }
+    public const int LockPrice = 80; // 자물쇠: 도둑을 한 번 막고 부서짐 (DayEvents). 하나까지
+    class Goods { public ItemRecipe recipe; public int count; public int price; public bool isLock; }
 
     List<Goods> goods;
     int selected;
@@ -21,6 +22,7 @@ public class GeneralStore : Interactable
         goods = new List<Goods>();
         foreach (var m in gm.materialTypes)
             goods.Add(new Goods { recipe = m, count = bundleSize, price = Mathf.CeilToInt(m.sellPrice * bundleSize * bundleDiscount) });
+        goods.Add(new Goods { isLock = true, count = 1, price = LockPrice });
         foreach (var w in gm.weapons)
             goods.Add(new Goods { recipe = w, count = 1, price = Mathf.CeilToInt(w.sellPrice * productMarkup) });
         foreach (var s in gm.scrolls)
@@ -34,7 +36,7 @@ public class GeneralStore : Interactable
         get { if (goods == null) Build(); return goods[selected]; }
     }
 
-    string GoodsName(Goods g) => g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;
+    string GoodsName(Goods g) => g.isLock ? "자물쇠 (도둑을 한 번 막아 줌)" : g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;
 
     public override string GetPrompt()
     {
@@ -54,6 +56,14 @@ public class GeneralStore : Interactable
         var gm = GameManager.Instance;
         var g = Current;
         if (gm.gold < g.price) { gm.ShowMessage("골드가 부족해요"); return; }
+        if (g.isLock)
+        {
+            if (gm.locks > 0) { gm.ShowMessage("자물쇠는 이미 달려 있어요. 부서지면 다시 사세요"); return; }
+            gm.locks = 1;
+            gm.gold -= g.price;
+            gm.ShowMessage($"자물쇠를 달았어요 (-{g.price} G). 도둑이 들면 한 번 막아 줘요", 3f);
+            return;
+        }
 
         if (g.recipe.type == ItemType.Material)
             gm.AddStock(g.recipe.name, g.count);
