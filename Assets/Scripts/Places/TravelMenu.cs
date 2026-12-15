@@ -16,6 +16,9 @@ public class TravelMenu : MonoBehaviour
         public bool weekendOnly; // 토·일에만 갈 수 있음 (암시장)
     }
 
+    // 주말에만 여는 곳(암시장)은 첫 주말(9월 7일 토)부터. 1일이 일요일이라 첫날 밤에 바로 열리지 않게
+    public const int WeekendFromDay = 7;
+
     public static TravelMenu Instance { get; private set; }
     public static bool IsOpen { get; private set; }
 
@@ -99,13 +102,15 @@ public class TravelMenu : MonoBehaviour
         {
             bool weekend = gm != null && Calendar.IsWeekend(gm.day);
             bool locked = d.needRumor && (gm == null || !gm.Knows(d.name));
-            bool closed = locked || (d.nightOnly && !night) || (d.weekendOnly && !weekend);
+            bool early = d.weekendOnly && gm != null && gm.day < WeekendFromDay;
+            bool closed = locked || early || (d.nightOnly && !night) || (d.weekendOnly && !weekend);
             GUI.enabled = !closed;
             string desc = locked ? LockedText(d)
+                        : early ? $"{d.description}\n첫 주말인 {Calendar.DateString(WeekendFromDay)}부터 주말 밤에 열려요"
                         : !closed ? d.description
                         : d.weekendOnly ? (d.nightOnly ? "주말(토·일) 밤에만 열려요" : "주말(토·일)에만 열려요")
                         : "밤에만 열려요";
-            string head = locked ? $"{d.name}  <color=#f99><size=16>[잠김]</size></color>" : d.name;
+            string head = locked || early ? $"{d.name}  <color=#f99><size=16>[잠김]</size></color>" : d.name;
             if (GUI.Button(new Rect(panel.x + pad, y, w - pad * 2, rowH), $"{head}\n<size=15>{desc}</size>", btn))
                 Go(d);
             GUI.enabled = true;

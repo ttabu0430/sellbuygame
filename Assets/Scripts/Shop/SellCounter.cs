@@ -121,6 +121,7 @@ public class SellCounter : Interactable
                 else gm.AddItem(c.offer);
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
                 gm.stats.trades++;
+                gm.stats.counterBought++;
                 CM.Finish("거래 고마워요!");
                 break;
             }
@@ -138,6 +139,7 @@ public class SellCounter : Interactable
                     return;
                 }
                 int pay = c.PayFor(held);
+                gm.stats.counterSold++;
                 RepForSale(c, held, pay);
                 if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
                 else gm.heldItem = null;

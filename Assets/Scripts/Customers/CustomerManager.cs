@@ -209,8 +209,23 @@ public class CustomerManager : MonoBehaviour
 
     // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 → ③ 마법사가 '화염 스크롤'을 사러
     // 시작 물건(검·화염 스크롤)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
-    static bool HasBase(GameManager gm, string name) =>
-        gm.bag.Exists(i => i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
+    static bool IsBase(Item i, string name) => i != null && (i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
+    // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
+    static bool HasBase(GameManager gm, string name)
+    {
+        if (gm.bag.Exists(i => IsBase(i, name))) return true;
+        var anvil = FindAnyObjectByType<EnhanceAnvil>(FindObjectsInactive.Include);
+        return anvil != null && IsBase(anvil.Slot, name);
+    }
+
+    // 초보에게 위험하거나 초반엔 못 맞추는 손님: 튜토리얼이 끝나고 이 날부터 옴
+    public const int ShadyFromDay = 4, RichFromDay = 6;
+    public static bool Unlocked(GameManager gm, string type)
+    {
+        int from = type == "도적" || type == "사기꾼" ? ShadyFromDay
+                 : type == "수집가" || type == "용사" || type == "귀족" ? RichFromDay : 0;
+        return from == 0 || (FirstDaysGuide.Done(gm) && gm.day >= from);
+    }
 
     string FirstDayType(GameManager gm)
     {
@@ -295,6 +310,7 @@ public class CustomerManager : MonoBehaviour
         if (d.type == lastType) return 0;
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
+        if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님
         float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type); // 인물 효과 · 평판 효과 · 상단 도착
         if (d.type == "경비병" && hasStolen) w *= 3;
         return Mathf.Max(1, Mathf.RoundToInt(w));

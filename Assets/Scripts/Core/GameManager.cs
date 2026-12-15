@@ -147,6 +147,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int bmEvolvedDay, bmEvolvedCount; // 암시장에 진화 무기를 판 날과 그날 판 개수 (하루 3개)
     [System.NonSerialized] public int eventDay, eventKind, eventUsed; // 중반 사건 (DayEvents): 마지막 사건이 생긴 날, 종류, 귀한 손님이 왔는지
     [System.NonSerialized] public int firstDayStep; // 첫날 정해진 손님을 몇 명째까지 보냈는지 (CustomerManager.FirstDayType)
+    [System.NonSerialized] public int tutorialStep; // 튜토리얼 지금 단계 (FirstDaysGuide)
     // 하루 기록 (Bed의 하루 정산 화면): 아침 돈, 판·산 물건 수, 가장 크게 남긴 거래 (저장됨)
     [System.NonSerialized] public int dayStartGold = -1, daySold, dayBought, bestProfit, dayMaterials, yesterdayNet = int.MinValue; // 재료 산 횟수, 어제 번 돈 (모르면 MinValue)
     [System.NonSerialized] public string bestDeal = "";
@@ -481,6 +482,7 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (dayStartGold < 0) StartDayLog(); // 새 게임·옛 기록
+        FirstDaysGuide.Tick(this);
         if (pendingNote != null)
         {
             if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;
@@ -562,13 +564,13 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);
 
+        // 튜토리얼 (위쪽 가운데, 한 단계씩). 모루 창·거래 창이 열려 있어도 보임
+        if (PanelStation.Current == null) FirstDaysGuide.Draw(this);
+
         // 영업 중에는 거래 패널이 손에 든 것·메시지를 보여 주므로 나머지 생략
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
 
         GUI.Label(new Rect(20, 80, 500, 30), $"손에 든 것: {(heldItem != null ? heldItem.Name : "없음")}", big);
-
-        // 처음 며칠 안내 (평판 알림 줄 아래)
-        if (!InventoryWindow.IsOpen && PanelStation.Current == null) FirstDaysGuide.Draw(this, 20, 150);
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
@@ -580,6 +582,6 @@ public class GameManager : MonoBehaviour
         if (Time.time < messageTime)
             GUI.Label(new Rect(0, sh / 2 + 65, sw, 90), message, new GUIStyle(center) { alignment = TextAnchor.UpperCenter }); // 두세 줄 메시지도 보이게 (위에서부터)
 
-        GUI.Label(new Rect(20, sh - 40, 1880, 30), "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴", big);
+        GUI.Label(new Rect(20, sh - 40, 1880, 30), FirstDaysGuide.Controls(this), big); // 튜토리얼 동안은 배운 키만
     }
 }
