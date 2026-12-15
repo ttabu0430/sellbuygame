@@ -165,12 +165,53 @@ public class AuctionDesk : PanelStation
     // 유통 금지(저주 계열)는 경매장이 안 받음 → 암시장으로
     static bool Evolved(Item it) => it.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(it.recipe) != null && !it.Contraband;
 
+    // 출품 연출: 경쟁자들이 하나씩 값을 부르는 모습 (돈은 연출이 끝날 때 들어옴)
+    class Call { public string who; public int price; }
+    readonly List<Call> calls = new List<Call>();
+    float callsStart;
+    static int callsGold;   // 연출이 끝나면 받을 돈 (수수료 뺀 값). 연출 중 저장하면 이 돈도 넣어서 저장
+    public static int PendingGold => callsGold;
+    string callsResult;     // 끝나면 보여 줄 결과
+    public const float CallGap = 0.7f;
+    bool CallsRunning => callsGold > 0;
+    int CallsShown => Mathf.Min(calls.Count, 1 + (int)((Time.unscaledTime - callsStart) / CallGap));
+
+    // 패널을 닫아도 연출 시간이 지나면 돈을 줌
+    void Update() { if (CallsRunning && Time.unscaledTime - callsStart >= calls.Count * CallGap) FinishCalls(); }
+
+    void FinishCalls()
+    {
+        if (!CallsRunning) return;
+        if (GameManager.Instance == null) { callsGold = 0; return; } // 끌 때: 이미 저장에 넣어 둠
+        GameManager.Instance.gold += callsGold;
+        callsGold = 0;
+        Note(callsResult, true);
+    }
+
+    void DrawCalls(float x, float y, float w)
+    {
+        int shown = CallsShown;
+        for (int i = 0; i < shown; i++)
+        {
+            var c = calls[i];
+            bool last = i == calls.Count - 1;
+            string line = last && !CallsRunning ? $"<color=#9f9><b>{c.who}: {c.price} G — 낙찰!</b></color>" : $"{c.who}: <b>{c.price} G</b>";
+            GUI.Label(new Rect(x + 20, y + i * 30, w - 40, 30), line, Label(i == shown - 1 ? 21 : 18));
+        }
+        if (CallsRunning) GUI.Label(new Rect(x + 20, y + shown * 30, w - 40, 30), "<color=#aaa>" + new string('.', 1 + (int)(Time.unscaledTime * 3) % 3) + "</color>", Label(20));
+    }
+
     void DrawConsign(float x, float y, float w)
     {
         var gm = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 56), "내가 진화시킨 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
         y += 60;
-        if (gm.consignDay == gm.day) { GUI.Label(new Rect(x, y, w, 30), "<color=#ffd966>오늘은 이미 출품했어요. 내일 다시 오세요.</color>", Label(19)); return; }
+        if (gm.consignDay == gm.day)
+        {
+            GUI.Label(new Rect(x, y, w, 30), CallsRunning ? "<color=#ffd966>경쟁자들이 값을 부르고 있어요...</color>" : "<color=#ffd966>오늘은 이미 출품했어요. 내일 다시 오세요.</color>", Label(19));
+            if (calls.Count > 0) DrawCalls(x, y + 40, w);
+            return;
+        }
 
         var mine = gm.bag.FindAll(Evolved);
         if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "가방에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
@@ -200,20 +241,46 @@ public class AuctionDesk : PanelStation
         float dm = Demand(it);
         // 경쟁자 2~4명이 속으로 정한 최대 금액 중 가장 큰 값 근처에서 낙찰
         int bidders = Random.Range(2, 5);
-        float best = 0; string winner = Rivals[0];
-        for (int i = 0; i < bidders; i++)
-        {
-            float m = Random.Range(0.75f, 1.25f);
-            if (m > best) { best = m; winner = Rivals[Random.Range(0, Rivals.Length)]; }
-        }
+        var names = new List<string>(Rivals);
+        for (int i = 0; i < names.Count; i++) { int j = Random.Range(i, names.Count); (names[i], names[j]) = (names[j], names[i]); }
+        names.RemoveRange(bidders, names.Count - bidders); // 서로 다른 경쟁자 bidders명
+        float best = 0;
+        for (int i = 0; i < bidders; i++) best = Mathf.Max(best, Random.Range(0.75f, 1.25f));
         float mul = Mathf.Clamp(best * 1.35f * dm, MinMul(dm), MaxMul(dm));
         int price = Mathf.RoundToInt(it.SellPrice * mul);
         int fee = Mathf.RoundToInt(price * ConsignFee);
+        string winner = names[Random.Range(0, bidders)];
+
+        // 부르는 값: 시세의 80%에서 낙찰가까지 차례로 오름. 같은 사람이 연달아 부르지 않음, 마지막은 낙찰자
+        calls.Clear();
+        int n = Mathf.Min(9, bidders * 2 + Random.Range(0, 3));
+        int start = Mathf.RoundToInt(it.SellPrice * 0.8f);
+        string prev = null;
+        for (int i = 0; i < n; i++)
+        {
+            string who = winner;
+            if (i < n - 1)
+            {
+                int tries = 0; // 2명뿐이면 조건을 못 맞출 수 있어 20번 뒤엔 그냥 씀
+                do who = names[Random.Range(0, bidders)]; while ((who == prev || (i == n - 2 && who == winner)) && ++tries < 20);
+            }
+            int p = i == n - 1 ? price : Mathf.RoundToInt(Mathf.Lerp(start, price, (i + 1f) / n) * Random.Range(0.97f, 1f));
+            if (calls.Count > 0 && i < n - 1) p = Mathf.Min(price - 1, Mathf.Max(p, calls[calls.Count - 1].price + 1));
+            calls.Add(new Call { who = who, price = p });
+            prev = who;
+        }
+        callsStart = Time.unscaledTime;
+        callsGold = Mathf.Max(1, price - fee);
+        callsResult = $"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G";
+
         gm.RemoveItem(it);
-        gm.gold += price - fee;
         gm.stats.auctionSold++;
         gm.consignDay = gm.day;
         Reputation.Add(Reputation.Kind.Fame, dm >= 1.5f ? 2 : 1, "경매장에 진화 무기를 출품했어요");
-        Note($"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G", true);
+        Note("출품했어요! 경쟁자들이 값을 불러요", true);
     }
+
+    // 연출 중에 게임을 끄거나 저장 칸을 바꿔도 돈을 잃지 않게
+    void OnDisable() => FinishCalls();
+    void OnApplicationQuit() => FinishCalls();
 }

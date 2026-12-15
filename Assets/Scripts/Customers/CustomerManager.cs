@@ -176,6 +176,7 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
+        DayEvents.ApplyToCustomer(c, GameManager.Instance); // 축제 날이면 사는 손님 값 올림
         c.patience = Customer.PatienceFor(c); // 기다려 주는 시간
 
         // 말풍선

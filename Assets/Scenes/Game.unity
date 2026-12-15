@@ -10251,8 +10251,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnhanceAnvil
   maxLevel: 10
-  strikeMaterial: "\uCCA0\uAD11\uC11D"
-  costPerStrike: 1
   dropStartLevel: 3
   dropChanceOnFail: 50
   destroyStartLevel: 5
