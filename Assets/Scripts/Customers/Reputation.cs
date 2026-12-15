@@ -15,6 +15,7 @@ public class Reputation : MonoBehaviour
     public static bool IsOpen => Instance != null && Instance.open;
 
     public enum Kind { Trust, Fame, Shady }
+    public const int TrustSlowFrom = 70; // 신뢰가 이 값 이상이면 오르는 양이 절반
     public static readonly string[] KindNames = { "신뢰", "명성", "뒷골목" };
     static readonly string[] KindDesc =
     {
@@ -59,6 +60,12 @@ public class Reputation : MonoBehaviour
         var gm = GameManager.Instance;
         if (gm == null || amount == 0) return;
         int before = gm.GetRep(k);
+        // 신뢰는 높아질수록 천천히 오름 (TrustSlowFrom 이상이면 절반, 홀수는 확률로 반올림)
+        if (k == Kind.Trust && amount > 0 && before >= TrustSlowFrom)
+        {
+            amount = amount / 2 + (amount % 2 == 1 && Random.value < 0.5f ? 1 : 0);
+            if (amount == 0) return;
+        }
         int after = Mathf.Clamp(before + amount, 0, 100);
         gm.SetRep(k, after);
         if (k == Kind.Shady && amount > 0) gm.lastShadyDay = gm.day; // 뒷골목 일을 한 날 (한 주 조용하면 내려감)

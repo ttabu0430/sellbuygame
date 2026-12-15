@@ -55,7 +55,7 @@ public static class GuildQuests
             q.kind = Kind.Weapon; q.target = w.name;
             q.minLevel = Random.Range(0, maxLevel + 1);
             q.count = q.minLevel >= 3 ? 1 : Random.Range(1, 3);
-            q.reward = Round5(w.sellPrice * (1 + q.minLevel * q.minLevel) * q.count * 1.4f);
+            q.reward = Round5(w.sellPrice * (1 + q.minLevel * q.minLevel) * q.count * 1.1f); // 강화 재료값을 빼면 손님에게 파는 것보다 조금 나은 정도
             q.fame = 1 + q.minLevel / 2;
         }
         else if (r < 0.75f)
@@ -64,7 +64,7 @@ public static class GuildQuests
             q.kind = Kind.Loot;
             q.tier = Random.value < 0.7f ? 0 : 1;
             q.count = q.tier == 0 ? Random.Range(3, 6) : Random.Range(2, 4);
-            int each = q.tier == 0 ? 15 : 45; // 등급 평균 시세의 약 1.5배
+            int each = q.tier == 0 ? 12 : 36; // 등급 평균 시세의 약 1.2배
             q.reward = Round5(each * q.count);
             q.fame = 1;
         }
@@ -74,7 +74,7 @@ public static class GuildQuests
             var m = gm.materialTypes[Random.Range(0, gm.materialTypes.Count)];
             q.kind = Kind.Material; q.target = m.name;
             q.count = m.sellPrice >= 10 ? Random.Range(2, 6) : Random.Range(8, 21);
-            q.reward = Round5(m.sellPrice * q.count * 1.3f);
+            q.reward = Round5(m.sellPrice * q.count * 1.0f); // 시세 그대로 (상점 묶음은 80%라 사서 넘기면 조금만 남음)
             q.fame = 1;
         }
         return q;

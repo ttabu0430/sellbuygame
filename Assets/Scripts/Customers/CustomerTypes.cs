@@ -17,13 +17,13 @@ public static class CustomerTypes
 
     public static readonly List<Def> All = new List<Def>
     {
-        new Def { type = "초보 모험가",   weight = 14, color = new Color(0.45f, 0.7f, 0.4f),  names = new[] { "초보 모험가 핀", "초보 모험가 미아", "초보 모험가 토비" } },
-        new Def { type = "베테랑 모험가", weight = 7,  color = new Color(0.3f, 0.45f, 0.25f), names = new[] { "베테랑 브람", "베테랑 세라", "베테랑 가렌" } },
+        new Def { type = "초보 모험가",   weight = 10, color = new Color(0.45f, 0.7f, 0.4f),  names = new[] { "초보 모험가 핀", "초보 모험가 미아", "초보 모험가 토비" } },
+        new Def { type = "베테랑 모험가", weight = 5,  color = new Color(0.3f, 0.45f, 0.25f), names = new[] { "베테랑 브람", "베테랑 세라", "베테랑 가렌" } },
         new Def { type = "도적",          weight = 6,  color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 칼", "도적 쥐눈이" } },
         // 사기꾼은 평범한 모험가처럼 보이는 이름과 색을 씀
         new Def { type = "사기꾼",        weight = 3,  color = new Color(0.5f, 0.6f, 0.38f),  names = new[] { "모험가 카이", "모험가 로렌", "떠돌이 상인 벤" } },
         new Def { type = "용사",          weight = 3,  color = new Color(0.95f, 0.8f, 0.2f),  names = new[] { "용사 아르템", "용사 리아" } },
-        new Def { type = "기사",          weight = 10, color = new Color(0.6f, 0.65f, 0.75f), names = new[] { "기사 에런", "기사 단테", "기사 모건" } },
+        new Def { type = "기사",          weight = 12, color = new Color(0.6f, 0.65f, 0.75f), names = new[] { "기사 에런", "기사 단테", "기사 모건" } },
         new Def { type = "마법사",        weight = 8,  color = new Color(0.4f, 0.3f, 0.8f),   names = new[] { "마법사 에드윈", "마법사 오린", "마법사 실비아" } },
         new Def { type = "약초꾼",        weight = 6,  color = new Color(0.4f, 0.55f, 0.25f), names = new[] { "약초꾼 리네", "약초꾼 바질", "약초꾼 할멈 모라" } },
         new Def { type = "연금술사",      weight = 5,  color = new Color(0.55f, 0.3f, 0.55f), names = new[] { "연금술사 파라켈", "연금술사 니콜", "연금술사 엘가" } },
@@ -60,7 +60,7 @@ public static class CustomerTypes
                 var item = r < 0.35f ? MonsterLoot.Pick(gm, 1, 2) // 고급·희귀 몬스터 전리품
                          : r < 0.5f ? (Random.value < 0.5f ? Materials(gm, true, 1, 3) : Materials(gm, false, 5, 8))
                          : r < 0.7f ? Weapon(gm, 2, 4) : r < 0.85f ? Book(gm, 1, 2) : Treasure(gm, null, 1, 2);
-                Seller(c, item, 0.9f, 1.2f, 0.85f, 0.97f, 0.4f, 0.3f);
+                Seller(c, item, 0.85f, 1.05f, 0.85f, 0.97f, 0.4f, 0.3f); // 제값 근처 (흥정하면 조금 남음)
                 break;
             }
 
@@ -206,7 +206,7 @@ public static class CustomerTypes
                 break;
 
             case "구두쇠 상인": // 처음엔 짜게 부르지만 흥정으로 많이 올릴 수 있음
-                Buyer(c, "아무 물건 (강화 무기 말고)", i => !i.Contraband && (i.recipe.type != ItemType.Weapon || i.level == 0), 0.6f, 0.9f, 1.4f, 1.8f, 0.05f, 0.1f); // 유통 금지 물건은 암시장에서만. 강화 무기는 안 삼 (만든 무기를 끝없이 넘기는 길을 막음)
+                Buyer(c, "아무 물건 (강화 무기 말고)", i => !i.Contraband && (i.recipe.type != ItemType.Weapon || i.level == 0), 0.75f, 1.0f, 1.3f, 1.6f, 0.05f, 0.1f); // 유통 금지 물건은 암시장에서만. 강화 무기는 안 삼 (만든 무기를 끝없이 넘기는 길을 막음)
                 break;
 
             case "정체를 숨긴 왕족": // 소박한 물건(무기, 초급 마법북)을 원함. 흥정 없이 팔면 정체를 밝히고 큰 사례

@@ -12,7 +12,10 @@ public class SellCounter : Interactable
     public int finePerContraband = 100; // 유통 금지 물건 1개당 최소 벌금 (시세의 60%가 더 크면 그만큼. 못 내면 빚)
     public int bribe = 30;           // 경비병 뇌물
     [Range(0, 1)] public float bribeSuccess = 0.6f;
-    public float royalBonus = 5f;    // 왕족에게 흥정 없이 팔면 받는 사례 (물건 기본 시세의 배수)
+    public const float RoyalBonus = 1.5f; // 왕족에게 흥정 없이 팔면 받는 사례 (물건 기본 시세의 배수)
+    public const int RoyalBonusMax = 50;  // 사례금 최대 (초반 돈이 운에 너무 좌우되지 않게)
+    public const int HonestPerDay = 3;    // "정직한 값" 신뢰는 하루에 이만큼만 오름
+    int honestDay, honestCount;
 
     GameManager GM => GameManager.Instance;
     CustomerManager CM => CustomerManager.Instance;
@@ -145,7 +148,7 @@ public class SellCounter : Interactable
                 else gm.heldItem = null;
                 if (c.royal && !c.haggled)
                 {
-                    int bonus = Mathf.RoundToInt(held.recipe.sellPrice * royalBonus * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
+                    int bonus = Mathf.RoundToInt(Mathf.Min(RoyalBonusMax, held.recipe.sellPrice * RoyalBonus) * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
                     gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
                     gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G{gm.RecordDeal(held, pay + bonus)}", 4f);
@@ -174,7 +177,7 @@ public class SellCounter : Interactable
                 gm.gold += c.ticket.repay;
                 gm.RecordSale(c.ticket.repay - c.ticket.loan); // 전당 이자만 매출
                 CM.tickets.Remove(c.ticket);
-                Reputation.Add(Reputation.Kind.Trust, 2, "맡은 물건을 약속대로 돌려줬어요");
+                Reputation.Add(Reputation.Kind.Trust, 1, "맡은 물건을 약속대로 돌려줬어요");
                 gm.ShowMessage($"{c.ticket.item.Name}을(를) 돌려주고 {c.ticket.repay} G 받았어요");
                 CM.Finish("덕분에 살았어요, 고마워요!");
                 break;
@@ -207,7 +210,7 @@ public class SellCounter : Interactable
     }
 
     // 손님에게 물건을 팔 때 평판
-    // 신뢰: 시세의 120% 이하면 +1, 150% 이상이면 바가지 -3. 왕족에게 정직하게 팔면 +5
+    // 신뢰: 시세의 150% 미만이면 +1 (하루 HonestPerDay번까지), 150% 이상이면 바가지 -3. 왕족에게 정직하게 팔면 +5
     // 명성: 손님 종류 (용사 +4, 수집가 +3, 귀족 +2, 기사·마법사 +1), 왕족 +5
     // 뒷골목: 장물을 팔면 +2
     void RepForSale(Customer c, Item item, int pay)
@@ -219,7 +222,12 @@ public class SellCounter : Interactable
             Reputation.Add(Reputation.Kind.Fame, 5, "왕족이 가게를 기억해요");
         }
         else if (factor >= 1.5f) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
-        else if (factor <= 1.2f) Reputation.Add(Reputation.Kind.Trust, 1, "정직한 값에 팔았어요");
+        else if (factor < 1.5f)
+        {
+            var gm = GameManager.Instance;
+            if (honestDay != gm.day) { honestDay = gm.day; honestCount = 0; }
+            if (honestCount++ < HonestPerDay) Reputation.Add(Reputation.Kind.Trust, 1, "정직한 값에 팔았어요");
+        }
 
         int fame = c.typeName switch { "용사" => 4, "수집가" => 3, "귀족" => 2, "기사" => 1, "마법사" => 1, _ => 0 };
         if (fame > 0) Reputation.Add(Reputation.Kind.Fame, fame, $"{c.typeName}에게 물건을 팔았어요");
@@ -416,7 +424,7 @@ public class SellCounter : Interactable
 
         if (stolen == 0 && banned == 0)
         {
-            Reputation.Add(Reputation.Kind.Trust, 2, "경비병 검사에서 이상 없었어요");
+            Reputation.Add(Reputation.Kind.Trust, 1, "경비병 검사에서 이상 없었어요");
             gm.ShowMessage($"{c.displayName}: 이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");
             return;
