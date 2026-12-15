@@ -71,6 +71,7 @@ public class Item
     public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
     public string trait;   // 진화할 때 가끔 붙는 무작위 특성 (날카로운·튼튼한·금 간 …). WeaponEvolution.Traits
+    public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 재료값). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -146,6 +147,23 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int bmEvolvedDay, bmEvolvedCount; // 암시장에 진화 무기를 판 날과 그날 판 개수 (하루 3개)
     [System.NonSerialized] public int eventDay, eventKind, eventUsed; // 중반 사건 (DayEvents): 마지막 사건이 생긴 날, 종류, 귀한 손님이 왔는지
     [System.NonSerialized] public int firstDayStep; // 첫날 정해진 손님을 몇 명째까지 보냈는지 (CustomerManager.FirstDayType)
+    // 하루 기록 (Bed의 하루 정산 화면): 아침 돈, 판·산 물건 수, 가장 크게 남긴 거래 (저장됨)
+    [System.NonSerialized] public int dayStartGold = -1, daySold, dayBought, bestProfit;
+    [System.NonSerialized] public string bestDeal = "";
+    public void RecordBuy() => dayBought++;
+    // 판 물건 기록. 들인 돈을 알면 남긴 돈 글을 돌려줌 (메시지 뒤에 붙임)
+    public string RecordDeal(Item item, int price)
+    {
+        daySold++;
+        if (item == null || item.cost < 0) return "";
+        int p = price - item.cost;
+        if (bestDeal == "" || p > bestProfit) { bestProfit = p; bestDeal = item.Name; }
+        return p >= 0 ? $"\n<color=#9f9>들인 돈 {item.cost} G → <b>+{p} G 남김!</b></color>" : $"\n<color=#f99>들인 돈 {item.cost} G → {p} G 손해</color>";
+    }
+    public void StartDayLog() { dayStartGold = gold; daySold = dayBought = bestProfit = 0; bestDeal = ""; }
+    // 재료값 (제작·망치질에 쓴 재료의 시세 합)
+    public int MaterialPrice(string name) { var r = materialTypes.Find(m => m.name == name); return r != null ? r.sellPrice : 0; }
+    public int MaterialValue(Cost[] cost) { int v = 0; if (cost != null) foreach (var c in cost) v += MaterialPrice(c.material) * c.count; return v; }
     [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
     string pendingNote; // 주간 정산·엔딩 창이 닫히면 보여 줄 아침 사건 알림
     bool pendingWaited; // 그 알림이 창이 닫히길 기다렸는지
@@ -183,6 +201,7 @@ public class GameManager : MonoBehaviour
         string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
+        StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
     }
 
@@ -422,9 +441,9 @@ public class GameManager : MonoBehaviour
         AddStock("나무", 4);
         AddStock("가죽", 2);
         AddStock("마력석", 3); // 강화 +1부터 마력석이 들어서 처음에 몇 번 두드려 볼 만큼
-        AddItem(new Item(weapons.Find(w => w.name == "검")));
-        AddItem(new Item(weapons.Find(w => w.name == "활")));
-        AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")));
+        AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
+        AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 });
+        AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")) { cost = 0 });
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
@@ -453,6 +472,7 @@ public class GameManager : MonoBehaviour
     float nextSave;
     void Update()
     {
+        if (dayStartGold < 0) StartDayLog(); // 새 게임·옛 기록
         if (pendingNote != null)
         {
             if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;

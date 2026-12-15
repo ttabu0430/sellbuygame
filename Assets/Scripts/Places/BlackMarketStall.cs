@@ -128,6 +128,8 @@ public class BlackMarketStall : PanelStation
         if (gm.gold < o.price) { Note("돈이 모자라요", false); return; }
         if (!gm.AddItem(o.item)) { Note("가방에 자리가 없어요 (Tab으로 정리)", false); return; }
         gm.gold -= o.price;
+        o.item.cost = o.price;
+        gm.RecordBuy();
         o.sold = true;
         Reputation.Add(Reputation.Kind.Shady, 2, "암시장에서 유통 금지 물건을 샀어요");
         Note($"{o.item.recipe.name}을(를) {o.price} G에 샀어요. 경비병을 조심하세요", true);
@@ -141,6 +143,7 @@ public class BlackMarketStall : PanelStation
         if (evolvedOnly && EvolvedLeft(gm) <= 0) { Note($"\"진화 무기는 오늘 {EvolvedPerDay}개면 충분하오. 다음에 오시오.\"", false); return; }
         int pay = SellValue(it);
         gm.RemoveItem(it);
+        string profit = gm.RecordDeal(it, pay);
         if (evolvedOnly)
         {
             if (gm.bmEvolvedDay != gm.day) { gm.bmEvolvedDay = gm.day; gm.bmEvolvedCount = 0; }
@@ -155,6 +158,6 @@ public class BlackMarketStall : PanelStation
         }
         else if (it.stolen) Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
         else Reputation.Add(Reputation.Kind.Shady, DarkEvolved(it) ? 2 : 1, "암시장에 진화 무기를 넘겼어요");
-        Note($"{it.Name} 판매 (+{pay} G)", true);
+        Note($"{it.Name} 판매 (+{pay} G){profit}", true);
     }
 }

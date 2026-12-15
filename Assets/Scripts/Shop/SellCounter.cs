@@ -113,6 +113,8 @@ public class SellCounter : Interactable
                 if (!isMaterial && !gm.CanFit(c.offer)) { gm.ShowMessage($"인벤토리에 {c.offer.recipe.Size.x}×{c.offer.recipe.Size.y}칸 자리가 없어요 (Tab으로 정리)"); return; }
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
+                c.offer.cost = c.askPrice; // 팔 때 남긴 돈 계산용
+                gm.RecordBuy();
                 if (c.offer.stolen) Reputation.Add(Reputation.Kind.Shady, 3, "도적에게 장물을 샀어요");
                 Characters.Change(c, 5, "물건을 사 줬어요");
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
@@ -144,14 +146,14 @@ public class SellCounter : Interactable
                     int bonus = Mathf.RoundToInt(held.recipe.sellPrice * royalBonus * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
                     gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
-                    gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G");
+                    gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G{gm.RecordDeal(held, pay + bonus)}", 4f);
                     CM.Finish("이 가게는 기억해 두겠소");
                 }
                 else
                 {
                     gm.gold += pay;
                     gm.RecordSale(pay);
-                    gm.ShowMessage($"{held.Name} 판매! +{pay} G");
+                    gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}", 3.5f);
                     CM.Finish("좋은 물건이네요!");
                 }
                 break;
@@ -325,7 +327,8 @@ public class SellCounter : Interactable
             gm.gold += price;
             gm.RecordSale(price);
             gm.heldItem = null;
-            gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G");
+            string profit = gm.RecordDeal(item, price);
+            gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G{profit}", 3.5f);
             return;
         }
 

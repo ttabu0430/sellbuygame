@@ -124,6 +124,7 @@ public class EnhanceAnvil : Interactable
 
         gm.AddStock("철광석", -ore);
         if (mana > 0) gm.AddStock("마력석", -mana);
+        if (slot.cost >= 0) slot.cost += ore * gm.MaterialPrice("철광석") + mana * gm.MaterialPrice("마력석"); // 망치질 재료값도 들인 돈
         StartCoroutine(Strike());
     }
 

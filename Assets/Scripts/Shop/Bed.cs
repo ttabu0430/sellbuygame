@@ -1,16 +1,65 @@
-// 침대: 밤에 E로 잠들면 다음 날 아침(낮)이 되고 날짜가 하루 넘어감
-public class Bed : Interactable
+using UnityEngine;
+
+// 침대: 밤에 E를 누르면 오늘 하루 정산 화면이 뜨고, '잠자기'로 다음 날 아침(낮)으로 넘어감
+// 정산: 오늘 번 돈(아침 돈과 비교), 판·산 물건 수, 가장 크게 남긴 거래, 다음 주간 정산까지 남은 날
+public class Bed : PanelStation
 {
+    public override string Title => "오늘 하루 정산";
+
     public override string GetPrompt()
     {
         var gm = GameManager.Instance;
-        return gm != null && gm.night ? "[E] 잠자기 (다음 날 아침으로)" : "침대 (가게 영업을 마치고 밤에 잘 수 있어요)";
+        return gm != null && gm.night ? "[E] 하루 정산 보고 잠자기" : "침대 (가게 영업을 마치고 밤에 잘 수 있어요)";
     }
 
-    public override void Interact()
+    protected override bool CanOpen(out string why)
+    {
+        why = "아직 낮이에요. 영업을 마치면 잘 수 있어요";
+        return GameManager.Instance.night;
+    }
+
+    protected override void DrawBody(float x, float y, float w)
     {
         var gm = GameManager.Instance;
-        if (gm.night) gm.Sleep();
-        else gm.ShowMessage("아직 낮이에요. 영업을 마치면 잘 수 있어요");
+        int net = gm.gold - gm.dayStartGold;
+        string netText = net >= 0 ? $"<color=#9f9>+{net} G</color>" : $"<color=#f99>{net} G</color>";
+        GUI.Label(new Rect(x, y, w, 30), Calendar.DateString(gm.day), Label(20));
+        y += 40;
+
+        Row(ref y, x, w, "오늘 번 돈", $"<b>{netText}</b>   <size=16><color=#aaa>(아침 {gm.dayStartGold} G → 지금 {gm.gold} G)</color></size>");
+        Row(ref y, x, w, "판 물건", $"{gm.daySold}개");
+        Row(ref y, x, w, "산 물건", $"{gm.dayBought}개");
+        Row(ref y, x, w, "가장 크게 남긴 거래", gm.bestDeal == "" ? "<color=#aaa>없음</color>"
+            : $"{gm.bestDeal}  {(gm.bestProfit >= 0 ? $"<color=#9f9>+{gm.bestProfit} G</color>" : $"<color=#f99>{gm.bestProfit} G</color>")}");
+        y += 10;
+        Row(ref y, x, w, "다음 주간 정산", BillText(gm));
+        if (DayEvents.HudTag(gm) != "") Row(ref y, x, w, "오늘의 사건", DayEvents.HudTag(gm));
+
+        if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), "잠자기 (다음 날 아침으로)", Button(22)))
+        {
+            Close();
+            gm.Sleep();
+        }
+    }
+
+    void Row(ref float y, float x, float w, string label, string value)
+    {
+        GUI.Label(new Rect(x + 10, y, 240, 32), $"<color=#ccc>{label}</color>", Label(19));
+        GUI.Label(new Rect(x + 250, y, w - 260, 32), value, Label(20));
+        y += 38;
+    }
+
+    // 다음 월요일까지 며칠, 낼 돈 (임대료 + 이번 주 매출의 세금 + 밀린 빚)
+    static string BillText(GameManager gm)
+    {
+        var bill = WeeklyBill.Instance;
+        if (bill == null) return "-";
+        int next = gm.day + 1;
+        while (!WeeklyBill.IsMonday(next)) next++;
+        int days = next - gm.day;
+        string when = days == 1 ? "내일 아침" : $"{days}일 뒤 월요일";
+        if (next < bill.firstPayDay) return $"{when} · 아직 면제 (첫 납부 {Calendar.DateString(bill.firstPayDay)})";
+        int tax = Mathf.RoundToInt(gm.weekSales * bill.taxRate);
+        return $"{when} · 임대료 {bill.rent} G + 세금 약 {tax} G" + (gm.debt > 0 ? $" + 밀린 돈 {gm.debt} G" : "");
     }
 }

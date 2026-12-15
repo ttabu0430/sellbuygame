@@ -167,6 +167,8 @@ public class AuctionDesk : PanelStation
             return;
         }
         gm.gold -= bid;
+        lot.item.cost = bid;
+        gm.RecordBuy();
         gm.AddItem(lot.item);
         gm.stats.auctionWins++;
         lot.state = 1;
@@ -316,7 +318,7 @@ public class AuctionDesk : PanelStation
         }
         callsStart = Time.unscaledTime;
         callsGold = Mathf.Max(1, price - fee);
-        callsResult = $"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G";
+        callsResult = $"{winner}에게 {price} G에 낙찰! 수수료 {fee} G를 빼고 +{price - fee} G" + gm.RecordDeal(it, price - fee);
 
         gm.RemoveItem(it);
         gm.stats.auctionSold++;

@@ -122,6 +122,7 @@ public class CustomerManager : MonoBehaviour
         {
             if (t.dueIn > 0) continue;
             if (t.willReturn) { due ??= t; continue; }
+            t.item.cost = t.loan; // 빌려준 돈이 곧 들인 돈
             if (gm.AddItem(t.item))
             {
                 tickets.Remove(t);

@@ -60,6 +60,15 @@ public class TravelMenu : MonoBehaviour
         GameManager.Instance.ShowMessage($"{d.name}에 도착했어요");
     }
 
+    // 잠긴 곳 설명: 무엇을 하는 곳인지 + 소문 손님이 오는 날
+    static string LockedText(Destination d)
+    {
+        var cm = CustomerManager.Instance;
+        var r = cm != null ? cm.rumors.Find(x => x.place == d.name) : null;
+        string when = r != null ? $"{r.fromDay}일차부터 가게에 오는 소문 손님에게 들으면 열려요" : "소문을 들으면 열려요";
+        return $"{d.description}\n{when}";
+    }
+
     void OnGUI()
     {
         if (!IsOpen) return;
@@ -71,8 +80,9 @@ public class TravelMenu : MonoBehaviour
         GUI.color = Color.white;
 
         var gm = GameManager.Instance;
-        var others = destinations.FindAll(d => d.name != current && (!d.needRumor || (gm != null && gm.Knows(d.name))));
-        const float w = 460, rowH = 84, pad = 24;
+        // 소문을 아직 못 들은 곳도 잠긴 채로 보여 줌 (어떤 곳인지, 언제쯤 열리는지)
+        var others = destinations.FindAll(d => d.name != current);
+        const float w = 560, rowH = 96, pad = 24;
         float h = 90 + others.Count * (rowH + 12) + 70;
         var panel = new Rect((UIScale.W - w) / 2, (UIScale.H - h) / 2, w, h);
         GUI.Box(panel, "");
@@ -88,12 +98,15 @@ public class TravelMenu : MonoBehaviour
         foreach (var d in others)
         {
             bool weekend = gm != null && Calendar.IsWeekend(gm.day);
-            bool closed = (d.nightOnly && !night) || (d.weekendOnly && !weekend);
+            bool locked = d.needRumor && (gm == null || !gm.Knows(d.name));
+            bool closed = locked || (d.nightOnly && !night) || (d.weekendOnly && !weekend);
             GUI.enabled = !closed;
-            string desc = !closed ? d.description
+            string desc = locked ? LockedText(d)
+                        : !closed ? d.description
                         : d.weekendOnly ? (d.nightOnly ? "주말(토·일) 밤에만 열려요" : "주말(토·일)에만 열려요")
                         : "밤에만 열려요";
-            if (GUI.Button(new Rect(panel.x + pad, y, w - pad * 2, rowH), $"{d.name}\n<size=15>{desc}</size>", btn))
+            string head = locked ? $"{d.name}  <color=#f99><size=16>[잠김]</size></color>" : d.name;
+            if (GUI.Button(new Rect(panel.x + pad, y, w - pad * 2, rowH), $"{head}\n<size=15>{desc}</size>", btn))
                 Go(d);
             GUI.enabled = true;
             y += rowH + 12;

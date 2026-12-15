@@ -67,7 +67,8 @@ public class GeneralStore : Interactable
 
         if (g.recipe.type == ItemType.Material)
             gm.AddStock(g.recipe.name, g.count);
-        else if (!gm.AddItem(new Item(g.recipe))) { gm.ShowMessage("인벤토리가 가득 찼어요"); return; }
+        else if (!gm.AddItem(new Item(g.recipe) { cost = g.price })) { gm.ShowMessage("인벤토리가 가득 찼어요"); return; }
+        gm.RecordBuy();
 
         gm.stats.storeBuys++;
         gm.gold -= g.price;
@@ -94,6 +95,6 @@ public class GeneralStore : Interactable
         int price = SellValue(item);
         gm.heldItem = null;
         gm.gold += price;
-        gm.ShowMessage($"{item.Name} 판매 (+{price} G)");
+        gm.ShowMessage($"{item.Name} 판매 (+{price} G){gm.RecordDeal(item, price)}", 3.5f);
     }
 }
