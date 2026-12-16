@@ -265,7 +265,7 @@ public class SellCounter : Interactable
         if (item.Contraband) s.contrabandSold++;
     }
 
-    // 도적 고발: 장물을 팔러 온 도적을 경비대에 넘김
+    // 도적 고발: 조수가 경비대를 불러 와 장물을 팔러 온 도적을 넘김
     // 포상금 + 신뢰 오름, 뒷골목 평판 내려감. 도적들은 배신을 기억함 (뒷골목 평판이 60 이상이면 가게에 불을 지름 → 엔딩)
     public int reportReward = 10;
     public bool CanReport(Customer c) => c != null && c.role == CustomerRole.Seller && c.typeName == "도적";
@@ -281,8 +281,28 @@ public class SellCounter : Interactable
         Characters.Betrayed(c); // 레이븐이면 다시 오지 않음
         Reputation.Add(Reputation.Kind.Trust, 3, "도적을 경비대에 고발했어요");
         Reputation.Add(Reputation.Kind.Shady, -5, "도적들이 등을 돌렸어요");
-        gm.ShowMessage($"{c.displayName}을(를) 경비대에 넘겼어요. 포상금 +{reportReward} G");
+        gm.ShowMessage($"{FirstDaysGuide.AssistantName}가 몰래 경비대를 불러 왔어요. {c.displayName}을(를) 넘겼어요. 포상금 +{reportReward} G");
         CM.Finish("두고 보자... 이 일은 잊지 않겠어");
+    }
+
+    // 조수에게 물어보기: 손님이 팔거나 맡기려는 물건이 가짜인지 조수가 봐 줌 (하루 AskPerDay번)
+    // 말로만 알려 줌: 이름에 [진품]·[가짜]가 붙는 건 길드 감정사에게 감정받아야 함. 손님 한 명당 한 번
+    public const int AskPerDay = 2;
+    int askDay, askCount;
+    public int AsksLeft { get { var gm = GM; if (askDay != gm.day) { askDay = gm.day; askCount = 0; } return AskPerDay - askCount; } }
+    public bool CanAskAssistant(Customer c) => c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer != null && !c.askedAssistant && GuildAppraiser.CanCheck(c.offer);
+
+    public void AskAssistant()
+    {
+        if (!TradePanel.IsOpen) return;
+        var c = Ready();
+        var gm = GM;
+        if (!CanAskAssistant(c)) return;
+        string who = FirstDaysGuide.AssistantName;
+        if (AsksLeft <= 0) { gm.ShowMessage($"{who}: 오늘은 너무 많이 봤어요... 눈이 아파요. 내일 다시 물어봐 주세요"); return; }
+        askCount++;
+        c.askedAssistant = true; // 이름에 [진품]·[가짜]는 안 붙음 (그건 길드 감정)
+        gm.ShowMessage(c.offer.fake ? $"{who}: (속닥) 사장님, 이건 가짜예요!" : $"{who}: (속닥) 진짜예요. 믿어도 돼요", 4f);
     }
 
     // 구매 손님에게 내가 값을 불러서 팔기. 받아들이면 바로 그 값에 팔림

@@ -175,10 +175,19 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
 
-            // 장물을 팔러 온 도적: 경비대에 고발
+            // 손님이 팔거나 맡기려는 물건: 조수에게 진짜인지 물어보기 (하루 몇 번)
+            if (counter.CanAskAssistant(c))
+            {
+                GUI.enabled = counter.AsksLeft > 0;
+                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 진짜인지 물어보기 (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
+                GUI.enabled = true;
+                y += bh + gap;
+            }
+
+            // 장물을 팔러 온 도적: 조수가 경비대를 불러 옴
             if (counter.CanReport(c))
             {
-                if (GUI.Button(new Rect(x, y, w, bh), $"경비대에 고발 (포상금 +{counter.reportReward} G)", btn)) counter.Report();
+                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 경비대 불러 오게 하기 (포상금 +{counter.reportReward} G)", btn)) counter.Report();
                 y += bh + gap;
             }
         }

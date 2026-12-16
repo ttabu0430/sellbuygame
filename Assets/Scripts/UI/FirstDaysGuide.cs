@@ -13,8 +13,8 @@ public static class FirstDaysGuide
     static EnhanceAnvil Anvil => anvil != null ? anvil : anvil = Object.FindAnyObjectByType<EnhanceAnvil>(FindObjectsInactive.Include);
 
     // 이야기 인물 이름 (나중에 정하면 여기만 바꾸면 됨)
-    public const string DwarfName = "옛 동료 드워프"; // 가게를 넘겨준 모험가 시절 동료. 고향으로 돌아갔고 가끔 마을에 들름
-    public const string AssistantName = "조수";        // 드워프의 어린 조수. 가게에 남아 튜토리얼을 안내함
+    public const string DwarfName = "옛 동료 드워프"; // 가게를 넘겨준 모험가 시절 동료. 고향으로 돌아갔고, 가게를 봐 주러·놀러 가끔 들름 (방문은 아직 없음)
+    public const string AssistantName = "조수";        // 드워프의 어린 조수(고아). 가게에서 같이 지내며 튜토리얼 안내, 감정·경비대 부르기를 맡음
 
     static readonly (string text, System.Func<GameManager, bool> done)[] Steps =
     {

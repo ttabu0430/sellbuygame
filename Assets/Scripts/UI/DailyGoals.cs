@@ -3,7 +3,8 @@ using UnityEngine;
 // 첫 주 목표: 첫 임대료 날(9월 9일)까지 매일 작은 목표 하나를 손에 든 것 아래에 보여 줌
 // 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~8일: 첫 임대료 모으기
 // 이루면 한 번 알려 줌 (보상 없음). 1일은 튜토리얼이 할 일을 알려 주므로 없음
-// 새 게임 시작 이야기(IntroText)도 여기 둠: 모험가 시절 동료 드워프에게 가게를 넘겨받음, 드워프의 조수가 남아 도와줌
+// 새 게임 시작 이야기(IntroText)도 여기 둠: 고향으로 돌아가는 모험가 시절 동료 드워프에게 가게를 인수인계받음,
+// 드워프의 조수(고아)는 갈 곳이 없어 가게에서 같이 지냄
 public static class DailyGoals
 {
     public const int DayProfitGoal = 50; // 2일 목표: 하루에 남길 돈
@@ -11,8 +12,8 @@ public static class DailyGoals
 
     public static string IntroText() =>
         "<b>전당포</b>\n\n" +
-        $"{FirstDaysGuide.DwarfName}가 고향으로 돌아가며\n이 전당포를 당신에게 인수인계해 주었어요.\n모험가 시절을 함께한 동료로, 가끔 마을에 들른대요.\n\n" +
-        $"가게에는 드워프의 어린 {FirstDaysGuide.AssistantName}가 남았어요. 갈 곳이 없대요.\n" +
+        $"모험가 시절을 함께한 {FirstDaysGuide.DwarfName}가 고향으로 돌아가기로 해서\n이 전당포를 당신에게 인수인계해 주었어요.\n가끔 가게에 큰 문제가 없는지 봐 주러, 또 놀러 들른대요.\n\n" +
+        $"가게에는 드워프의 어린 {FirstDaysGuide.AssistantName}가 남았어요.\n고아라서 갈 곳이 없어, 앞으로 가게에서 같이 지내기로 했어요.\n" +
         "\"가게 일은 제가 많이 알려 드릴게요.\n잘 부탁드려요, 사장님!\"\n\n" +
         "당신은 무기 보는 눈은 있지만, 만드는 건 처음이에요.\n\n" +
         $"{Calendar.DateString(WeeklyBill.FirstPayDay)}부터 매주 월요일 아침에\n임대료와 세금을 내야 해요.\n" +

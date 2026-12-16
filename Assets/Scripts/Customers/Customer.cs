@@ -67,6 +67,7 @@ public class Customer : MonoBehaviour
     public PawnTicket ticket;   // 되찾으러 온 전당표
     public BookOrder order;     // 주문하러 온(Order) 또는 주문한 책을 찾으러 온(pickup) 마법북 주문
     public bool pickup;         // 주문한 책을 찾으러 온 손님 (못 주면 신뢰가 깎임)
+    public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
