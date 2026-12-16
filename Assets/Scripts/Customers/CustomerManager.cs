@@ -265,6 +265,13 @@ public class CustomerManager : MonoBehaviour
 
     string FirstDayType(GameManager gm)
     {
+        if (gm.day == 2 && gm.firstDayStep <= 3)
+        {
+            // 둘째 날 첫 손님: 강화 무기를 사러 오는 초보 모험가 (어젯밤 강화한 무기를 팔 곳). 강화 무기가 없으면 건너뜀
+            if (gm.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "초보 모험가"; }
+            gm.firstDayStep = 4;
+            return null;
+        }
         if (gm.day != 1) return null;
         while (gm.firstDayStep < 3)
         {
@@ -280,6 +287,18 @@ public class CustomerManager : MonoBehaviour
     void SetupFirstDay(Customer c, GameManager gm)
     {
         int s = gm.firstDayStep++;
+        if (s == 3)
+        {
+            c.role = CustomerRole.Buyer;
+            c.offer = null;
+            c.wantText = "아무 무기 +1 이상";
+            c.wants = i => i.recipe.type == ItemType.Weapon && i.level >= 1;
+            c.priceFactor = Random.Range(1.1f, 1.25f);
+            c.maxFactor = c.priceFactor * 1.15f;
+            c.walkOffBase = 0.05f; c.walkOffStep = 0.15f;
+            c.remark = "(첫 모험 준비 중)";
+            return;
+        }
         if (s == 1)
         {
             // 초보 모험가는 물건을 싸게 팔러 옴 (가끔 무기를 사러 오는 경우는 첫날엔 빼기)

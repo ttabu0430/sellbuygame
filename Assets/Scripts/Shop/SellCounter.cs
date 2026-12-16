@@ -151,6 +151,8 @@ public class SellCounter : Interactable
                 }
                 int pay = c.PayFor(held);
                 gm.stats.counterSold++;
+                if (held.recipe.type == ItemType.Weapon) { gm.dayWeaponSold++; if (held.level > 0) gm.stats.soldEnhanced = true; }
+                bool knightHint = gm.day == 1 && c.typeName == "기사" && held.recipe.type == ItemType.Weapon && held.level == 0; // 첫날 기사: 강화를 배울 이유
                 RepForSale(c, held, pay);
                 if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
                 else gm.heldItem = null;
@@ -166,9 +168,9 @@ public class SellCounter : Interactable
                 {
                     gm.gold += pay;
                     gm.RecordSale(pay);
-                    gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}", 3.5f);
+                    gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}" + (knightHint ? $"\n{c.displayName}: 강화한 검이었으면 두 배는 쳐 줬을 텐데..." : ""), knightHint ? 5f : 3.5f);
                     if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "마법북 주문을 지켰어요");
-                    CM.Finish("좋은 물건이네요!");
+                    CM.Finish(knightHint ? "다음엔 강화한 걸로 부탁하오" : "좋은 물건이네요!");
                 }
                 break;
             }

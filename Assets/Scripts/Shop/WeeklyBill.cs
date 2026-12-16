@@ -118,7 +118,7 @@ public class WeeklyBill : MonoBehaviour
         return $"<color=#f99>{best.Name}을(를) 압류당했어요. (빚 -{value} G, 남은 빚 {gm.debt} G)</color>";
     }
 
-    void Show(string text)
+    public void Show(string text) // 가운데 알림 창 (시작 이야기도 이 창으로 보여 줌)
     {
         report = text;
         Cursor.lockState = CursorLockMode.None;
@@ -137,12 +137,13 @@ public class WeeklyBill : MonoBehaviour
         if (report == null || PauseMenu.IsOpen || Ending.IsOpen) return;
         GUI.depth = -6;
         UIScale.Apply();
-        const float w = 620, h = 440;
+        var text = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true, richText = true };
+        const float w = 620;
+        float h = Mathf.Max(440, text.CalcHeight(new GUIContent(report), w - 48) + 120); // 글이 길면 창도 길게
         var box = new Rect((UIScale.W - w) / 2, (UIScale.H - h) / 2, w, h);
         GUI.color = new Color(0, 0, 0, 0.88f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Color.white;
-        var text = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true, richText = true };
         GUI.Label(new Rect(box.x + 24, box.y + 24, w - 48, h - 110), report, text);
         if (GUI.Button(new Rect(box.x + w / 2 - 100, box.yMax - 74, 200, 52), "확인", new GUIStyle(GUI.skin.button) { fontSize = 22 }))
             Close();

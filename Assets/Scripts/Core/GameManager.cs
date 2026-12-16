@@ -150,6 +150,8 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int tutorialStep; // 튜토리얼 지금 단계 (FirstDaysGuide)
     // 하루 기록 (Bed의 하루 정산 화면): 아침 돈, 판·산 물건 수, 가장 크게 남긴 거래 (저장됨)
     [System.NonSerialized] public int dayStartGold = -1, daySold, dayBought, bestProfit, dayMaterials, yesterdayNet = int.MinValue; // 재료 산 횟수, 어제 번 돈 (모르면 MinValue)
+    [System.NonSerialized] public int dayCraftBase, dayWeaponSold; // 오늘 목표용: 아침의 제작 수, 오늘 판 무기 수
+    [System.NonSerialized] public bool pendingIntro;           // 새 게임: 시작 이야기를 보여 줄 차례
     [System.NonSerialized] public string bestDeal = "";
     public void RecordBuy(bool material = false) { if (material) dayMaterials++; else dayBought++; }
     // 판 물건 기록. 들인 돈을 알면 남긴 돈 글을 돌려줌 (메시지 뒤에 붙임)
@@ -165,7 +167,7 @@ public class GameManager : MonoBehaviour
     }
     // 들인 돈 더하기 (하나라도 모르면 모름)
     public static int AddCost(int a, int b) => a < 0 || b < 0 ? -1 : a + b;
-    public void StartDayLog() { dayStartGold = gold; daySold = dayBought = dayMaterials = bestProfit = 0; bestDeal = ""; }
+    public void StartDayLog() { dayStartGold = gold; dayCraftBase = stats.crafted; dayWeaponSold = 0; daySold = dayBought = dayMaterials = bestProfit = 0; bestDeal = ""; }
     // 잠들 때: 오늘 번 돈을 어제 기록으로 넘김 (Sleep 앞에서 부름)
     public void EndDayLog() { if (dayStartGold >= 0) yesterdayNet = gold - dayStartGold; }
     // 재료값 (제작·망치질에 쓴 재료의 시세 합)
@@ -485,6 +487,8 @@ public class GameManager : MonoBehaviour
     {
         if (dayStartGold < 0) StartDayLog(); // 새 게임·옛 기록
         FirstDaysGuide.Tick(this);
+        DailyGoals.Tick(this);
+        if (pendingIntro && WeeklyBill.Instance != null && !WeeklyBill.IsOpen) { pendingIntro = false; WeeklyBill.Instance.Show(DailyGoals.IntroText()); }
         if (pendingNote != null)
         {
             if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;
@@ -573,6 +577,7 @@ public class GameManager : MonoBehaviour
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
 
         GUI.Label(new Rect(20, 80, 500, 30), $"손에 든 것: {(heldItem != null ? heldItem.Name : "없음")}", big);
+        DailyGoals.Draw(this, big); // 오늘 목표 (손에 든 것 아래)
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;

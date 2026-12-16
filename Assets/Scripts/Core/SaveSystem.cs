@@ -234,7 +234,7 @@ public static class SaveSystem
         bool legacy = d == null && !File.Exists(SlotPath(0)) && HasLegacy;
         if (legacy) d = FromLegacy();
 
-        if (d == null) { gm.GiveStartingKit(); return; } // 새 게임: 시작 물건을 갖고 시작
+        if (d == null) { gm.GiveStartingKit(); gm.pendingIntro = true; return; } // 새 게임: 시작 물건을 갖고 시작, 시작 이야기 보여 주기
 
         gm.gold = d.gold;
         gm.day = Mathf.Max(1, d.day);
