@@ -21,7 +21,7 @@ public class TutorialOverlay : MonoBehaviour
             GUI.color = new Color(0, 0, 0, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            DrawArrow(gm, sw, sh);
+            if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
             DrawTalk(gm, sw, sh);
             // 대화 중엔 클릭이 다른 화면으로 가지 않게 여기서 받음
             var e = Event.current;
@@ -31,7 +31,7 @@ public class TutorialOverlay : MonoBehaviour
         else if (FirstDaysGuide.Introduced(gm) && (!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
         {
             if (PanelStation.Current == null && !TravelMenu.IsOpen) DrawGoal(gm, sw, sh);
-            DrawArrow(gm, sw, sh);
+            if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
         }
         UIScale.Reset();
     }

@@ -243,8 +243,8 @@ public class CustomerManager : MonoBehaviour
         Current = c;
     }
 
-    // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 → ③ 마법사가 '화염 스크롤'을 사러
-    // 시작 물건(검·화염 스크롤)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
+    // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
+    // 시작 물건(검)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
     static bool IsBase(Item i, string name) => i != null && (i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
     // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
     static bool HasBase(GameManager gm, string name)
@@ -279,7 +279,6 @@ public class CustomerManager : MonoBehaviour
             int s = gm.firstDayStep;
             if (s == 0 && HasBase(gm, "검")) return "기사";
             if (s == 1) return "초보 모험가";
-            if (s == 2 && HasBase(gm, "화염 스크롤")) return "마법사";
             gm.firstDayStep++; // 가진 게 없으면 건너뜀
         }
         return null;
@@ -316,7 +315,7 @@ public class CustomerManager : MonoBehaviour
             for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.remark = ""; CustomerTypes.Setup(c, "초보 모험가", gm); }
             return;
         }
-        string want = s == 0 ? "검" : "화염 스크롤";
+        const string want = "검";
         c.role = CustomerRole.Buyer;
         c.offer = null;
         c.wantText = want;

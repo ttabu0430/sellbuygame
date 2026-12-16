@@ -38,7 +38,12 @@ public class WeeklyBill : MonoBehaviour
 
         if (gm.day < FirstPayDay)
         {
-            if (gm.day + 7 >= FirstPayDay)
+            if (gm.day + 7 >= FirstPayDay && !FirstDaysGuide.Done(gm))
+                // 튜토리얼 동안(둘째 날)은 알림 창 대신 조수가 대화 상자로 알려 줌
+                FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
+                    $"참, 다음 주 월요일인 {Calendar.DateString(FirstPayDay)}부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
+                    $"첫 주는 할인이라 임대료 {FirstWeekRent} G에, 세금은 절반(지난주 매출의 {Mathf.RoundToInt(taxRate * 50)}%)만 내면 돼요.\n그다음 주부터는 {RentFor(FirstPayDay + 7)} G에서 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
+            else if (gm.day + 7 >= FirstPayDay)
                 Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(FirstPayDay)})부터\n" +
                      $"매주 월요일 아침에 임대료와 세금을 걷습니다.\n\n" +
                      $"첫 주는 할인: 임대료 {FirstWeekRent} G + 세금 절반 (지난주 가게 매출의 {Mathf.RoundToInt(taxRate * 50)}%)\n" +

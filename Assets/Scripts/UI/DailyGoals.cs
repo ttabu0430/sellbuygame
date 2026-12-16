@@ -10,13 +10,11 @@ public static class DailyGoals
     public const int DayProfitGoal = 50; // 2일 목표: 하루에 남길 돈
     static int doneDay;                  // 목표를 이뤘다고 알린 날
 
+    // 짧게: 인수인계와 기한만. 조수 소개는 튜토리얼 첫 대화에서 조수가 직접 함 (FirstDaysGuide)
     public static string IntroText() =>
         "<b>전당포</b>\n\n" +
-        $"모험가 시절을 함께한 {FirstDaysGuide.DwarfName}가 고향으로 돌아가기로 해서\n이 전당포를 당신에게 인수인계해 주었어요.\n가끔 가게에 큰 문제가 없는지 봐 주러, 또 놀러 들른대요.\n\n" +
-        $"가게에는 드워프의 어린 {FirstDaysGuide.AssistantName}가 남았어요.\n고아라서 갈 곳이 없어, 앞으로 가게에서 같이 지내기로 했어요.\n" +
-        "\"가게 일은 제가 많이 알려 드릴게요.\n잘 부탁드려요, 사장님!\"\n\n" +
-        "당신은 무기 보는 눈은 있지만, 만드는 건 처음이에요.\n\n" +
-        $"{Calendar.DateString(WeeklyBill.FirstPayDay)}부터 매주 월요일 아침에\n임대료와 세금을 내야 해요.\n" +
+        $"모험가 시절을 함께한 {FirstDaysGuide.DwarfName}가\n고향으로 돌아가며 이 전당포를 당신에게 넘겨주었어요.\n가끔 가게를 보러 들른대요.\n\n" +
+        $"{Calendar.DateString(WeeklyBill.FirstPayDay)}부터\n매주 월요일 아침에 임대료와 세금을 내요.\n" +
         "11월 30일까지 가게를 지키고 키워 보세요.";
 
     // 첫 임대료 날 낼 돈 (임대료 + 이번 주 매출의 세금 추정)

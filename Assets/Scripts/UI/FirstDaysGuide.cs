@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 // 튜토리얼: 드워프의 조수가 한 단계씩 알려 줌
 // - 새 단계가 되면 화면 아래 대화 상자에 조수의 말이 나오고, 다 읽을 때까지 게임이 멈춤 (클릭·Space·Enter·E로 넘김)
 // - 다 읽으면 게임이 다시 움직이고, 지금 할 일 한 줄과 눌러야 할 곳을 가리키는 화살표가 남음 (그리기는 TutorialOverlay)
-// 손님부터 만남: 가게 열기 → 검 팔기(기사가 "강화한 검이면 두 배" 귀띔) → 사기 → 밤에 모루 강화 → 제작·상점·잠
-// → 둘째 날 첫 손님이 강화 무기를 사 감, 다음 손님은 전당 손님 (CustomerManager.FirstDayType)
+// 손님부터 만남: 가게 열기 → 검 팔기(기사가 "강화한 검이면 두 배" 귀띔) → 사기 → 밤에 모루 강화 → 잠
+// → 둘째 날 첫 손님이 강화 무기를 사 감, 다음 손님은 전당 손님 (CustomerManager.FirstDayType) → 셋째 날 만들기·일반 상점
 // 진행 단계는 gm.tutorialStep (저장됨). 3일차가 지나면 다 못 했어도 끝남
 // 튜토리얼이 끝나야 도적·사기꾼(4일차~), 수집가·용사·귀족(6일차~)이 옴 (CustomerManager.Weight)
 public static class FirstDaysGuide
@@ -46,12 +46,14 @@ public static class FirstDaysGuide
     // 카운터 앞에 와서 거래할 수 있는 손님 (오는 중이면 null)
     static Customer AtCounter { get { if (counter == null) counter = Object.FindAnyObjectByType<SellCounter>(); return counter != null ? counter.Ready() : null; } }
 
-    public const int PawnStep = 10; // 전당 손님 단계 (SellCounter가 이 단계에 맡은 물건은 꼭 찾으러 오게 함)
+    public const int PawnStep = 7; // 전당 손님 단계 (SellCounter가 이 단계에 맡은 물건은 꼭 찾으러 오게 함)
 
+    // 첫날: 가방 → 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화(돌려받기까지) → 잠
+    // 둘째 날: 강화 무기 팔기 → 전당 / 셋째 날: 만들기 → 일반 상점 (셋째 날 목표가 '무기를 만들어 팔기')
     static readonly Step[] Steps =
     {
         new Step { // 0
-            talk = new[] { "사장님, 오셨어요! 오늘부터 여기가 사장님 가게예요.", "모험가 시절 쓰던 물건이 가방에 그대로 있어요.\nTab을 눌러 가방을 열어 보세요." },
+            talk = new[] { $"사장님, 오셨어요! 저는 {DwarfName}님 밑에서 일하던 {AssistantName}예요.", "저는 갈 곳이 없어서, 앞으로 가게에서 같이 지내게 됐어요.\n가게 일은 제가 많이 알려 드릴게요. 잘 부탁드려요, 사장님!", "모험가 시절 쓰던 물건이 가방에 그대로 있어요.\nTab을 눌러 가방을 열어 보세요." },
             goal = g => "Tab을 눌러 가방 열기",
             target = g => Ui("key:Tab"),
             done = g => g.stats.openedBag },
@@ -73,43 +75,41 @@ public static class FirstDaysGuide
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Seller,
             target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 },
-        new Step { // 4
-            talk = new[] { "들으셨죠? 강화한 검이면 두 배래요.", "오늘 장사가 끝나면 모루에서 E를 누르고, 활을 올려 망치질로 +1을 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)" },
-            goal = g => TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화하기" : "모루에서 E를 눌러 활을 +1로 강화하기",
+        new Step { // 4 (강화하고 가방으로 돌려받기까지)
+            talk = new[] { "들으셨죠? 강화한 검이면 두 배래요.", "오늘 장사가 끝나면 모루에서 E를 누르고, 활을 올려 망치질로 +1을 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)", "다 만들면 가방으로 돌려받으세요.\n내일 강화 무기를 찾는 손님이 올 거예요." },
+            goal = g => g.stats.maxEnhance > 0 ? "잘하셨어요! 강화한 무기를 모루에서 가방으로 돌려받기"
+                      : TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화하기" : "모루에서 E를 눌러 활을 +1로 강화하기",
             target = g => TradePanel.IsOpen ? default : World<EnhanceAnvil>(),
-            done = g => g.stats.maxEnhance > 0 },
+            done = g => g.stats.maxEnhance > 0 && OnAnvil() == null && g.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0) },
         new Step { // 5
-            talk = new[] { "잘하셨어요! 강화한 무기를 가방으로 돌려받으세요.\n내일 강화 무기를 찾는 손님이 올 거예요." },
-            goal = g => "강화한 무기를 모루에서 가방으로 돌려받기",
-            target = g => World<EnhanceAnvil>(),
-            done = g => OnAnvil() == null && g.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0) },
-        new Step { // 6
-            talk = new[] { "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?", "작업대에서 E를 눌러 하나 만들어 보세요." },
-            goal = g => "작업대에서 E를 눌러 무기 만들기",
-            target = g => World<Workbench>(),
-            done = g => g.stats.crafted > 0 },
-        new Step { // 7
-            talk = new[] { "재료는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
-            goal = g => "문으로 나가 일반 상점에서 재료 사기",
-            target = StoreTarget,
-            done = g => g.stats.storeBuys > 0 },
-        new Step { // 8
             talk = new[] { "오늘은 여기까지예요. 밤 12시 전에 침대에서 주무세요.\n하루 정산도 볼 수 있어요." },
-            goal = g => "가게로 돌아가 침대에서 자기",
+            goal = g => "침대에서 자기",
             target = g => InShop ? World<Bed>() : NearestDoor(),
             done = g => g.day > 1 },
-        new Step { // 9
-            talk = new[] { "좋은 아침이에요, 사장님!", "오늘은 강화 무기를 찾는 손님이 와요.\n강화한 무기를 팔아 보세요. 강화한 만큼 비싸게 팔려요!" },
+        new Step { // 6
+            talk = new[] { "오늘은 강화 무기를 찾는 손님이 와요.\n강화한 무기를 팔아 보세요. 강화한 만큼 비싸게 팔려요!" },
             goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : g.heldItem != null && IsEnhanced(g.heldItem) ? "'거래한다'를 눌러 강화 무기 팔기" : "가방에서 강화한 무기를 들기",
             target = g => !TradePanel.IsOpen ? World<SellCounter>() : g.heldItem != null && IsEnhanced(g.heldItem) ? Ui("trade") : Ui("item"),
             item = IsEnhanced,
             done = g => g.stats.soldEnhanced || g.firstDayStep >= 5 || g.day > 2 }, // 강화 무기 손님이 그냥 갔으면 전당 손님이 올 때 넘어감
-        new Step { // 10 (PawnStep)
+        new Step { // 7 (PawnStep)
             talk = new[] { "아, 이분은 전당 손님이에요!", "전당은 손님의 물건을 맡고 돈을 빌려주는 거예요.\n며칠 뒤에 손님이 이자를 붙여 갚고 물건을 찾아가요.", "약속한 날까지 안 오면, 맡긴 물건은 가게 것이 돼요.\n가끔 가짜를 맡기는 사람도 있으니 조심하세요!", "'거래한다'를 눌러 돈을 빌려줘 보세요.\n'흥정'으로 빌려줄 돈을 깎을 수도 있어요." },
             goal = g => Cur != null && Cur.role == CustomerRole.Pawn ? "'거래한다'를 눌러 돈 빌려주기" : "'다음 손님'을 불러 전당 손님 맞기",
             target = g => Ui(Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
+        new Step { // 8 (셋째 날)
+            talk = new[] { "좋은 아침이에요, 사장님!", "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?\n작업대에서 E를 눌러 하나 만들어 보세요." },
+            goal = g => "작업대에서 E를 눌러 무기 만들기",
+            target = g => InShop ? World<Workbench>() : NearestDoor(),
+            ready = g => g.day >= 3 && !TradePanel.IsOpen,
+            done = g => g.stats.crafted > 0 },
+        new Step { // 9
+            talk = new[] { "재료는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
+            goal = g => "문으로 나가 일반 상점에서 재료 사기",
+            target = StoreTarget,
+            ready = g => !TradePanel.IsOpen,
+            done = g => g.stats.storeBuys > 0 },
     };
 
     public static int Count => Steps.Length;
@@ -145,6 +145,12 @@ public static class FirstDaysGuide
     static CursorLockMode prevLock;
     static bool prevVisible;
     static TutorialOverlay overlay;
+    static string[] pages = { "" };                            // 지금 대화 상자의 말
+    static bool extraTalk;                                     // 단계 말이 아닌 따로 하는 말 (Say)
+    static readonly Queue<string[]> extra = new Queue<string[]>();
+
+    // 단계와 상관없이 조수가 할 말을 대화 상자로 띄움 (튜토리얼 동안. 예: 둘째 날 아침 임대료 안내)
+    public static void Say(params string[] lines) => extra.Enqueue(lines);
 
     static bool OtherWindow => PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || TravelMenu.IsOpen;
 
@@ -170,17 +176,28 @@ public static class FirstDaysGuide
         // 지금 단계를 해냈으면 다음 단계로 (한 번에 한 단계씩)
         if (Steps[gm.tutorialStep].done(gm)) { gm.tutorialStep++; if (Done(gm)) return; }
 
-        // 새 단계: 다른 창이 닫혀 있으면 조수의 말을 띄움
+        if (OtherWindow) return;
+        // 따로 할 말이 있으면 먼저
+        if (extra.Count > 0) { StartTalk(extra.Dequeue(), true); return; }
+
+        // 새 단계: 조수의 말을 띄움
         var st = Steps[gm.tutorialStep];
-        if (talkedStep != gm.tutorialStep && !OtherWindow && (st.ready == null || st.ready(gm)))
+        if (talkedStep != gm.tutorialStep && (st.ready == null || st.ready(gm)))
         {
             talkedStep = gm.tutorialStep;
-            page = 0;
-            Talking = true;
-            talkStart = Time.unscaledTime;
-            prevLock = Cursor.lockState; prevVisible = Cursor.visible;
-            Time.timeScale = 0f;
+            StartTalk(st.talk, false);
         }
+    }
+
+    static void StartTalk(string[] lines, bool isExtra)
+    {
+        pages = lines;
+        extraTalk = isExtra;
+        page = 0;
+        Talking = true;
+        talkStart = Time.unscaledTime;
+        prevLock = Cursor.lockState; prevVisible = Cursor.visible;
+        Time.timeScale = 0f;
     }
 
     // 다음 말 (마지막이면 대화를 닫고 게임을 다시 움직임). TutorialOverlay의 클릭도 여기로
@@ -190,7 +207,7 @@ public static class FirstDaysGuide
         var gm = GameManager.Instance;
         page++;
         talkStart = Time.unscaledTime;
-        if (gm == null || Done(gm) || page >= Steps[gm.tutorialStep].talk.Length) EndTalk();
+        if (gm == null || Done(gm) || page >= pages.Length) EndTalk();
     }
 
     static void EndTalk()
@@ -201,10 +218,11 @@ public static class FirstDaysGuide
     }
 
     // ---- TutorialOverlay가 그릴 때 쓰는 것
-    public static string TalkText(GameManager gm) => Steps[gm.tutorialStep].talk[Mathf.Min(page, Steps[gm.tutorialStep].talk.Length - 1)];
+    public static string TalkText(GameManager gm) => pages[Mathf.Min(page, pages.Length - 1)];
+    public static bool ExtraTalk => extraTalk; // 단계 말이 아니면 화살표 안 보임
     public static int TalkPage => page;
     public static bool Introduced(GameManager gm) => talkedStep == gm.tutorialStep; // 이 단계의 말을 이미 했는가 (전엔 안내·화살표 안 보임)
-    public static int TalkPages(GameManager gm) => Steps[gm.tutorialStep].talk.Length;
+    public static int TalkPages(GameManager gm) => pages.Length;
     public static string Goal(GameManager gm) => Steps[gm.tutorialStep].goal(gm);
     public static Target CurrentTarget(GameManager gm) => Steps[gm.tutorialStep].target(gm);
 
