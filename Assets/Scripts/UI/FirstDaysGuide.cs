@@ -152,7 +152,7 @@ public static class FirstDaysGuide
     // 단계와 상관없이 조수가 할 말을 대화 상자로 띄움 (튜토리얼 동안. 예: 둘째 날 아침 임대료 안내)
     public static void Say(params string[] lines) => extra.Enqueue(lines);
 
-    static bool OtherWindow => PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || TravelMenu.IsOpen;
+    static bool OtherWindow => OpeningCutscene.Playing || (GameManager.Instance != null && GameManager.Instance.pendingIntro) || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || TravelMenu.IsOpen;
 
     // 매 프레임 (GameManager.Update)
     public static void Tick(GameManager gm)

@@ -10,7 +10,7 @@ public class TutorialOverlay : MonoBehaviour
     void OnGUI()
     {
         var gm = GameManager.Instance;
-        if (gm == null || FirstDaysGuide.Done(gm) || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        if (gm == null || FirstDaysGuide.Done(gm) || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
         GUI.depth = -100; // 맨 위
 
         UIScale.Apply();
@@ -37,7 +37,11 @@ public class TutorialOverlay : MonoBehaviour
     }
 
     // 아래쪽 대화 상자
-    void DrawTalk(GameManager gm, float sw, float sh)
+    void DrawTalk(GameManager gm, float sw, float sh) =>
+        TalkBox(FirstDaysGuide.AssistantName, FirstDaysGuide.TalkText(gm), FirstDaysGuide.TalkPage + 1, FirstDaysGuide.TalkPages(gm), sw, sh);
+
+    // 아래쪽 대화 상자 (오프닝 OpeningCutscene도 같이 씀). name이 비면 이름 없이 (내레이션)
+    public static void TalkBox(string speaker, string body, int p, int n, float sw, float sh)
     {
         var name = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
         var text = new GUIStyle(GUI.skin.label) { fontSize = 26, wordWrap = true, richText = true };
@@ -51,11 +55,10 @@ public class TutorialOverlay : MonoBehaviour
         GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3), Texture2D.whiteTexture);
         GUI.color = Color.white;
 
-        GUI.Label(new Rect(box.x + 28, box.y + 14, 400, 30), FirstDaysGuide.AssistantName, name);
-        GUI.Label(new Rect(box.x + 28, box.y + 52, box.width - 56, box.height - 90), FirstDaysGuide.TalkText(gm), text);
-        int n = FirstDaysGuide.TalkPages(gm), p = FirstDaysGuide.TalkPage + 1;
+        if (!string.IsNullOrEmpty(speaker)) GUI.Label(new Rect(box.x + 28, box.y + 14, 400, 30), speaker, name);
+        GUI.Label(new Rect(box.x + 28, box.y + 52, box.width - 56, box.height - 90), body, text);
         GUI.Label(new Rect(box.x, box.y, box.width - 24, box.height - 12),
-            $"{p} / {n}   ·   클릭 · Space로 {(p < n ? "다음" : "닫기")} ▶", hint);
+            n > 0 ? $"{p} / {n}   ·   클릭 · Space로 {(p < n ? "다음" : "닫기")} ▶" : "클릭 · Space로 다음 ▶", hint);
     }
 
     // 지금 할 일 한 줄 (보통 위쪽 가운데, 영업 중엔 손님 말풍선을 가리지 않게 아래 가운데)

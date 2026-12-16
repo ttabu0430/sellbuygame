@@ -3,19 +3,10 @@ using UnityEngine;
 // 첫 주 목표: 첫 임대료 날(9월 9일)까지 매일 작은 목표 하나를 손에 든 것 아래에 보여 줌
 // 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~8일: 첫 임대료 모으기
 // 이루면 한 번 알려 줌 (보상 없음). 1일은 튜토리얼이 할 일을 알려 주므로 없음
-// 새 게임 시작 이야기(IntroText)도 여기 둠: 고향으로 돌아가는 모험가 시절 동료 드워프에게 가게를 인수인계받음,
-// 드워프의 조수(고아)는 갈 곳이 없어 가게에서 같이 지냄
 public static class DailyGoals
 {
     public const int DayProfitGoal = 50; // 2일 목표: 하루에 남길 돈
     static int doneDay;                  // 목표를 이뤘다고 알린 날
-
-    // 짧게: 인수인계와 기한만. 조수 소개는 튜토리얼 첫 대화에서 조수가 직접 함 (FirstDaysGuide)
-    public static string IntroText() =>
-        "<b>전당포</b>\n\n" +
-        $"모험가 시절을 함께한 {FirstDaysGuide.DwarfName}가\n고향으로 돌아가며 이 전당포를 당신에게 넘겨주었어요.\n가끔 가게를 보러 들른대요.\n\n" +
-        $"{Calendar.DateString(WeeklyBill.FirstPayDay)}부터\n매주 월요일 아침에 임대료와 세금을 내요.\n" +
-        "11월 30일까지 가게를 지키고 키워 보세요.";
 
     // 첫 임대료 날 낼 돈 (임대료 + 이번 주 매출의 세금 추정)
     static int FirstBill(GameManager gm)

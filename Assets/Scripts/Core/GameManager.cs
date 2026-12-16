@@ -488,7 +488,7 @@ public class GameManager : MonoBehaviour
         if (dayStartGold < 0) StartDayLog(); // 새 게임·옛 기록
         FirstDaysGuide.Tick(this);
         DailyGoals.Tick(this);
-        if (pendingIntro && WeeklyBill.Instance != null && !WeeklyBill.IsOpen) { pendingIntro = false; WeeklyBill.Instance.Show(DailyGoals.IntroText()); }
+        if (pendingIntro && WeeklyBill.Instance != null && !WeeklyBill.IsOpen) { pendingIntro = false; OpeningCutscene.Begin(); } // 새 게임: 오프닝 (드워프에게 가게를 넘겨받음)
         if (pendingNote != null)
         {
             if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;
@@ -561,6 +561,7 @@ public class GameManager : MonoBehaviour
 
     void DrawHud()
     {
+        if (OpeningCutscene.Playing) return; // 오프닝 동안은 화면 정보 숨김
         float sw = UIScale.W, sh = UIScale.H;
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
