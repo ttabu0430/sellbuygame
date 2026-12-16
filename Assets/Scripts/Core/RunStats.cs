@@ -26,7 +26,8 @@ public class RunStats
     public int counterSold, counterBought; // 카운터에서 손님에게 판 횟수, 손님에게 산 횟수 (튜토리얼)
     public int trades;           // 카운터에서 손님과 사고판 횟수
     public int storeBuys;        // 일반 상점에서 산 횟수
-    public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼 마지막 단계)
+    public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼)
+    public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
     public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수
 
     // 진화·강화 기록 (업적)

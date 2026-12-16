@@ -570,8 +570,7 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < materialTypes.Count; i++) mats.Add($"{materialTypes[i].name} {stock[i]}");
         GUI.Label(new Rect(20, 50, 700, 30), "재료: " + string.Join(" · ", mats), big);
 
-        // 튜토리얼 (위쪽 가운데, 한 단계씩). 모루 창·거래 창이 열려 있어도 보임
-        if (PanelStation.Current == null) FirstDaysGuide.Draw(this);
+        // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 
         // 영업 중에는 거래 패널이 손에 든 것·메시지를 보여 주므로 나머지 생략
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;

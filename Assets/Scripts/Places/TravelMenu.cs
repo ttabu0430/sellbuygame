@@ -111,6 +111,7 @@ public class TravelMenu : MonoBehaviour
                         : d.weekendOnly ? (d.nightOnly ? "주말(토·일) 밤에만 열려요" : "주말(토·일)에만 열려요")
                         : "밤에만 열려요";
             string head = locked || early ? $"{d.name}  <color=#f99><size=16>[잠김]</size></color>" : d.name;
+            FirstDaysGuide.Mark("travel:" + d.name, new Rect(panel.x + pad, y, w - pad * 2, rowH)); // 튜토리얼 화살표
             if (GUI.Button(new Rect(panel.x + pad, y, w - pad * 2, rowH), $"{head}\n<size=15>{desc}</size>", btn))
                 Go(d);
             GUI.enabled = true;

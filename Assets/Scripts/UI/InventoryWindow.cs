@@ -27,7 +27,7 @@ public class InventoryWindow : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
+        if (kb == null || PauseMenu.IsOpen || TravelMenu.IsOpen || FirstDaysGuide.Talking) return;
         if (kb.tabKey.wasPressedThisFrame && !Docked) SetOpen(!IsOpen); // 영업·모루 화면에선 항상 열려 있음
         if (Docked && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
         if (IsOpen && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
@@ -57,6 +57,7 @@ public class InventoryWindow : MonoBehaviour
 
     void OnGUI()
     {
+        GUI.depth = 0; // 튜토리얼 대화(TutorialOverlay)보다 아래
         var gm = GameManager.Instance;
         if (gm == null || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
 
@@ -123,10 +124,12 @@ public class InventoryWindow : MonoBehaviour
         foreach (var it in gm.bag)
         {
             if (it == dragging) continue;
-            DrawItem(it, new Rect(grid.x + it.x * cell, grid.y + it.y * cell, it.W * cell, it.H * cell), it == gm.heldItem, nameStyle, 1f);
+            var ir = new Rect(grid.x + it.x * cell, grid.y + it.y * cell, it.W * cell, it.H * cell);
+            DrawItem(it, ir, it == gm.heldItem, nameStyle, 1f);
+            if (interactive) FirstDaysGuide.MarkItem(it, ir); // 튜토리얼 화살표
         }
 
-        if (!interactive) return;
+        if (!interactive || FirstDaysGuide.Talking) return; // 조수가 말하는 동안엔 못 만짐
         PanelRect = panel;
 
         // 끌고 있는 아이템: 창 안이면 놓일 자리를 초록/빨강으로 미리 보여 줌

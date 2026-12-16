@@ -68,13 +68,16 @@ public class TradePanel : MonoBehaviour
 
     void OnGUI()
     {
+        GUI.depth = 0; // 튜토리얼 대화(TutorialOverlay)보다 아래
         if (!IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
         var gm = GameManager.Instance;
         var cm = CustomerManager.Instance;
         if (counter == null) counter = FindAnyObjectByType<SellCounter>();
 
+        GUI.enabled = !FirstDaysGuide.Talking; // 조수가 말하는 동안엔 버튼이 안 눌림
         UIScale.Apply();
         Draw(gm, cm);
+        GUI.enabled = true;
         UIScale.Reset();
     }
 
@@ -138,6 +141,7 @@ public class TradePanel : MonoBehaviour
         const float bh = 54, gap = 10;
         if (c != null)
         {
+            FirstDaysGuide.Mark("trade", new Rect(x, y, w, bh)); // 튜토리얼 화살표
             if (GUI.Button(new Rect(x, y, w, bh), counter.PrimaryLabel(c), btn)) counter.Interact();
             y += bh + gap;
 
@@ -201,6 +205,7 @@ public class TradePanel : MonoBehaviour
         // 다음 손님: 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름
         bool canNext = cm.Current == null || (c != null && counter.RefuseLabel(c) != null && c.role != CustomerRole.Guard);
         GUI.enabled = canNext;
+        FirstDaysGuide.Mark("next", new Rect(x, y, w, bh));
         if (GUI.Button(new Rect(x, y, w, bh), c != null ? "다음 손님 (지금 손님은 돌려보냄)" : "다음 손님", btn)) NextCustomer();
         GUI.enabled = true;
         y += bh + gap;

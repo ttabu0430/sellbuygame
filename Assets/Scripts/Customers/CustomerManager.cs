@@ -270,8 +270,9 @@ public class CustomerManager : MonoBehaviour
             // 둘째 날 첫 손님: 강화 무기를 사러 오는 초보 모험가 (어젯밤 강화한 무기를 팔 곳). 강화 무기가 없으면 건너뜀
             if (gm.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "초보 모험가"; }
             gm.firstDayStep = 4;
-            return null;
         }
+        // 둘째 날 다음 손님: 전당 손님 (조수가 전당을 알려 줌)
+        if (gm.day == 2 && gm.firstDayStep == 4) return "전당 손님";
         if (gm.day != 1) return null;
         while (gm.firstDayStep < 3)
         {
@@ -287,6 +288,16 @@ public class CustomerManager : MonoBehaviour
     void SetupFirstDay(Customer c, GameManager gm)
     {
         int s = gm.firstDayStep++;
+        if (s == 4)
+        {
+            // 튜토리얼 전당 손님: 진짜 물건, 지금 가진 돈으로 빌려줄 수 있는 값
+            for (int k = 0; k < 20 && c.offer == null; k++) CustomerTypes.Setup(c, "전당 손님", gm);
+            c.offer.fake = false;
+            c.askPrice = Mathf.Clamp(c.askPrice, 5, Mathf.Max(5, gm.gold / 2));
+            c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * 0.8f));
+            c.walkOffBase = 0.05f; c.walkOffStep = 0.15f;
+            return;
+        }
         if (s == 3)
         {
             c.role = CustomerRole.Buyer;

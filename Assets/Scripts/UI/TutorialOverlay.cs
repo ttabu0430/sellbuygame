@@ -1,0 +1,125 @@
+using UnityEngine;
+
+// 튜토리얼 화면 (FirstDaysGuide가 만들어 붙임). 다른 화면보다 위에 그림
+// - 조수가 말하는 동안: 화면을 살짝 어둡게, 아래쪽 대화 상자. 클릭하면 다음 말 (다른 버튼은 눌리지 않음)
+// - 다 읽은 뒤: 지금 할 일 한 줄 + 눌러야 할 곳을 가리키는 화살표
+public class TutorialOverlay : MonoBehaviour
+{
+    static readonly Color Gold = new Color(1f, 0.85f, 0.45f);
+
+    void OnGUI()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || FirstDaysGuide.Done(gm) || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        GUI.depth = -100; // 맨 위
+
+        UIScale.Apply();
+        float sw = UIScale.W, sh = UIScale.H;
+
+        if (FirstDaysGuide.Talking)
+        {
+            GUI.color = new Color(0, 0, 0, 0.35f);
+            GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            DrawArrow(gm, sw, sh);
+            DrawTalk(gm, sw, sh);
+            // 대화 중엔 클릭이 다른 화면으로 가지 않게 여기서 받음
+            var e = Event.current;
+            if (e.type == EventType.MouseDown) { FirstDaysGuide.NextPage(); e.Use(); }
+            else if (e.type == EventType.MouseUp || e.type == EventType.MouseDrag) e.Use();
+        }
+        else if (FirstDaysGuide.Introduced(gm) && (!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
+        {
+            if (PanelStation.Current == null && !TravelMenu.IsOpen) DrawGoal(gm, sw, sh);
+            DrawArrow(gm, sw, sh);
+        }
+        UIScale.Reset();
+    }
+
+    // 아래쪽 대화 상자
+    void DrawTalk(GameManager gm, float sw, float sh)
+    {
+        var name = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
+        var text = new GUIStyle(GUI.skin.label) { fontSize = 26, wordWrap = true, richText = true };
+        var hint = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.LowerRight, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
+
+        float w = Mathf.Min(1200, sw - 80), h = 210;
+        var box = new Rect((sw - w) / 2, sh - h - 60, w, h);
+        GUI.color = new Color(0.05f, 0.04f, 0.03f, 0.92f);
+        GUI.DrawTexture(box, Texture2D.whiteTexture);
+        GUI.color = Gold;
+        GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        GUI.Label(new Rect(box.x + 28, box.y + 14, 400, 30), FirstDaysGuide.AssistantName, name);
+        GUI.Label(new Rect(box.x + 28, box.y + 52, box.width - 56, box.height - 90), FirstDaysGuide.TalkText(gm), text);
+        int n = FirstDaysGuide.TalkPages(gm), p = FirstDaysGuide.TalkPage + 1;
+        GUI.Label(new Rect(box.x, box.y, box.width - 24, box.height - 12),
+            $"{p} / {n}   ·   클릭 · Space로 {(p < n ? "다음" : "닫기")} ▶", hint);
+    }
+
+    // 지금 할 일 한 줄 (보통 위쪽 가운데, 영업 중엔 손님 말풍선을 가리지 않게 아래 가운데)
+    void DrawGoal(GameManager gm, float sw, float sh)
+    {
+        var head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, normal = { textColor = Gold } };
+        var line = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true };
+        const float w = 620, h = 70;
+        float x = (sw - w) / 2, y = TradePanel.IsOpen ? sh - h - 60 : 72;
+        GUI.color = new Color(0, 0, 0, 0.6f);
+        GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
+        GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.9f);
+        GUI.DrawTexture(new Rect(x, y, w, 3), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(x, y + 6, w, 22), $"{FirstDaysGuide.AssistantName}의 안내 {gm.tutorialStep + 1} / {FirstDaysGuide.Count}", head);
+        GUI.Label(new Rect(x + 12, y + 30, w - 24, h - 30), FirstDaysGuide.Goal(gm), line);
+    }
+
+    // 화살표: 화면의 버튼·아이템이면 그 옆에, 세상 속 물건이면 그 위에 (화면 밖이면 가장자리에서 그쪽을 가리킴)
+    void DrawArrow(GameManager gm, float sw, float sh)
+    {
+        var t = FirstDaysGuide.CurrentTarget(gm);
+        float bob = Mathf.Sin(Time.unscaledTime * 6f) * 8f;
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 52, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+
+        if (t.ui != null)
+        {
+            if (!FirstDaysGuide.TryGetMark(t.ui, out var r)) return;
+            if (r.center.x < sw / 2) Glyph("◀", new Vector2(r.xMax + 36 + bob, r.center.y), 0, style); // 왼쪽 패널 버튼: 오른쪽에서 가리킴
+            else Glyph("▼", new Vector2(r.center.x, r.y - 34 + bob), 0, style);                        // 그 밖: 위에서 가리킴
+            return;
+        }
+        if (t.world == null || TradePanel.IsOpen || InventoryWindow.IsOpen || PanelStation.Current != null) return;
+        var cam = Camera.main;
+        if (cam == null) return;
+
+        Vector3 sp = cam.WorldToScreenPoint(t.world.Value + Vector3.up * 1.4f);
+        float s = UIScale.S;
+        var p = new Vector2(sp.x / s, (Screen.height - sp.y) / s);
+        const float m = 70;
+        bool onScreen = sp.z > 0 && p.x > m && p.x < sw - m && p.y > m && p.y < sh - m;
+        if (onScreen) { Glyph("▼", new Vector2(p.x, p.y - 30 + bob), 0, style); return; }
+
+        // 화면 밖: 가운데에서 그쪽 방향으로, 가장자리에 화살표
+        var c = new Vector2(sw / 2, sh / 2);
+        var dir = p - c;
+        if (sp.z < 0) dir = -dir; // 뒤쪽
+        if (dir.sqrMagnitude < 1) dir = Vector2.down;
+        dir.Normalize();
+        float k = Mathf.Min((sw / 2 - m) / Mathf.Max(Mathf.Abs(dir.x), 0.001f), (sh / 2 - m) / Mathf.Max(Mathf.Abs(dir.y), 0.001f));
+        var at = c + dir * (k + bob * 0.5f);
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f; // ▲가 dir을 향하게
+        Glyph("▲", at, angle, style);
+    }
+
+    static void Glyph(string g, Vector2 at, float angle, GUIStyle style)
+    {
+        var keep = GUI.matrix;
+        // 크기 맞춤(UIScale) 행렬 안에서 at을 중심으로 돌림 (RotateAroundPivot은 확대된 화면에서 중심이 어긋남)
+        if (angle != 0) GUI.matrix = keep * Matrix4x4.TRS(at, Quaternion.Euler(0, 0, angle), Vector3.one) * Matrix4x4.TRS(-at, Quaternion.identity, Vector3.one);
+        var r = new Rect(at.x - 40, at.y - 40, 80, 80);
+        var shadow = new GUIStyle(style) { normal = { textColor = new Color(0, 0, 0, 0.7f) } };
+        GUI.Label(new Rect(r.x + 3, r.y + 3, r.width, r.height), g, shadow);
+        GUI.Label(r, g, new GUIStyle(style) { normal = { textColor = Gold } });
+        GUI.matrix = keep;
+    }
+}

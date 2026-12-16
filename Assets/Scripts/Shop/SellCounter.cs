@@ -179,6 +179,8 @@ public class SellCounter : Interactable
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 var t = CM.AcceptPawn(c);
+                if (gm.tutorialStep == FirstDaysGuide.PawnStep) t.willReturn = true; // 튜토리얼 전당 손님은 꼭 찾으러 옴
+                gm.stats.pawned = true;
                 Reputation.Add(Reputation.Kind.Trust, 1, "전당 손님에게 돈을 빌려줬어요");
                 gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 ({t.dueIn}일 뒤 {t.repay} G에 찾으러 오기로 했어요)");
                 CM.Finish("꼭 찾으러 올게요!");
