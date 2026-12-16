@@ -231,10 +231,16 @@ public static class SaveSystem
 
         Data d = Peek(slot);
         if (d == null && slot != 0) d = Peek(0);
-        bool legacy = d == null && !File.Exists(SlotPath(0)) && HasLegacy;
+        bool legacy = d == null && !File.Exists(SlotPath(0)) && HasLegacy
+            && PlayerPrefs.GetInt("save_day", 1) > 1; // 첫날 그대로인 옛 기록은 새 게임으로 (오프닝·튜토리얼부터)
         if (legacy) d = FromLegacy();
 
-        if (d == null) { gm.GiveStartingKit(); gm.pendingIntro = true; return; } // 새 게임: 시작 물건을 갖고 시작, 시작 이야기 보여 주기
+        if (d == null)
+        {
+            gm.GiveStartingKit(); gm.pendingIntro = true;
+            if (TitleScreen.SkipTutorial) { gm.tutorialStep = FirstDaysGuide.Count; TitleScreen.SkipTutorial = false; } // 튜토리얼 없이 시작
+            return;
+        } // 새 게임: 시작 물건을 갖고 시작, 시작 이야기 보여 주기
 
         gm.gold = d.gold;
         gm.day = Mathf.Max(1, d.day);

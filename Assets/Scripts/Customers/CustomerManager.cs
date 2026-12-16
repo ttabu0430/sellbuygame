@@ -61,7 +61,7 @@ public class CustomerManager : MonoBehaviour
     void Update()
     {
         var gm = GameManager.Instance;
-        // 저녁 6시가 지나면 새 손님은 안 받음. 지금 손님이 떠나면 자동으로 문을 닫음
+        // 마감 시각(오후 5시)이 지나면 새 손님은 안 받음. 지금 손님이 떠나면 자동으로 문을 닫음
         if (TradePanel.IsOpen && gm != null && gm.AfterHours)
         {
             if (Current == null)
@@ -71,7 +71,7 @@ public class CustomerManager : MonoBehaviour
                 gm.ShowMessage($"{GameManager.ClockText(GameManager.CloseTime)}, 가게 문을 닫았어요. 이제 밤이에요", 3f);
                 return;
             }
-            if (!lastCallWarned) { lastCallWarned = true; gm.ShowMessage("저녁 6시예요. 지금 손님이 오늘 마지막 손님이에요", 3f); }
+            if (!lastCallWarned) { lastCallWarned = true; gm.ShowMessage($"{GameManager.CloseHourText}예요. 지금 손님이 오늘 마지막 손님이에요", 3f); }
         }
         else lastCallWarned = false;
 
@@ -260,7 +260,7 @@ public class CustomerManager : MonoBehaviour
     {
         int from = type == "도적" || type == "사기꾼" ? ShadyFromDay
                  : type == "수집가" || type == "용사" || type == "귀족" ? RichFromDay : 0;
-        return from == 0 || (FirstDaysGuide.Done(gm) && gm.day >= from);
+        return from == 0 || (FirstDaysGuide.BasicsOver(gm) && gm.day >= from);
     }
 
     string FirstDayType(GameManager gm)

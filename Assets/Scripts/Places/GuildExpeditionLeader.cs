@@ -114,7 +114,7 @@ public class GuildExpeditionLeader : PanelStation
             if (GUI.Button(new Rect(x + w / 2 - 90, y + 180, 180, 46), btn, Button(20)))
             {
                 int got = Collect(gm, out int left);
-                if (left > 0) Note($"{got}개 받았어요. 가방에 자리가 없어 {left}개는 맡겨 뒀어요 (Tab으로 정리)", false);
+                if (left > 0) Note($"{got}개 받았어요. 인벤토리에 자리가 없어 {left}개는 맡겨 뒀어요 (Tab으로 정리)", false);
                 else Note(got > 0 ? $"전리품 {got}개를 받았어요" : "다음 원정을 보낼 수 있어요", true);
             }
             return;

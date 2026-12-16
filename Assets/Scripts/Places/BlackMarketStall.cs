@@ -126,7 +126,7 @@ public class BlackMarketStall : PanelStation
     {
         var gm = GameManager.Instance;
         if (gm.gold < o.price) { Note("돈이 모자라요", false); return; }
-        if (!gm.AddItem(o.item)) { Note("가방에 자리가 없어요 (Tab으로 정리)", false); return; }
+        if (!gm.AddItem(o.item)) { Note("인벤토리에 자리가 없어요 (Tab으로 정리)", false); return; }
         gm.gold -= o.price;
         o.item.cost = o.price;
         gm.RecordBuy();

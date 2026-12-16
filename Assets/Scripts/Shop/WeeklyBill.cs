@@ -34,6 +34,15 @@ public class WeeklyBill : MonoBehaviour
     // 잠에서 깬 직후 GameManager.Sleep이 부름
     public void OnMorning(GameManager gm)
     {
+        // 첫 납부 전날(일요일) 아침: 조수가 낼 돈과 가진 돈을 알려 줌 (튜토리얼이 끝났어도)
+        if (gm.day == FirstPayDay - 1)
+        {
+            int tax = Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm) * FirstWeekTaxMul);
+            int need = gm.debt + FirstWeekRent + tax;
+            FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
+                $"임대료 {FirstWeekRent} G에, 세금은 이번 주 매출로 치면 {tax} G쯤이에요.\n모두 {need} G 정도 필요해요. (오늘 더 팔면 세금도 조금 늘어요)",
+                gm.gold >= need ? $"지금 {gm.gold} G 있으니까 충분해요!" : $"지금 {gm.gold} G라서, {need - gm.gold} G쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
+        }
         if (!IsMonday(gm.day)) return;
 
         if (gm.day < FirstPayDay)
@@ -41,7 +50,7 @@ public class WeeklyBill : MonoBehaviour
             if (gm.day + 7 >= FirstPayDay && !FirstDaysGuide.Done(gm))
                 // 튜토리얼 동안(둘째 날)은 알림 창 대신 조수가 대화 상자로 알려 줌
                 FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
-                    $"참, 다음 주 월요일인 {Calendar.DateString(FirstPayDay)}부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
+                    $"참, 드워프님 말씀대로 9월 {FirstPayDay}일부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
                     $"첫 주는 할인이라 임대료 {FirstWeekRent} G에, 세금은 절반(지난주 매출의 {Mathf.RoundToInt(taxRate * 50)}%)만 내면 돼요.\n그다음 주부터는 {RentFor(FirstPayDay + 7)} G에서 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
             else if (gm.day + 7 >= FirstPayDay)
                 Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(FirstPayDay)})부터\n" +

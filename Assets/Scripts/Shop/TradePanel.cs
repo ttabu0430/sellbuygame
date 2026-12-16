@@ -3,7 +3,7 @@ using UnityEngine;
 // 가게 영업 화면: 카운터에서 E로 열면 손님 얼굴이 화면 가운데 위쪽에 오도록 시점을 고정하고,
 // 왼쪽에 거래 패널, 오른쪽 아래에 인벤토리를 띄움 (가운데는 손님 얼굴을 보도록 비워 둠)
 // 버튼: 거래한다 / 흥정 / 거절 / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
-// 가게 시계: 아침 9시 ~ 저녁 6시 (GameManager.clock). 6시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
+// 가게 시계: 아침 9시 ~ 오후 5시 (GameManager.clock). 5시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
 // 손님은 '다음 손님'을 눌러야 들어옴 (영업 시작할 때 첫 손님은 자동으로 부름)
 public class TradePanel : MonoBehaviour
 {
@@ -97,7 +97,7 @@ public class TradePanel : MonoBehaviour
         var gmc = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 36), "영업 중", title);
         var clockStyle = new GUIStyle(title) { fontSize = 22, alignment = TextAnchor.MiddleRight, normal = { textColor = gmc.AfterHours ? new Color(1f, 0.55f, 0.5f) : Color.white } };
-        GUI.Label(new Rect(x, y, w, 36), gmc.AfterHours ? "마지막 손님" : GameManager.ClockText(gmc.clock) + " (6시 마감)", clockStyle);
+        GUI.Label(new Rect(x, y, w, 36), gmc.AfterHours ? "마지막 손님" : GameManager.ClockText(gmc.clock) + $" ({GameManager.CloseTime / 60 - 12}시 마감)", clockStyle);
         y += 44;
 
         var c = counter.Ready();
@@ -164,12 +164,12 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
 
-            GUI.enabled = c.CanHaggle;
+            GUI.enabled = !FirstDaysGuide.Talking && c.CanHaggle;
             if (GUI.Button(new Rect(x, y, (w - gap) / 2, bh), c.CanHaggle ? "흥정" : "흥정 불가", btn)) counter.Haggle();
             string refuse = counter.RefuseLabel(c);
-            GUI.enabled = refuse != null;
+            GUI.enabled = !FirstDaysGuide.Talking && refuse != null;
             if (GUI.Button(new Rect(x + (w + gap) / 2, y, (w - gap) / 2, bh), refuse ?? "거절 불가", btn)) counter.AltInteract();
-            GUI.enabled = true;
+            GUI.enabled = !FirstDaysGuide.Talking;
             y += bh + gap;
 
             // 다시 찾아오는 인물: 이야기 나누기
@@ -182,9 +182,11 @@ public class TradePanel : MonoBehaviour
             // 손님이 팔거나 맡기려는 물건: 조수에게 진짜인지 물어보기 (하루 몇 번)
             if (counter.CanAskAssistant(c))
             {
-                GUI.enabled = counter.AsksLeft > 0;
+                bool wasEnabled = GUI.enabled; // 조수가 말하는 동안엔 꺼져 있음 (켜 버리지 않게)
+                GUI.enabled = wasEnabled && counter.AsksLeft > 0;
+                FirstDaysGuide.Mark("ask", new Rect(x, y, w, bh));
                 if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 진짜인지 물어보기 (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
-                GUI.enabled = true;
+                GUI.enabled = wasEnabled;
                 y += bh + gap;
             }
 
@@ -204,10 +206,10 @@ public class TradePanel : MonoBehaviour
 
         // 다음 손님: 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름
         bool canNext = cm.Current == null || (c != null && counter.RefuseLabel(c) != null && c.role != CustomerRole.Guard);
-        GUI.enabled = canNext;
+        GUI.enabled = !FirstDaysGuide.Talking && canNext;
         FirstDaysGuide.Mark("next", new Rect(x, y, w, bh));
         if (GUI.Button(new Rect(x, y, w, bh), c != null ? "다음 손님 (지금 손님은 돌려보냄)" : "다음 손님", btn)) NextCustomer();
-        GUI.enabled = true;
+        GUI.enabled = !FirstDaysGuide.Talking;
         y += bh + gap;
 
         // 메시지

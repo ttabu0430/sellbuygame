@@ -10,7 +10,8 @@ public class TutorialOverlay : MonoBehaviour
     void OnGUI()
     {
         var gm = GameManager.Instance;
-        if (gm == null || FirstDaysGuide.Done(gm) || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        bool done = gm != null && FirstDaysGuide.Done(gm); // 끝난 뒤에도 조수의 따로 할 말(Say)은 그림
+        if (gm == null || (done && !FirstDaysGuide.Talking) || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
         GUI.depth = -100; // 맨 위
 
         UIScale.Apply();
@@ -21,7 +22,7 @@ public class TutorialOverlay : MonoBehaviour
             GUI.color = new Color(0, 0, 0, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
+            if (!done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
             DrawTalk(gm, sw, sh);
             // 대화 중엔 클릭이 다른 화면으로 가지 않게 여기서 받음
             var e = Event.current;
@@ -30,7 +31,7 @@ public class TutorialOverlay : MonoBehaviour
         }
         else if (FirstDaysGuide.Introduced(gm) && (!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
         {
-            if (PanelStation.Current == null && !TravelMenu.IsOpen) DrawGoal(gm, sw, sh);
+            if (PanelStation.Current == null && !TravelMenu.IsOpen && FirstDaysGuide.Goal(gm) != "") DrawGoal(gm, sw, sh);
             if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
         }
         UIScale.Reset();
@@ -38,7 +39,7 @@ public class TutorialOverlay : MonoBehaviour
 
     // 아래쪽 대화 상자
     void DrawTalk(GameManager gm, float sw, float sh) =>
-        TalkBox(FirstDaysGuide.AssistantName, FirstDaysGuide.TalkText(gm), FirstDaysGuide.TalkPage + 1, FirstDaysGuide.TalkPages(gm), sw, sh);
+        TalkBox(FirstDaysGuide.TalkSpeaker(gm), FirstDaysGuide.TalkText(gm), FirstDaysGuide.TalkPage + 1, FirstDaysGuide.TalkPages(gm), sw, sh);
 
     // 아래쪽 대화 상자 (오프닝 OpeningCutscene도 같이 씀). name이 비면 이름 없이 (내레이션)
     public static void TalkBox(string speaker, string body, int p, int n, float sw, float sh)

@@ -112,12 +112,13 @@ public class GameManager : MonoBehaviour
     // 하루 흐름: 낮(가게 영업) → 영업 종료하면 밤(제작·강화, 도박장·암시장 외출) → 침대에서 잠들면 다음 날 낮
     public bool night;
 
-    // 하루 시계 (분, 0시부터). 아침 9시에 시작, 저녁 6시에 가게 마감, 밤 12시가 넘으면 아무것도 못 하고 자야 함
-    // - 영업 화면이 열려 있는 동안 1초에 2분씩, 손님을 맞을 때마다 15분씩 흐름 (하루 손님 약 8~12명)
+    // 하루 시계 (분, 0시부터). 아침 9시에 시작, 오후 5시에 가게 마감, 밤 12시가 넘으면 아무것도 못 하고 자야 함
+    // - 영업 화면이 열려 있는 동안 1초에 2.5분씩, 손님을 맞을 때마다 10분씩 흐름 (하루 손님 약 7~11명, 빨리 처리할수록 많이)
     // - 제작·강화·합성·외출·도박도 시간이 듦 (SpendTime). 밤에 무기를 끝없이 만들 수 없게
-    public const int OpenTime = 9 * 60, CloseTime = 18 * 60, Midnight = 24 * 60;
-    public const float MinutesPerSecond = 2f;
-    public const int MinutesPerCustomer = 15;
+    public const int OpenTime = 9 * 60, CloseTime = 17 * 60, Midnight = 24 * 60;
+    public static string CloseHourText => $"오후 {CloseTime / 60 - 12}시"; // 마감 시각 (안내 글에 씀)
+    public const float MinutesPerSecond = 2.5f;
+    public const int MinutesPerCustomer = 10;
     public int clock = OpenTime;
     float clockAcc;
     public bool AfterHours => clock >= CloseTime;

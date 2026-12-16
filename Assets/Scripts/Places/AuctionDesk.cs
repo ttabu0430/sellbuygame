@@ -120,7 +120,7 @@ public class AuctionDesk : PanelStation
         var gm = GameManager.Instance;
         int bid = lot.price + Step(lot.price);
         if (gm.gold < bid) { Note("돈이 모자라요", false); return; }
-        if (!gm.CanFit(lot.item)) { Note("가방에 자리가 없어요 (Tab으로 정리)", false); return; }
+        if (!gm.CanFit(lot.item)) { Note("인벤토리에 자리가 없어요 (Tab으로 정리)", false); return; }
         if (!gm.SpendTime(GameManager.GambleMinutes)) { Note("밤 12시가 넘었어요. 경매장도 문을 닫아요", false); return; }
 
         lot.price = bid;
@@ -163,7 +163,7 @@ public class AuctionDesk : PanelStation
         if (gm.gold < bid || !gm.CanFit(lot.item))
         {
             lot.state = 2;
-            Tell($"돈이나 가방 자리가 모자라 {lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false);
+            Tell($"돈이나 인벤토리 자리가 모자라 {lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false);
             return;
         }
         gm.gold -= bid;
@@ -261,7 +261,7 @@ public class AuctionDesk : PanelStation
         }
 
         var mine = gm.bag.FindAll(Evolved);
-        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "가방에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
+        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "인벤토리에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
 
         var view = new Rect(x, y, w, 330);
         consignScroll = GUI.BeginScrollView(view, consignScroll, new Rect(0, 0, w - 20, mine.Count * 70));
