@@ -119,7 +119,7 @@ public class WeeklyBill : MonoBehaviour
     string Seize(GameManager gm)
     {
         Item best = null; DisplayStand from = null;
-        foreach (var it in gm.bag)
+        foreach (var it in gm.AllOwned(_ => true)) // 가방·가판대
             if (best == null || it.SellPrice > best.SellPrice) { best = it; from = null; }
         foreach (var s in DisplayStand.All)
             if (s.item != null && !s.reserved && (best == null || s.item.SellPrice > best.SellPrice)) { best = s.item; from = s; }

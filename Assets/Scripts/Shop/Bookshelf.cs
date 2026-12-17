@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-// 책장: Q로 만들 것 선택 (속성별 스크롤 / 초급 마법북), E로 만들기 (재료 소모 → 인벤토리)
+// 연금술 항아리 (클래스 이름은 예전 이름 Bookshelf 그대로): Q로 만들 것 선택 (속성별 스크롤 / 초급 마법북), E로 만들기 (재료 소모 → 인벤토리)
 public class Bookshelf : Interactable
 {
     int selected;

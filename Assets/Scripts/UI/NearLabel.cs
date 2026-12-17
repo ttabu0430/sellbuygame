@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 가까이 가면 물건 위에 이름이 또렷하게 보이고, 멀어지면 바로 사라짐
-// 침대·카운터·가판대·모루·작업대·합성대·책장·뒷문에 붙어 있음
+// 침대·카운터·가판대·모루·작업대·합성대·연금술 항아리·뒷문에 붙어 있음
 public class NearLabel : MonoBehaviour
 {
     public string label = "물건";

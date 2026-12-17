@@ -121,7 +121,7 @@ public class SellCounter : Interactable
             case CustomerRole.Seller:
             {
                 bool isMaterial = c.offer.recipe.type == ItemType.Material;
-                if (!isMaterial && !gm.CanFit(c.offer)) { gm.ShowMessage($"인벤토리에 {c.offer.recipe.Size.x}×{c.offer.recipe.Size.y}칸 자리가 없어요 (Tab으로 정리)"); return; }
+                if (!isMaterial && !gm.CanStock(c.offer.recipe)) { gm.ShowMessage($"가판대와 인벤토리에 {c.offer.recipe.Size.x}×{c.offer.recipe.Size.y}칸 자리가 없어요"); return; }
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 c.offer.cost = c.askPrice; // 팔 때 남긴 돈 계산용
@@ -129,7 +129,7 @@ public class SellCounter : Interactable
                 if (c.offer.stolen) Reputation.Add(Reputation.Kind.Shady, 3, "도적에게 장물을 샀어요");
                 Characters.Change(c, 5, "물건을 사 줬어요");
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
-                else gm.AddItem(c.offer);
+                else gm.AddToShelf(c.offer); // 산 물건은 가게 재고(가판대)로 (꽉 차면 인벤토리)
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
                 int worth = c.offer.SellPrice; // 조수의 한마디: 시세보다 싸게·비싸게 샀는가
                 if (c.askPrice <= worth * 0.6f) FirstDaysGuide.React(false, "싸게 잘 사셨어요!", "와, 그 값이면 거저예요!");
@@ -154,6 +154,8 @@ public class SellCounter : Interactable
                 }
                 int pay = c.PayFor(held);
                 gm.stats.counterSold++;
+                if (held.recipe.type == ItemType.Weapon && held.level > 0 && !gm.stats.soldEnhanced) // 처음 강화 무기를 팔 때: 조수가 등급 높은 물건을 설명
+                    FirstDaysGuide.Say($"이건 등급이 높은 아이템이에요! (+{held.level} 강화)\n그냥 {held.recipe.name}보다 더 높은 가격에 팔 수 있어요.", "이런 물건은 그냥 생기지 않아요.\n작업대에서 제작하고, 모루에서 강화해야 만들 수 있어요.");
                 if (held.recipe.type == ItemType.Weapon) { gm.dayWeaponSold++; if (held.level > 0) gm.stats.soldEnhanced = true; }
                 bool knightHint = gm.day == 1 && c.typeName == "기사" && held.recipe.type == ItemType.Weapon && held.level == 0; // 첫날 기사: 강화를 배울 이유
                 RepForSale(c, held, pay);
@@ -461,7 +463,7 @@ public class SellCounter : Interactable
     {
         var gm = GM;
         // 레이븐 효과: 검사 전에 장물·금지 물건을 숨겨 줌 (7일에 한 번)
-        bool hasBad = gm.bag.Exists(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband && !s.reserved);
+        bool hasBad = gm.AnyOwned(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband && !s.reserved);
         if (hasBad && Characters.RavenHides(gm))
         {
             gm.ShowMessage($"레이븐이 미리 물건을 숨겨 줬어요. {c.displayName}: 이상 없군. 수고하시오", 4f);
@@ -469,7 +471,7 @@ public class SellCounter : Interactable
             return;
         }
         int stolen = 0, banned = 0, bannedFine = 0;
-        foreach (var it in gm.bag.FindAll(i => i.stolen || i.Contraband))
+        foreach (var it in gm.AllOwned(i => i.stolen || i.Contraband))
         {
             if (it.Contraband) { banned++; bannedFine += ContrabandFine(it); } else stolen++;
             gm.RemoveItem(it);

@@ -30,6 +30,8 @@ public class PauseMenu : MonoBehaviour
         if (TravelMenu.IsOpen) { TravelMenu.Instance.Close(); return; }
         // 인벤토리 창도 마찬가지
         if (InventoryWindow.IsOpen) { FindAnyObjectByType<InventoryWindow>().SetOpen(false); return; }
+        // 모루 창: 무기가 올려져 있으면 회수 → 한 번 더 누르면 모루 닫기 → 그다음에 일시정지 메뉴
+        if (!IsOpen && AnvilPanel.IsOpen && AnvilPanel.Instance != null) { AnvilPanel.Instance.Back(); return; }
         // 시설 창(주사위·경매·격투장)도 마찬가지
         if (!IsOpen && PanelStation.Current != null) { PanelStation.Current.Close(); return; }
         // 저장·불러오기 화면에서는 한 단계씩 뒤로

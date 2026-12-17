@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 // 진화 안내서: G 키(또는 모루 화면의 '진화 안내서' 버튼)로 여는 창
 //  - 진화 루트: 무기 종류와 계열을 골라 1차 → 2차 → 3차로 무엇이 되는지, 어떤 촉매가 그 계열인지, 확률 규칙, 특성
 //  - 도감: 진화 무기 1,026종을 분류별로. 만들어 본 무기는 밝게(✓), 아직 못 만든 무기는 흐리게
-//  - 합성법: 작업대·책장 제작, 합성대 합성, 진화 특수 조합 24쌍
+//  - 합성법: 작업대·연금술 항아리 제작, 합성대 합성, 진화 특수 조합 24쌍
 public class EvolutionGuide : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
@@ -297,7 +297,7 @@ public class EvolutionGuide : MonoBehaviour
         y = Header(x, y, w, $"작업대 — 무기 제작 ({GameManager.CraftMinutes}분)");
         foreach (var r in gm.weapons) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}  <size=15>(시세 {r.sellPrice} G)</size>");
 
-        y = Header(x, y, w, $"책장 — 스크롤·초급 마법북 ({GameManager.BookMinutes}분)");
+        y = Header(x, y, w, $"연금술 항아리 — 스크롤·초급 마법북 ({GameManager.BookMinutes}분)");
         foreach (var r in gm.scrolls) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
         foreach (var r in gm.books.FindAll(b => b.tier == 0)) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
 

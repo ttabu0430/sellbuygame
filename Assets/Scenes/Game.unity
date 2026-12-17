@@ -35879,7 +35879,7 @@ GameObject:
   - component: {fileID: 1178372138}
   - component: {fileID: 1178372143}
   m_Layer: 0
-  m_Name: Bookshelf
+  m_Name: AlchemyPot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -35984,7 +35984,7 @@ Transform:
   m_GameObject: {fileID: 1178372137}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.7, y: 1, z: 0.2}
+  m_LocalPosition: {x: -2.7, y: 1, z: 3.82}
   m_LocalScale: {x: 0.5, y: 2, z: 1.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -36002,7 +36002,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d65577493fe800140b79fdebf028c92e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NearLabel
-  label: "\uCC45\uC7A5"
+  label: "\uC5F0\uAE08\uC220 \uD56D\uC544\uB9AC"
   showDistance: 1.5
   height: 0.1
 --- !u!1 &1183932875

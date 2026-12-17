@@ -84,6 +84,8 @@ public static class SaveSystem
         public List<int> stockCounts = new List<int>();
         public List<ItemData> bag = new List<ItemData>();
         public int heldIndex = -1;                      // 가방 목록에서 손에 든 아이템 번호
+        public List<ItemData> shelf = new List<ItemData>(); // 가게 재고(가판대)
+        public int heldShelfIndex = -1;                 // 가판대에서 손에 든 아이템 번호
         public List<StandData> stands = new List<StandData>();
         public ItemData anvil;                           // 모루 위 무기 (없으면 recipe가 빈 칸)
         public List<TicketData> tickets = new List<TicketData>();
@@ -153,6 +155,8 @@ public static class SaveSystem
         }
         foreach (var it in gm.bag) d.bag.Add(ToData(it));
         d.heldIndex = gm.heldItem != null ? gm.bag.IndexOf(gm.heldItem) : -1;
+        foreach (var it in gm.shelf) d.shelf.Add(ToData(it));
+        d.heldShelfIndex = gm.heldItem != null ? gm.shelf.IndexOf(gm.heldItem) : -1;
 
         var stands = SortedStands();
         for (int i = 0; i < stands.Count; i++)
@@ -272,6 +276,15 @@ public static class SaveSystem
             if (!gm.Fits(it, it.x, it.y, it.rotated, null)) { if (!gm.CanFit(it)) continue; gm.AddItem(it); }
             else gm.bag.Add(it);
             if (i == d.heldIndex) held = it;
+        }
+        gm.shelf.Clear();
+        for (int i = 0; i < d.shelf.Count; i++)
+        {
+            var it = FromData(gm, d.shelf[i]);
+            if (it == null) continue;
+            if (!gm.Fits(it, it.x, it.y, it.rotated, null, gm.shelf)) { if (!gm.AddToShelf(it)) continue; }
+            else gm.shelf.Add(it);
+            if (i == d.heldShelfIndex) held = it;
         }
         gm.Select(held);
         pending = d;

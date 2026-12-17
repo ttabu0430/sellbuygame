@@ -66,7 +66,7 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "팔 물건은 오른쪽 인벤토리에서 클릭해 손에 들어요.\n검을 들고 '거래한다'를 누르세요. '흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
+            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "팔 물건은 가판대나 인벤토리에서 클릭해 손에 들어요.\n검을 들고 '거래한다'를 누르세요. '흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
             goal = g => g.heldItem != null && IsSword(g.heldItem) ? "'거래한다'를 눌러 검 팔기" : "인벤토리에서 검을 클릭해 손에 들기",
             target = g => g.heldItem != null && IsSword(g.heldItem) ? Ui("trade") : Ui("item"),
             item = IsSword,
@@ -300,7 +300,7 @@ public static class FirstDaysGuide
     public static int TalkPage => page;
     public static bool Introduced(GameManager gm) => talkedStep == gm.tutorialStep; // 이 단계의 말을 이미 했는가 (전엔 안내·화살표 안 보임)
     public static int TalkPages(GameManager gm) => pages.Length;
-    public static string Goal(GameManager gm) => WaitingNext(gm) ? "'다음 손님'을 눌러 손님 부르기" : Steps[gm.tutorialStep].goal(gm);
+    public static string Goal(GameManager gm) => WaitingNext(gm) ? "손님을 기다리기 ('다음 손님'을 누르면 바로 와요)" : Steps[gm.tutorialStep].goal(gm);
     public static Target CurrentTarget(GameManager gm) => WaitingNext(gm) ? Ui("next") : Steps[gm.tutorialStep].target(gm);
     // 이 단계의 손님(파는 손님·전당 손님)을 기다리는데 카운터가 비었음: '다음 손님'을 가리킴 (그동안 시간만 흐르지 않게)
     public static bool WaitingNext(GameManager gm) => !Done(gm) && !Introduced(gm) && Steps[gm.tutorialStep].guest && TradePanel.IsOpen && Cur == null;

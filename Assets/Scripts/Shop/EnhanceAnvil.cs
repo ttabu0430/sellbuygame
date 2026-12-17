@@ -84,7 +84,7 @@ public class EnhanceAnvil : Interactable
     }
 
     // 진화 촉매: 가방에 그대로 두고 가리키기만 함 (진화를 시도할 때 가방에서 빠짐)
-    public Item Catalyst => catalyst != null && GameManager.Instance.bag.Contains(catalyst) ? catalyst : null;
+    public Item Catalyst => catalyst != null && GameManager.Instance.Owns(catalyst) ? catalyst : null;
     Item catalyst;
 
     // 인벤토리에서 끌어 온 아이템을 모루에 올림 (무기만, 모루가 비어 있을 때만)

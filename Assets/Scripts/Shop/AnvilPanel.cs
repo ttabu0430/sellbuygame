@@ -46,6 +46,15 @@ public class AnvilPanel : MonoBehaviour
         GameManager.Instance.ShowMessage("인벤토리에서 무기를 끌어다 모루 위에 놓으세요");
     }
 
+    // Esc: 모루 위에 무기가 있으면 먼저 회수, 없으면 모루 창을 닫음
+    // (인벤토리에 자리가 없어 회수하지 못하면 무기는 모루에 둔 채 닫음 — '나가기'와 같음)
+    public void Back()
+    {
+        if (anvil != null && anvil.Swinging) return;
+        if (anvil != null && anvil.Slot != null) { anvil.Retrieve(); if (anvil.Slot == null) return; }
+        Close();
+    }
+
     public void Close()
     {
         if (anvil != null) anvil.OnStrike -= ShowPop;
@@ -85,7 +94,7 @@ public class AnvilPanel : MonoBehaviour
         {
             Vector2 p = mouse.position.ReadValue();
             Vector2 gui = new Vector2(p.x, Screen.height - p.y) / UIScale.S; // IMGUI 좌표(1920×1080 기준)
-            bool onUi = panelRect.Contains(gui) || InventoryWindow.PanelRect.Contains(gui);
+            bool onUi = panelRect.Contains(gui) || InventoryWindow.Over(gui);
             if (!onUi && OverAnvil(p)) hit = true;
         }
         if (hit) anvil.Hit();

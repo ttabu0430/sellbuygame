@@ -4,7 +4,8 @@ using UnityEngine;
 // 왼쪽에 거래 패널, 오른쪽 아래에 인벤토리를 띄움 (가운데는 손님 얼굴을 보도록 비워 둠)
 // 버튼: 거래한다 / 흥정 / 거절 / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
 // 가게 시계: 아침 9시 ~ 오후 5시 (GameManager.clock). 5시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
-// 손님은 '다음 손님'을 눌러야 들어옴 (영업 시작할 때 첫 손님은 자동으로 부름)
+// 카운터가 비면 잠시 뒤 다음 손님이 알아서 들어옴 (CustomerManager.AutoNextDelay). '다음 손님'은 바로 부르기
+// (영업 시작할 때 첫 손님은 바로 부름)
 public class TradePanel : MonoBehaviour
 {
     public static TradePanel Instance { get; private set; }
@@ -42,6 +43,10 @@ public class TradePanel : MonoBehaviour
         foreach (var tm in FindObjectsByType<TextMesh>())
             if (tm.text == "카운터") { counterLabel = tm.GetComponent<Renderer>(); counterLabel.enabled = false; }
 
+        // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
+        if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
+            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템의 목록이에요.", "드워프님이 팔다 남긴 물건들이에요.\n여기 물건도 클릭해서 손에 들고 '거래한다'를 누르거나,\n손님에게 끌어다 놓으면 바로 팔 수 있어요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요!");
+        InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 손님에게 끌어다 놓아 팔기
         GameManager.Instance.stats.openedShop = true;
         if (cm.Current == null) cm.CallNext();
         GameManager.Instance.ShowMessage("가게 문을 열었어요");
@@ -53,9 +58,47 @@ public class TradePanel : MonoBehaviour
         if (cm.Current != null) cm.Finish("영업 끝났어요? 다음에 올게요");
         if (counterLabel != null) counterLabel.enabled = true;
         IsOpen = false;
+        InventoryWindow.DropOutside = null;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         GameManager.Instance.StartNight();
+    }
+
+    // 인벤토리 창 밖에 아이템을 놓았을 때: 놓은 곳이 카운터 손님 몸 위면 그 물건을 들고 '거래한다'와 똑같이 팖
+    bool DropOnCustomer(Item item, Vector2 screenPos)
+    {
+        var c = counter != null ? counter.Ready() : null;
+        if (c == null || !OverCustomer(c, screenPos)) return false;
+        var gm = GameManager.Instance;
+        gm.Select(item);
+        if (c.role != CustomerRole.Buyer) { gm.ShowMessage($"{c.displayName}은(는) 물건을 사러 온 손님이 아니에요"); return false; }
+        counter.Interact(); // 판매 버튼과 같은 처리 (원하지 않는 물건이면 안내만 나옴)
+        return true;
+    }
+
+    // 화면 좌표가 손님 몸(렌더러 범위를 화면에 비춘 사각형, 조금 넉넉하게) 안인가
+    static bool OverCustomer(Customer c, Vector2 screenPos)
+    {
+        var cam = Camera.main;
+        if (cam == null) return false;
+        bool any = false; Bounds b = default;
+        foreach (var r in c.GetComponentsInChildren<Renderer>())
+        {
+            if (r is not MeshRenderer && r is not SkinnedMeshRenderer) continue; // 머리 위 글자(TextMesh) 등은 뺌
+            if (r.GetComponent<TextMesh>() != null) continue;
+            if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+        }
+        if (!any) return false;
+        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+        for (int i = 0; i < 8; i++)
+        {
+            var p = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+            var s = cam.WorldToScreenPoint(p);
+            if (s.z <= 0) continue;
+            x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y);
+        }
+        float m = Screen.height * 0.04f;
+        return screenPos.x >= x0 - m && screenPos.x <= x1 + m && screenPos.y >= y0 - m && screenPos.y <= y1 + m;
     }
 
     void NextCustomer()
@@ -131,7 +174,7 @@ public class TradePanel : MonoBehaviour
         else
         {
             GUI.Label(new Rect(x, y, w, 60),
-                cm.Current != null ? "손님이 오는 중이에요..." : "카운터가 비었어요.\n'다음 손님'을 불러 주세요.", body);
+                cm.Current != null ? "손님이 오는 중이에요..." : $"카운터가 비었어요.\n{Mathf.CeilToInt(cm.NextIn)}초 뒤 다음 손님이 와요. ('다음 손님'을 누르면 바로)", body);
             y += 90;
         }
 

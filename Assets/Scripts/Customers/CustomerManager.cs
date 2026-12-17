@@ -49,6 +49,10 @@ public class CustomerManager : MonoBehaviour
     TextMesh labelTemplate;
     SellCounter counter;
     bool lastCallWarned;
+    // 카운터가 빈 뒤 다음 손님이 알아서 들어오기까지 걸리는 시간 (초). '다음 손님'을 누르면 기다리지 않고 바로 부름
+    public const float AutoNextDelay = 4f;
+    float emptyTimer;
+    public float NextIn => Mathf.Max(0f, AutoNextDelay - emptyTimer); // 다음 손님이 오기까지 남은 시간
 
     void Awake() { Instance = this; }
 
@@ -57,7 +61,7 @@ public class CustomerManager : MonoBehaviour
         labelTemplate = FindAnyObjectByType<TextMesh>(); // 한글 폰트가 설정된 씬 글씨(달력 등)를 말풍선 틀로 사용
     }
 
-    // 손님은 가게가 영업 중일 때 '다음 손님'을 불러야만 들어옴
+    // 가게가 영업 중이면 카운터가 빈 뒤 AutoNextDelay초 지나 다음 손님이 알아서 들어옴 ('다음 손님'을 누르면 바로)
     void Update()
     {
         var gm = GameManager.Instance;
@@ -75,9 +79,18 @@ public class CustomerManager : MonoBehaviour
         }
         else lastCallWarned = false;
 
+        // 카운터가 비어 있으면 잠시 뒤 다음 손님을 부름 (조수가 말하는 동안·일시정지 중에는 시간이 안 감)
+        if (Current == null && TradePanel.IsOpen && !nextRequested)
+        {
+            if (!FirstDaysGuide.Talking) emptyTimer += Time.deltaTime;
+            if (emptyTimer >= AutoNextDelay) nextRequested = true;
+        }
+        else emptyTimer = 0f;
+
         if (Current == null && nextRequested && TradePanel.IsOpen)
         {
             nextRequested = false;
+            emptyTimer = 0f;
             gm.PassMinutes(GameManager.MinutesPerCustomer); // 손님을 맞는 데 드는 시간
             Spawn();
         }
@@ -140,7 +153,7 @@ public class CustomerManager : MonoBehaviour
             if (t.dueIn > 0) continue;
             if (t.willReturn) { due ??= t; continue; }
             t.item.cost = t.loan; // 빌려준 돈이 곧 들인 돈
-            if (gm.AddItem(t.item))
+            if (gm.AddToShelf(t.item)) // 가게 소유가 된 물건은 가판대로
             {
                 tickets.Remove(t);
                 gm.ShowMessage($"{t.owner}이(가) 오지 않아 {t.item.Name}이(가) 가게 소유가 됐어요");
@@ -256,7 +269,7 @@ public class CustomerManager : MonoBehaviour
     // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
     static bool HasBase(GameManager gm, string name)
     {
-        if (gm.bag.Exists(i => IsBase(i, name))) return true;
+        if (gm.AnyOwned(i => IsBase(i, name))) return true;
         var anvil = FindAnyObjectByType<EnhanceAnvil>(FindObjectsInactive.Include);
         return anvil != null && IsBase(anvil.Slot, name);
     }
@@ -272,14 +285,14 @@ public class CustomerManager : MonoBehaviour
 
     // 튜토리얼 동안: 사는 손님인데 인벤토리에 그 손님이 살 물건이 하나도 없음 (진열대를 보고 온 손님은 빼고)
     static bool NothingToSell(Customer c, GameManager gm) =>
-        !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.bag.Exists(i => c.Accepts(i));
+        !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.AnyOwned(i => c.Accepts(i));
 
     string FirstDayType(GameManager gm)
     {
         if (gm.day == 2 && gm.firstDayStep <= 3)
         {
             // 둘째 날 첫 손님: 강화 무기를 사러 오는 초보 모험가 (어젯밤 강화한 무기를 팔 곳). 강화 무기가 없으면 건너뜀
-            if (gm.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "초보 모험가"; }
+            if (gm.AnyOwned(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "초보 모험가"; }
             gm.firstDayStep = 4;
         }
         // 둘째 날 다음 손님: 전당 손님 (조수가 전당을 알려 줌)
@@ -372,7 +385,7 @@ public class CustomerManager : MonoBehaviour
     // 가중치 랜덤. 바로 전과 같은 종류는 제외, 장물·유통 금지 물건을 갖고 있으면 경비병이 더 자주 옴
     CustomerTypes.Def PickType(GameManager gm)
     {
-        bool hasStolen = gm.bag.Exists(s => s.stolen || s.Contraband)
+        bool hasStolen = gm.AnyOwned(s => s.stolen || s.Contraband)
                       || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband);
 
         int total = 0;
@@ -428,7 +441,7 @@ public class CustomerManager : MonoBehaviour
                 string when = left > 1 ? $"{left}일 뒤" : left == 1 ? "내일" : "오늘";
                 var r = gm.books.Find(b => b.name == o.book);
                 string price = r != null ? $"{Mathf.RoundToInt(r.sellPrice * o.priceFactor)} G" : "";
-                string have = gm.bag.Exists(i => i.recipe.name == o.book) ? " · 준비됨" : "";
+                string have = gm.AnyOwned(i => i.recipe.name == o.book) ? " · 준비됨" : "";
                 GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.book} - {o.owner} ({when}, {price}{have})", style);
             }
         }

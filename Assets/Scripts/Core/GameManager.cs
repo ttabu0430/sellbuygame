@@ -218,72 +218,93 @@ public class GameManager : MonoBehaviour
     }
 
     // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치. 고른 아이템이 곧 손에 든 아이템
+    // 가게 재고(가판대, shelf): 가게에 두고 파는 물건. 영업 중엔 인벤토리 옆에 보이고, 여기서 골라도 바로 팔 수 있음
+    // (가게에서 산 물건·가게 소유가 된 전당 물건은 가판대로. 다른 장소에 들고 가려면 인벤토리로 옮김)
     public const int GridW = 16, GridH = 10;
+    public const int ShelfW = 10, ShelfH = 6;
     [System.NonSerialized] public List<Item> bag = new List<Item>();
+    [System.NonSerialized] public List<Item> shelf = new List<Item>();
     [System.NonSerialized] Item held;
 
-    // 손에 든 아이템. null을 넣으면 가방에서 빼고, 새 아이템을 넣으면 손에 든 것과 바꿈
+    // 칸 크기 (가방·가판대)
+    public Vector2Int GridOf(List<Item> list) => list == shelf ? new Vector2Int(ShelfW, ShelfH) : new Vector2Int(GridW, GridH);
+    // 가방이나 가판대에 있는가 (가게 안에서 팔 수 있는 물건)
+    public bool Owns(Item item) => item != null && (bag.Contains(item) || shelf.Contains(item));
+    // 가방·가판대 물건 중 조건에 맞는 것이 있는가 / 모두
+    public bool AnyOwned(System.Predicate<Item> match) => bag.Exists(match) || shelf.Exists(match);
+    public List<Item> AllOwned(System.Predicate<Item> match) { var l = bag.FindAll(match); l.AddRange(shelf.FindAll(match)); return l; }
+
+    // 손에 든 아이템. null을 넣으면 가방(또는 가판대)에서 빼고, 새 아이템을 넣으면 손에 든 것과 바꿈
     public Item heldItem
     {
         get => held;
         set
         {
-            if (value == null) { bag.Remove(held); held = null; return; }
-            int px = 0, py = 0; bool hadOld = held != null;
+            if (value == null) { bag.Remove(held); shelf.Remove(held); held = null; return; }
+            int px = 0, py = 0; bool hadOld = held != null && bag.Contains(held);
             if (hadOld) { px = held.x; py = held.y; bag.Remove(held); }
+            else if (held != null) shelf.Remove(held);
             if (hadOld && Fits(value, px, py, value.rotated, null)) { value.x = px; value.y = py; bag.Add(value); }
             else if (!TryPlace(value)) { held = null; return; }
             held = value;
         }
     }
 
-    public void Select(Item item) => held = item != null && bag.Contains(item) ? item : null;
+    public void Select(Item item) => held = Owns(item) ? item : null;
 
-    // 칸 (cx, cy)가 ignore 말고 다른 아이템으로 차 있는지
-    public Item ItemAt(int cx, int cy, Item ignore = null)
+    // 칸 (cx, cy)가 ignore 말고 다른 아이템으로 차 있는지 (list: 가방이 기본, 가판대면 shelf)
+    public Item ItemAt(int cx, int cy, Item ignore = null, List<Item> list = null)
     {
-        foreach (var it in bag)
+        foreach (var it in list ?? bag)
             if (it != ignore && cx >= it.x && cx < it.x + it.W && cy >= it.y && cy < it.y + it.H) return it;
         return null;
     }
 
-    public bool Fits(Item item, int px, int py, bool rotated, Item ignore)
+    public bool Fits(Item item, int px, int py, bool rotated, Item ignore, List<Item> list = null)
     {
+        list ??= bag;
+        var g = GridOf(list);
         int w = rotated ? item.recipe.Size.y : item.recipe.Size.x;
         int h = rotated ? item.recipe.Size.x : item.recipe.Size.y;
-        if (px < 0 || py < 0 || px + w > GridW || py + h > GridH) return false;
+        if (px < 0 || py < 0 || px + w > g.x || py + h > g.y) return false;
         for (int cy = py; cy < py + h; cy++)
             for (int cx = px; cx < px + w; cx++)
-                if (ItemAt(cx, cy, ignore ?? item) != null) return false;
+                if (ItemAt(cx, cy, ignore ?? item, list) != null) return false;
         return true;
     }
 
     // 들어갈 자리를 찾아 넣음 (위·왼쪽부터, 안 되면 돌려서). 자리가 없으면 false
-    bool TryPlace(Item item)
+    bool TryPlace(Item item, List<Item> list = null)
     {
+        list ??= bag;
+        var g = GridOf(list);
         foreach (bool rot in new[] { item.rotated, !item.rotated })
-            for (int py = 0; py < GridH; py++)
-                for (int px = 0; px < GridW; px++)
-                    if (Fits(item, px, py, rot, null))
+            for (int py = 0; py < g.y; py++)
+                for (int px = 0; px < g.x; px++)
+                    if (Fits(item, px, py, rot, null, list))
                     {
                         item.x = px; item.y = py; item.rotated = rot;
-                        bag.Add(item);
+                        list.Add(item);
                         return true;
                     }
         return false;
     }
 
-    public bool CanFit(ItemRecipe recipe)
+    public bool CanFit(ItemRecipe recipe, List<Item> list = null)
     {
+        list ??= bag;
+        var g = GridOf(list);
         var probe = new Item(recipe);
         foreach (bool rot in new[] { false, true })
-            for (int py = 0; py < GridH; py++)
-                for (int px = 0; px < GridW; px++)
-                    if (Fits(probe, px, py, rot, null)) return true;
+            for (int py = 0; py < g.y; py++)
+                for (int px = 0; px < g.x; px++)
+                    if (Fits(probe, px, py, rot, null, list)) return true;
         return false;
     }
 
     public bool CanFit(Item item) => CanFit(item.recipe);
+    // 가판대나 가방 어디든 들어갈 자리가 있는가 (가게에서 사는 물건)
+    public bool CanStock(ItemRecipe recipe) => CanFit(recipe, shelf) || CanFit(recipe);
 
     // 가방에 넣음. 손이 비어 있으면 바로 손에 듦. 자리가 없으면 false
     public bool AddItem(Item item)
@@ -294,9 +315,30 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    // 가판대에 넣음 (가게에서 산 물건). 가판대가 꽉 차면 가방으로. 둘 다 없으면 false
+    public bool AddToShelf(Item item)
+    {
+        if (!TryPlace(item, shelf)) return AddItem(item);
+        if (item.cost < 0) item.cost = item.SellPrice;
+        return true;
+    }
+
+    // 가방 ↔ 가판대 옮기기 (끌어서 다른 창에 놓았을 때). 자리 (px, py)에 안 맞으면 빈 자리를 찾음
+    public bool MoveTo(Item item, List<Item> to, int px, int py, bool rotated)
+    {
+        var from = bag.Contains(item) ? bag : shelf.Contains(item) ? shelf : null;
+        if (from == null || from == to) return false;
+        if (Fits(item, px, py, rotated, item, to)) { from.Remove(item); item.x = px; item.y = py; item.rotated = rotated; to.Add(item); return true; }
+        from.Remove(item);
+        if (TryPlace(item, to)) return true;
+        from.Add(item); // 자리가 없으면 그대로
+        return false;
+    }
+
     public void RemoveItem(Item item)
     {
         bag.Remove(item);
+        shelf.Remove(item);
         if (held == item) held = null;
     }
 
@@ -429,7 +471,7 @@ public class GameManager : MonoBehaviour
                     group = e.name,
                     tier = t,
                     sellPrice = TierPrices[t],
-                    // 초급 마법북만 책장에서 직접 만들 수 있음
+                    // 초급 마법북만 연금술 항아리에서 직접 만들 수 있음
                     cost = t == 0 ? new[] { new Cost("가죽", 1), new Cost("마력석", 1) } : new Cost[0],
                     shape = PrimitiveType.Cube,
                     color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
@@ -458,6 +500,11 @@ public class GameManager : MonoBehaviour
         AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
         AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 });
         AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")) { cost = 0 });
+        // 가게 재고(가판대): 드워프가 팔다 남긴 물건. 강화 무기를 찾는 손님·흔한 손님에게 팔 수 있게
+        AddToShelf(new Item(weapons.Find(w => w.name == "창")) { level = 1, cost = 0 });
+        AddToShelf(new Item(weapons.Find(w => w.name == "검")) { cost = 0 });
+        AddToShelf(new Item(loot.Find(l => l.name == "늑대 가죽")) { cost = 0 });
+        AddToShelf(new Item(herbs.Find(h => h.name == "들꽃 약초")) { cost = 0 });
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
