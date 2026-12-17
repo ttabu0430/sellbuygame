@@ -214,12 +214,19 @@ public class CustomerManager : MonoBehaviour
             }
             else
             {
-                var def = PickType(gm);
-                c = CreateBody(def.color);
-                c.displayName = def.names[Random.Range(0, def.names.Length)];
-                CustomerTypes.Setup(c, def.type, gm);
-                lastType = def.type;
-                TryMakeDisplayBuyer(c);
+                // 첫 며칠(튜토리얼 동안)은 살 물건이 인벤토리에 하나도 없는 사는 손님은 다시 뽑음 (계속 돌려보내기만 하지 않게)
+                for (int tries = 0; ; tries++)
+                {
+                    var def = PickType(gm);
+                    c = CreateBody(def.color);
+                    c.displayName = def.names[Random.Range(0, def.names.Length)];
+                    CustomerTypes.Setup(c, def.type, gm);
+                    lastType = def.type;
+                    TryMakeDisplayBuyer(c);
+                    if (tries >= 8 || !NothingToSell(c, gm)) break;
+                    if (c.display != null) { c.display.reserved = false; c.display = null; }
+                    Destroy(c.gameObject);
+                }
                 Characters.ApplyPerks(c, gm);
             }
         }
@@ -262,6 +269,10 @@ public class CustomerManager : MonoBehaviour
                  : type == "수집가" || type == "용사" || type == "귀족" ? RichFromDay : 0;
         return from == 0 || (FirstDaysGuide.BasicsOver(gm) && gm.day >= from);
     }
+
+    // 튜토리얼 동안: 사는 손님인데 인벤토리에 그 손님이 살 물건이 하나도 없음 (진열대를 보고 온 손님은 빼고)
+    static bool NothingToSell(Customer c, GameManager gm) =>
+        !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.bag.Exists(i => c.Accepts(i));
 
     string FirstDayType(GameManager gm)
     {

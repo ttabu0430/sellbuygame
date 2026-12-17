@@ -42,6 +42,7 @@ public static class FirstDaysGuide
         public System.Func<Item, bool> item;           // 인벤토리에서 가리킬 아이템 (target이 "item"일 때)
         public System.Func<GameManager, bool> done;
         public System.Func<GameManager, bool> ready;  // 이때가 되어야 말을 꺼냄 (없으면 바로). 예: 그 손님이 카운터에 왔을 때
+        public bool guest;                             // 특정 손님이 와야 시작하는 단계 (카운터가 비면 '다음 손님'을 가리킴)
     }
 
     static bool IsSword(Item i) => i.recipe.name == "검" || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == "검");
@@ -65,7 +66,7 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "오른쪽 인벤토리에서 검을 클릭해 손에 들고, '거래한다'를 누르세요.\n'흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
+            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "팔 물건은 오른쪽 인벤토리에서 클릭해 손에 들어요.\n검을 들고 '거래한다'를 누르세요. '흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
             goal = g => g.heldItem != null && IsSword(g.heldItem) ? "'거래한다'를 눌러 검 팔기" : "인벤토리에서 검을 클릭해 손에 들기",
             target = g => g.heldItem != null && IsSword(g.heldItem) ? Ui("trade") : Ui("item"),
             item = IsSword,
@@ -74,6 +75,7 @@ public static class FirstDaysGuide
         new Step { // 2
             talk = new[] { "이번엔 물건을 팔러 온 손님이에요.", "'거래한다'를 눌러 사 보세요.\n싸게 사서 비싸게 팔면, 그게 장사예요!\n(사기 싫은 물건이면 '거절'(Q)을 누르면 돼요)" },
             goal = g => "'거래한다'를 눌러 물건 사기",
+            guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Seller,
             target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 },
@@ -98,6 +100,7 @@ public static class FirstDaysGuide
             talk = new[] { "아, 이분은 전당 손님이에요!", "전당은 손님의 물건을 맡고 돈을 빌려주는 거예요.\n'거래한다'를 눌러 돈을 빌려줘 보세요.\n('흥정'으로 빌려줄 돈을 깎을 수도 있어요)" },
             goal = g => Cur != null && Cur.role == CustomerRole.Pawn ? "'거래한다'를 눌러 돈 빌려주기" : "'다음 손님'을 불러 전당 손님 맞기",
             target = g => Ui(Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
+            guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
         new Step { // 7 (MakeStep, 셋째 날)
@@ -122,15 +125,17 @@ public static class FirstDaysGuide
     };
 
     // ---- 처음 생길 때 한 번만 하는 안내 (튜토리얼이 끝난 뒤에도). 본 것은 stats에 저장
+    // 손님과 거래하는 중이 아닐 때 (영업 중이면 카운터가 빈 사이, 손님이 떠난 바로 뒤)
+    static bool Between => (!TradePanel.IsOpen || Cur == null) && Time.unscaledTime >= ReactUntil; // 조수의 한마디가 떠 있으면 끝난 뒤에
     static void Hints(GameManager gm)
     {
         var s = gm.stats;
-        if (!s.hintRep && !TradePanel.IsOpen && (gm.trust != 30 || gm.fame != 0 || gm.shady != 0))
+        if (!s.hintRep && Between &&(gm.trust != 30 || gm.fame != 0 || gm.shady != 0))
         {
             s.hintRep = true;
             Say("가게 평판이 바뀌었어요!\nC를 누르면 가게 평판을 볼 수 있어요.");
         }
-        if (!s.hintAch && !TradePanel.IsOpen && s.achieved != null && s.achieved.Count > 0)
+        if (!s.hintAch && Between &&s.achieved != null && s.achieved.Count > 0)
         {
             s.hintAch = true;
             Say("업적을 달성하셨네요!\nJ를 누르면 업적을 볼 수 있어요.");
@@ -295,8 +300,10 @@ public static class FirstDaysGuide
     public static int TalkPage => page;
     public static bool Introduced(GameManager gm) => talkedStep == gm.tutorialStep; // 이 단계의 말을 이미 했는가 (전엔 안내·화살표 안 보임)
     public static int TalkPages(GameManager gm) => pages.Length;
-    public static string Goal(GameManager gm) => Steps[gm.tutorialStep].goal(gm);
-    public static Target CurrentTarget(GameManager gm) => Steps[gm.tutorialStep].target(gm);
+    public static string Goal(GameManager gm) => WaitingNext(gm) ? "'다음 손님'을 눌러 손님 부르기" : Steps[gm.tutorialStep].goal(gm);
+    public static Target CurrentTarget(GameManager gm) => WaitingNext(gm) ? Ui("next") : Steps[gm.tutorialStep].target(gm);
+    // 이 단계의 손님(파는 손님·전당 손님)을 기다리는데 카운터가 비었음: '다음 손님'을 가리킴 (그동안 시간만 흐르지 않게)
+    public static bool WaitingNext(GameManager gm) => !Done(gm) && !Introduced(gm) && Steps[gm.tutorialStep].guest && TradePanel.IsOpen && Cur == null;
 
     // 다른 화면이 그린 버튼 위치를 알려 둠 (1920×1080 기준 좌표). 화살표가 가리킬 때 씀
     static readonly Dictionary<string, (Rect r, int frame)> marks = new Dictionary<string, (Rect, int)>();

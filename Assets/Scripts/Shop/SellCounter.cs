@@ -173,7 +173,11 @@ public class SellCounter : Interactable
                     gm.RecordSale(pay);
                     gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}" + (knightHint ? $"\n{c.displayName}: 강화한 검이었으면 두 배는 쳐 줬을 텐데..." : ""), knightHint ? 5f : 3.5f);
                     // 조수의 한마디: 시세보다 비싸게·싸게 팔았는가
-                    if (pay >= held.SellPrice * 1.25f) FirstDaysGuide.React(false, "와, 사장님 흥정 잘하시네요!", "그 값에 팔다니, 대단해요!", "드워프님보다 장사 잘하시는데요?");
+                    if (pay >= held.SellPrice * 1.25f)
+                    {
+                        if (c.haggled) FirstDaysGuide.React(false, "와, 사장님 흥정 잘하시네요!", "그 값에 팔다니, 대단해요!", "드워프님보다 장사 잘하시는데요?");
+                        else FirstDaysGuide.React(false, "손님이 후하게 쳐 주셨네요!", "좋은 값에 파셨어요!"); // 흥정 없이 손님이 원래 비싸게 쳐 준 것
+                    }
                     else if (pay < held.SellPrice * 0.9f) FirstDaysGuide.React(false, "조금 싸게 파신 것 같지만... 괜찮아요!", "다음엔 흥정을 더 해 봐요!");
                     if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "마법북 주문을 지켰어요");
                     CM.Finish(knightHint ? "다음엔 강화한 걸로 부탁하오" : "좋은 물건이네요!");

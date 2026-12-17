@@ -137,7 +137,11 @@ public class OpeningCutscene : MonoBehaviour
         if (dwarf != null) Destroy(dwarf.gameObject);
         if (assistant != null) Destroy(assistant.gameObject);
         if (map != null) Destroy(map);
-        player.Teleport(insidePos, insideRot);
+        // 가게 안 처음 자리에서 카운터를 바라보게 (첫 할 일이 카운터에서 가게 열기)
+        var counter = FindAnyObjectByType<SellCounter>();
+        var face = counter != null ? counter.transform.position - insidePos : Vector3.zero;
+        face.y = 0;
+        player.Teleport(insidePos, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : insideRot);
         Destroy(gameObject);
     }
 

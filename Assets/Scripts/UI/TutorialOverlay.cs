@@ -34,7 +34,7 @@ public class TutorialOverlay : MonoBehaviour
             if (e.type == EventType.MouseDown) { FirstDaysGuide.NextPage(); e.Use(); }
             else if (e.type == EventType.MouseUp || e.type == EventType.MouseDrag) e.Use();
         }
-        else if (FirstDaysGuide.Introduced(gm) && (!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
+        else if ((FirstDaysGuide.Introduced(gm) || FirstDaysGuide.WaitingNext(gm)) &&(!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
         {
             if (PanelStation.Current == null && !TravelMenu.IsOpen && FirstDaysGuide.Goal(gm) != "") DrawGoal(gm, sw, sh);
             if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
