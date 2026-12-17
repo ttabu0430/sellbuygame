@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 새 게임 오프닝: 모험가를 그만둔 주인공이 도시 골목을 돌고 돌아 지도를 보며 가게를 찾아오고, 옛 동료 드워프가 가게 앞에서 맞아 가게를 넘겨주고 떠남
+// 새 게임 오프닝: 모험에 지친 주인공이 가게를 내놓는다는 드워프의 편지를 받고, 도시 골목을 돌고 돌아 지도를 보며 가게를 찾아오고, 옛 동료 드워프가 가게 앞에서 맞아 가게를 넘겨주고 떠남
 // 인물이 움직이고, 말은 아래 대화 상자(TutorialOverlay.TalkBox)로 한 줄씩 (클릭·Space·Enter·E로 넘김)
 // 끝나면 주인공은 가게 안으로 들어가고, 조수의 튜토리얼이 이어짐 (FirstDaysGuide)
 // GameManager가 새 게임일 때(pendingIntro) 붙임. 도는 동안 플레이어 조작·튜토리얼은 멈춤
@@ -96,27 +96,23 @@ public class OpeningCutscene : MonoBehaviour
         StartCoroutine(MoveDwarf(DwarfAt, DwarfMeet, 2f));
         yield return Walk(WalkMid, WalkTo, 2f, () => dwarf.position + Vector3.up * 0.4f);
 
-        // 3) 인수인계
-        yield return Say(Me, "오랜만이야. 편지 받고 바로 왔어.");
-        yield return Say(Dwarf, "모험은 접었다믄서? 잘했네, 잘했어.\n몸 성할 때 그만두는 게 제일이여.");
-        yield return Say(Dwarf, "나는 이번에 고향으로 돌아가기로 했구먼.\n그래서 말인디... 이 전당포를 자네가 맡아 주게.");
-        yield return Say(Me, "전당포? 나는 무기 보는 눈밖에 없는데.");
-        yield return Say(Dwarf, "허허, 그거면 충분하네.\n나머진 하다 보면 다 배워지는 법이여.");
-        yield return Say(Dwarf, $"가게엔 내 밑에서 일하던 아이가 있네.\n갈 데 없는 아이니께, 잘 좀 부탁하네.");
+        // 3) 인수인계: 가게를 내놓는다는 편지를 받고 온 주인공에게 드워프가 가게를 넘겨줌
+        yield return Say(Me, "편지 받고 바로 왔어. 가게를 내놓는다며?");
+        yield return Say(Dwarf, "그려. 고향으로 돌아가기로 했구먼.\n자네가 맡아 준다니 한시름 놨네.");
+        yield return Say(Dwarf, "근디 모험은 정말 접은 겐가?");
+        yield return Say(Me, "응. 모험이고 던전이고 이제 지긋지긋해.");
+        yield return Say(Dwarf, "허허, 잘 생각했네.\n무기 보는 눈이면 장사도 금방 배울 걸세.");
+        yield return Say(Dwarf, "가게엔 내 밑에서 일하던 아이가 있네.\n갈 데 없는 아이니께, 잘 좀 부탁하네.");
         // 조수가 가게 모퉁이에서 달려 나와 끼어듦
         assistant = MakeBody("Assistant", AssistantHeight, new Color(0.85f, 0.75f, 0.55f));
         yield return MoveBody(assistant, AssistantFrom, AssistantMeet, AssistantHeight, 1.5f);
-        yield return Say(Helper, "앗, 사장님 오셨어요?");
-        yield return Say(Helper, $"안녕하세요! 저는 {FirstDaysGuide.AssistantName}예요.\n모르는 게 있으면 제가 다 가르쳐 드릴게요!");
+        yield return Say(Helper, $"안녕하세요, 사장님! 저는 {FirstDaysGuide.AssistantName}예요.\n모르는 게 있으면 제가 다 가르쳐 드릴게요!");
         yield return Say(Dwarf, "이 녀석 보게, 벌써부터 신이 났구먼.");
         yield return Say(Helper, "드워프님, 고향 가시면 술 좀 줄이세요!");
-        yield return Say(Dwarf, "이 녀석이 끝까지 잔소리구먼.");
-        yield return Say(Dwarf, $"임대료는 9월 {WeeklyBill.FirstPayDay}일부터 매주 월요일 아침에 내면 되네.\n11월 말까지 가게 잘 지켜 주게.");
+        yield return Say(Dwarf, $"끝까지 잔소리구먼.\n임대료는 9월 {WeeklyBill.FirstPayDay}일부터 매주 월요일 아침에 내면 되네.");
         yield return Say(Dwarf, "자, 열쇠 받게. 어디 보자...\n어느 게 창고 열쇠였더라...");
         yield return Say(Helper, "그거 제가 다 표시해 뒀어요.");
-        yield return Say(Dwarf, "그럼 됐구먼.\n가끔 들러서 들여다볼 테니께, 너무 걱정 말고.");
-        yield return Say(Me, "고마워. 잘 지켜 볼게.");
-        yield return Say(Dwarf, "그럼, 잘 있게나!");
+        yield return Say(Dwarf, "허허, 그럼 됐구먼.\n잘 지내게. 언젠간 한 번 들를지도 모르겄네.");
 
         // 4) 드워프가 떠남 (주인공은 뒷모습을 바라봄)
         float t = 0, dur = 3f;
@@ -127,8 +123,7 @@ public class OpeningCutscene : MonoBehaviour
 
         // 5) 조수가 첫 손님이 왔다고 알림 (주인공은 조수 쪽으로 돌아봄)
         Look(keep, assistant.position + Vector3.up * 0.4f);
-        yield return Say(Helper, "사장님, 오늘의 첫 손님이 왔어요!");
-        yield return Say(Helper, "거래를 해 볼까요?");
+        yield return Say(Helper, "사장님, 오늘의 첫 손님이 왔어요!\n거래를 해 볼까요?");
 
         yield return Say("", "그렇게 9월 1일, 당신의 전당포가 문을 열었어요.");
 

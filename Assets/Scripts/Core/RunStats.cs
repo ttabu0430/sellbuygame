@@ -22,12 +22,13 @@ public class RunStats
 
     // 처음 며칠 안내(FirstDaysGuide)에 쓰는 기록
     public bool openedShop;      // 가게를 열어 봤는가
-    public bool openedBag;       // 가방(Tab)을 열어 봤는가 (처음 할 일)
+    public bool openedBag;       // 인벤토리(Tab/I)를 열어 봤는가
     public int counterSold, counterBought; // 카운터에서 손님에게 판 횟수, 손님에게 산 횟수 (튜토리얼)
     public int trades;           // 카운터에서 손님과 사고판 횟수
     public int storeBuys;        // 일반 상점에서 산 횟수
     public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼)
     public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
+    public bool hintRep, hintAch, hintEvo, hintFake; // 조수가 평판(C)·업적(J)·진화 안내서(G)·가짜 조심을 알려 줬는가 (처음 한 번만)
     public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수
 
     // 진화·강화 기록 (업적)

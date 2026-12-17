@@ -10,19 +10,24 @@ public class TutorialOverlay : MonoBehaviour
     void OnGUI()
     {
         var gm = GameManager.Instance;
-        bool done = gm != null && FirstDaysGuide.Done(gm); // 끝난 뒤에도 조수의 따로 할 말(Say)은 그림
-        if (gm == null || (done && !FirstDaysGuide.Talking) || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        bool done = gm != null && FirstDaysGuide.Done(gm); // 끝난 뒤에도 조수의 따로 할 말(Say)·한마디(React)는 그림
+        if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        bool react = !FirstDaysGuide.Talking && Time.unscaledTime < FirstDaysGuide.ReactUntil;
+        if (done && !FirstDaysGuide.Talking && !react) return;
         GUI.depth = -100; // 맨 위
 
         UIScale.Apply();
         float sw = UIScale.W, sh = UIScale.H;
+        if (react) DrawReaction(sw, sh);
+        if (done && !FirstDaysGuide.Talking) { UIScale.Reset(); return; }
 
         if (FirstDaysGuide.Talking)
         {
             GUI.color = new Color(0, 0, 0, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            if (!done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
+            if (FirstDaysGuide.ExtraArrow != null) DrawUiArrow(FirstDaysGuide.ExtraArrow, sw); // 따로 하는 말이 버튼을 가리킬 때
+            else if (!done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
             DrawTalk(gm, sw, sh);
             // 대화 중엔 클릭이 다른 화면으로 가지 않게 여기서 받음
             var e = Event.current;
@@ -35,6 +40,21 @@ public class TutorialOverlay : MonoBehaviour
             if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
         }
         UIScale.Reset();
+    }
+
+    // 조수의 한마디: 게임을 멈추지 않는 작은 말 (아래 가운데, 할 일 한 줄보다 위)
+    void DrawReaction(float sw, float sh)
+    {
+        var name = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
+        var text = new GUIStyle(GUI.skin.label) { fontSize = 22 };
+        const float w = 640, h = 50;
+        var box = new Rect((sw - w) / 2, sh - 210, w, h);
+        GUI.color = new Color(0.05f, 0.04f, 0.03f, 0.85f);
+        GUI.DrawTexture(box, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        float nw = name.CalcSize(new GUIContent(FirstDaysGuide.AssistantName)).x;
+        GUI.Label(new Rect(box.x + 18, box.y + 12, nw + 4, 28), FirstDaysGuide.AssistantName, name);
+        GUI.Label(new Rect(box.x + 30 + nw, box.y + 10, w - nw - 40, 32), FirstDaysGuide.ReactText, text);
     }
 
     // 아래쪽 대화 상자
@@ -85,13 +105,7 @@ public class TutorialOverlay : MonoBehaviour
         float bob = Mathf.Sin(Time.unscaledTime * 6f) * 8f;
         var style = new GUIStyle(GUI.skin.label) { fontSize = 52, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
 
-        if (t.ui != null)
-        {
-            if (!FirstDaysGuide.TryGetMark(t.ui, out var r)) return;
-            if (r.center.x < sw / 2) Glyph("◀", new Vector2(r.xMax + 36 + bob, r.center.y), 0, style); // 왼쪽 패널 버튼: 오른쪽에서 가리킴
-            else Glyph("▼", new Vector2(r.center.x, r.y - 34 + bob), 0, style);                        // 그 밖: 위에서 가리킴
-            return;
-        }
+        if (t.ui != null) { DrawUiArrow(t.ui, sw); return; }
         if (t.world == null || TradePanel.IsOpen || InventoryWindow.IsOpen || PanelStation.Current != null) return;
         var cam = Camera.main;
         if (cam == null) return;
@@ -113,6 +127,16 @@ public class TutorialOverlay : MonoBehaviour
         var at = c + dir * (k + bob * 0.5f);
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f; // ▲가 dir을 향하게
         Glyph("▲", at, angle, style);
+    }
+
+    // 화면의 버튼·아이템 옆 화살표
+    static void DrawUiArrow(string id, float sw)
+    {
+        if (!FirstDaysGuide.TryGetMark(id, out var r)) return;
+        float bob = Mathf.Sin(Time.unscaledTime * 6f) * 8f;
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 52, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        if (r.center.x < sw / 2) Glyph("◀", new Vector2(r.xMax + 36 + bob, r.center.y), 0, style); // 왼쪽 패널 버튼: 오른쪽에서 가리킴
+        else Glyph("▼", new Vector2(r.center.x, r.y - 34 + bob), 0, style);                        // 그 밖: 위에서 가리킴
     }
 
     static void Glyph(string g, Vector2 at, float angle, GUIStyle style)

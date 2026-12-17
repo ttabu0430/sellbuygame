@@ -28,7 +28,7 @@ public class InventoryWindow : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsOpen || TravelMenu.IsOpen || FirstDaysGuide.Talking) return;
-        if (kb.tabKey.wasPressedThisFrame && !Docked) SetOpen(!IsOpen); // 영업·모루 화면에선 항상 열려 있음
+        if ((kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame) && !Docked) SetOpen(!IsOpen); // Tab·I로 열고 닫음. 영업·모루 화면에선 항상 열려 있음
         if (Docked && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
         if (IsOpen && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
     }

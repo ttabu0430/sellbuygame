@@ -270,6 +270,7 @@ public class EnhanceAnvil : Interactable
             slot.certified = false; // 단계가 바뀌면 감정서는 무효
             gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
             gm.ShowMessage($"깡! 강화 성공 → {slot.Name}");
+            FirstDaysGuide.React(false, "성공이에요! 망치질 솜씨 좋으신데요?", "깡! 소리가 좋았어요!");
             visual.name = slot.Name;
             StartCoroutine(Punch(visual.transform));
             result = StrikeResult.Success;
@@ -277,6 +278,7 @@ public class EnhanceAnvil : Interactable
         else if (Random.Range(0, 100) < DestroyOnFail)
         {
             gm.ShowMessage($"와장창! {slot.Name}이(가) 부서졌어요...");
+            FirstDaysGuide.React(true, "앗... 괜찮아요. 드워프님도 처음엔 자주 부수셨대요.");
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();
@@ -288,12 +290,14 @@ public class EnhanceAnvil : Interactable
             slot.level--;
             slot.certified = false;
             gm.ShowMessage($"강화 실패... 단계 하락 → {slot.Name}");
+            FirstDaysGuide.React(false, "아깝다... 다음엔 될 거예요!");
             visual.name = slot.Name;
             result = StrikeResult.Drop;
         }
         else
         {
             gm.ShowMessage("팅... 강화 실패");
+            FirstDaysGuide.React(false, "아깝다... 다음엔 될 거예요!", "괜찮아요, 한 번 더 해 봐요!");
             result = StrikeResult.Fail;
         }
 

@@ -131,6 +131,9 @@ public class SellCounter : Interactable
                 if (isMaterial) gm.AddStock(c.offer.recipe.name, c.offer.count); // 재료는 재료 창고로
                 else gm.AddItem(c.offer);
                 gm.ShowMessage($"{c.offer.Name} 구매! -{c.askPrice} G");
+                int worth = c.offer.SellPrice; // 조수의 한마디: 시세보다 싸게·비싸게 샀는가
+                if (c.askPrice <= worth * 0.6f) FirstDaysGuide.React(false, "싸게 잘 사셨어요!", "와, 그 값이면 거저예요!");
+                else if (c.askPrice >= worth) FirstDaysGuide.React(false, "음... 조금 비싸게 사신 것 같아요.", "시세보다 비싸게 사셨어요. 흥정도 해 보세요!");
                 gm.stats.trades++;
                 gm.stats.counterBought++;
                 CM.Finish("거래 고마워요!");
@@ -169,6 +172,9 @@ public class SellCounter : Interactable
                     gm.gold += pay;
                     gm.RecordSale(pay);
                     gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}" + (knightHint ? $"\n{c.displayName}: 강화한 검이었으면 두 배는 쳐 줬을 텐데..." : ""), knightHint ? 5f : 3.5f);
+                    // 조수의 한마디: 시세보다 비싸게·싸게 팔았는가
+                    if (pay >= held.SellPrice * 1.25f) FirstDaysGuide.React(false, "와, 사장님 흥정 잘하시네요!", "그 값에 팔다니, 대단해요!", "드워프님보다 장사 잘하시는데요?");
+                    else if (pay < held.SellPrice * 0.9f) FirstDaysGuide.React(false, "조금 싸게 파신 것 같지만... 괜찮아요!", "다음엔 흥정을 더 해 봐요!");
                     if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "마법북 주문을 지켰어요");
                     CM.Finish(knightHint ? "다음엔 강화한 걸로 부탁하오" : "좋은 물건이네요!");
                 }
@@ -179,7 +185,11 @@ public class SellCounter : Interactable
                 if (gm.gold < c.askPrice) { gm.ShowMessage("골드가 부족해요"); return; }
                 gm.gold -= c.askPrice;
                 var t = CM.AcceptPawn(c);
-                if (gm.tutorialStep == FirstDaysGuide.PawnStep) t.willReturn = true; // 튜토리얼 전당 손님은 꼭 찾으러 옴
+                if (gm.tutorialStep == FirstDaysGuide.PawnStep)
+                {
+                    t.willReturn = true; // 튜토리얼 전당 손님은 꼭 찾으러 옴
+                    FirstDaysGuide.Say("잘하셨어요! 며칠 뒤에 손님이 이자를 붙여 갚고\n물건을 찾아갈 거예요.", "약속한 날까지 안 오면, 맡긴 물건은 가게 것이 돼요.");
+                }
                 gm.stats.pawned = true;
                 Reputation.Add(Reputation.Kind.Trust, 1, "전당 손님에게 돈을 빌려줬어요");
                 gm.ShowMessage($"{c.offer.Name}을(를) 맡고 {c.askPrice} G 빌려줬어요 ({t.dueIn}일 뒤 {t.repay} G에 찾으러 오기로 했어요)");
@@ -330,6 +340,7 @@ public class SellCounter : Interactable
             Reputation.Add(Reputation.Kind.Trust, -2, "바가지에 손님이 화가 나서 떠났어요");
             Characters.Change(c, -8, "바가지에 화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}: {price} G? 바가지도 정도가 있지!");
+            FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 부르셨나 봐요.");
             CM.Finish("이런 가게엔 다시 안 와요!");
         }
         else gm.ShowMessage($"{c.displayName}: {price} G는 너무 비싸요. 좀 더 낮춰 봐요");
@@ -355,6 +366,7 @@ public class SellCounter : Interactable
             Reputation.Add(Reputation.Kind.Trust, -2, "손님이 화가 나서 떠났어요");
             Characters.Change(c, -8, "화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
+            FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 미셨나 봐요.");
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
         else gm.ShowMessage($"{c.displayName}: \"{say}\" (한 번 더 밀면 떠날지도 몰라요)");
