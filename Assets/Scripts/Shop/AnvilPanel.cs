@@ -15,6 +15,7 @@ public class AnvilPanel : MonoBehaviour
 
     EnhanceAnvil anvil;
     Renderer label;                     // '강화 모루' 글자: 화면을 가리므로 모루 화면에선 숨김
+    public const float PanelRight = 20 + 480;  // 패널 오른쪽 끝 (조수 대화 상자를 이 오른쪽에 둠)
     Rect panelRect;                     // 패널 영역 (1920×1080 기준) - 여기 클릭은 망치질로 안 침
 
     // 망치질할 때 모루 위에 잠깐 뜨는 글자

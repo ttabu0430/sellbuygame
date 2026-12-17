@@ -4,7 +4,7 @@ using UnityEngine;
 //  - Interact(거래한다): 판매 손님 구매 / 구매 손님에게 판매 / 전당 빌려주기·돌려주기 / 경비병 검사 / 거지 돈 주기
 //  - Haggle(흥정): 판매·전당 손님은 깎기, 구매 손님은 올리기
 //  - AltInteract(거절): 거절·돌려보내기 / 경비병 뇌물 / 거지 쫓아내기
-//  - 손님이 없을 때 AltInteract: 손에 든 물건을 도매상에 헐값(시세 50%) 처분
+//  - 손님이 없을 때: 고른 물건을 도매상에 헐값(시세 50%) 처분 (WholesaleItem)
 public class SellCounter : Interactable
 {
     public float wholesaleRate = 0.5f;
@@ -28,8 +28,27 @@ public class SellCounter : Interactable
         return c != null && c.Arrived ? c : null;
     }
 
-    // 구매 손님에게 팔 물건: 진열품 손님이면 진열대 물건, 아니면 손에 든 물건
-    Item SaleItem(Customer c) => c.display != null ? c.display.item : GM.heldItem;
+    // 구매 손님에게 팔 물건: 진열품 손님이면 진열대 물건, 손님에게 끌어다 놓은 물건이 있으면 그것,
+    // 아니면 손님이 원하는 물건(초록 테두리) 중 가장 비싸게 쳐 주는 것 (같으면 가판대 것 먼저)
+    Item dropped;
+    public Item SaleItem(Customer c)
+    {
+        if (c == null) return null;
+        if (c.display != null) return c.display.item;
+        if (dropped != null) return dropped;
+        Item best = null;
+        foreach (var list in new[] { GM.shelf, GM.bag })
+            foreach (var it in list)
+                if (c.Accepts(it) && (best == null || c.PayFor(it) > c.PayFor(best))) best = it;
+        return best;
+    }
+
+    // 물건을 손님에게 끌어다 놓음: 그 물건으로 판매 (거래한다와 같음)
+    public void SellDropped(Item item)
+    {
+        dropped = item;
+        try { Interact(); } finally { dropped = null; }
+    }
 
     public int Wholesale(Item item) => item.fake ? 1 : Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * wholesaleRate));
 
@@ -39,7 +58,7 @@ public class SellCounter : Interactable
     // 손님 설명 (거래 패널에 표시)
     public string Describe(Customer c)
     {
-        var held = GM.heldItem;
+        var held = SaleItem(c);
         switch (c.role)
         {
             case CustomerRole.Seller:
@@ -48,8 +67,8 @@ public class SellCounter : Interactable
                 if (c.display != null)
                     return $"진열대의 {c.display.item.Name}을(를) 보고 왔어요\n{c.PayFor(c.display.item)} G에 사겠대요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)";
                 return $"{c.wantText}을(를) 구해요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)\n"
-                     + (c.Accepts(held) ? $"손에 든 {held.Name}: {c.PayFor(held)} G에 사겠대요"
-                                        : "인벤토리에서 원하는 물건을 클릭해 손에 드세요");
+                     + (c.Accepts(held) ? $"팔 물건: {held.Name} ({(GM.shelf.Contains(held) ? "가판대" : "인벤토리")}) · {c.PayFor(held)} G에 사겠대요"
+                                        : "원하는 물건이 가판대·인벤토리에 없어요");
             case CustomerRole.Pawn:
                 return $"{c.offer.Name}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CustomerManager.PawnInterest))} G)";
             case CustomerRole.Redeem:
@@ -73,13 +92,13 @@ public class SellCounter : Interactable
     // '거래한다' 버튼 글씨
     public string PrimaryLabel(Customer c)
     {
-        var held = GM.heldItem;
+        var held = SaleItem(c);
         switch (c.role)
         {
             case CustomerRole.Seller: return $"거래한다 (구매 -{c.askPrice} G)";
             case CustomerRole.Buyer:
                 if (c.display != null) return $"거래한다 (진열품 판매 +{c.PayFor(c.display.item)} G)";
-                return c.Accepts(held) ? $"거래한다 (판매 +{c.PayFor(held)} G)" : "거래한다 (원하는 물건을 드세요)";
+                return c.Accepts(held) ? $"거래한다 ({held.Name} 판매 +{c.PayFor(held)} G)" : "거래한다 (원하는 물건이 없어요)";
             case CustomerRole.Pawn:   return $"거래한다 (빌려주기 -{c.askPrice} G)";
             case CustomerRole.Redeem: return $"거래한다 (돌려주기 +{c.ticket.repay} G)";
             case CustomerRole.Guard:  return "검사 받기";
@@ -160,7 +179,7 @@ public class SellCounter : Interactable
                 bool knightHint = gm.day == 1 && c.typeName == "기사" && held.recipe.type == ItemType.Weapon && held.level == 0; // 첫날 기사: 강화를 배울 이유
                 RepForSale(c, held, pay);
                 if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
-                else gm.heldItem = null;
+                else gm.RemoveItem(held); // 가판대나 인벤토리에서 빠짐
                 if (c.royal && !c.haggled)
                 {
                     int bonus = Mathf.RoundToInt(Mathf.Min(RoyalBonusMax, held.recipe.sellPrice * RoyalBonus) * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
@@ -332,7 +351,7 @@ public class SellCounter : Interactable
         if (!TradePanel.IsOpen) return;
         var c = Ready();
         var gm = GM;
-        if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건을 드세요"); return; }
+        if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건이 가판대·인벤토리에 없어요"); return; }
         price = Mathf.Max(1, price);
         var item = SaleItem(c);
 
@@ -384,18 +403,7 @@ public class SellCounter : Interactable
         var c = Ready();
         var gm = GM;
 
-        if (c == null)
-        {
-            if (gm.heldItem == null) return;
-            var item = gm.heldItem;
-            int price = Wholesale(item);
-            gm.gold += price;
-            gm.RecordSale(price);
-            gm.heldItem = null;
-            string profit = gm.RecordDeal(item, price);
-            gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G{profit}", 3.5f);
-            return;
-        }
+        if (c == null) return; // 손님이 없을 때 도매 처분은 WholesaleItem (거래 패널에서 물건을 고름)
 
         switch (c.role)
         {
@@ -433,6 +441,19 @@ public class SellCounter : Interactable
                 CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
                 return;
         }
+    }
+
+    // 손님이 없을 때: 고른 물건을 도매상에 헐값 처분 (거래 패널의 '도매 처분' → 인벤토리에서 고르기)
+    public void WholesaleItem(Item item)
+    {
+        var gm = GM;
+        if (!TradePanel.IsOpen || Ready() != null || item == null || !gm.Owns(item)) return;
+        int price = Wholesale(item);
+        gm.RemoveItem(item);
+        gm.gold += price;
+        gm.RecordSale(price);
+        string profit = gm.RecordDeal(item, price);
+        gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 1 G밖에 못 드려요" : $"{item.Name} 도매 처분 +{price} G{profit}", 3.5f);
     }
 
     // 손님이 너무 오래 기다림: 화내며 떠남. 경비병은 바로 검사

@@ -5,7 +5,7 @@ using UnityEngine;
 // 저장: 게임 상태 전체를 저장 칸 파일에 씀 (Application.persistentDataPath)
 // 칸: 자동 저장(save_auto.json, 덮어쓰기 전용 고정 칸) + 직접 저장 1~5번(save_slot1~5.json)
 // - 골드, 날짜, 낮·밤, 알게 된 장소, 재료 창고
-// - 가방 속 아이템 (위치·회전·손에 든 것 포함), 진열대 물건, 모루 위 무기, 맡아 둔 전당 물건
+// - 가방 속 아이템 (위치·회전), 진열대 물건, 모루 위 무기, 맡아 둔 전당 물건
 // 자동 저장(10초마다·잠잘 때·게임 끌 때)은 자동 저장 칸만 덮어씀
 // 예전 방식(PlayerPrefs)으로 저장된 기록이 있으면 처음 불러올 때 옮겨 옴
 public static class SaveSystem
@@ -83,9 +83,7 @@ public static class SaveSystem
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
         public List<ItemData> bag = new List<ItemData>();
-        public int heldIndex = -1;                      // 가방 목록에서 손에 든 아이템 번호
         public List<ItemData> shelf = new List<ItemData>(); // 가게 재고(가판대)
-        public int heldShelfIndex = -1;                 // 가판대에서 손에 든 아이템 번호
         public List<StandData> stands = new List<StandData>();
         public ItemData anvil;                           // 모루 위 무기 (없으면 recipe가 빈 칸)
         public List<TicketData> tickets = new List<TicketData>();
@@ -154,9 +152,7 @@ public static class SaveSystem
             d.stockCounts.Add(gm.stock[i]);
         }
         foreach (var it in gm.bag) d.bag.Add(ToData(it));
-        d.heldIndex = gm.heldItem != null ? gm.bag.IndexOf(gm.heldItem) : -1;
         foreach (var it in gm.shelf) d.shelf.Add(ToData(it));
-        d.heldShelfIndex = gm.heldItem != null ? gm.shelf.IndexOf(gm.heldItem) : -1;
 
         var stands = SortedStands();
         for (int i = 0; i < stands.Count; i++)
@@ -268,14 +264,12 @@ public static class SaveSystem
         }
 
         gm.bag.Clear();
-        Item held = null;
         for (int i = 0; i < d.bag.Count; i++)
         {
             var it = FromData(gm, d.bag[i]);
             if (it == null) continue; // 없어진 아이템 종류는 건너뜀
             if (!gm.Fits(it, it.x, it.y, it.rotated, null)) { if (!gm.CanFit(it)) continue; gm.AddItem(it); }
             else gm.bag.Add(it);
-            if (i == d.heldIndex) held = it;
         }
         gm.shelf.Clear();
         for (int i = 0; i < d.shelf.Count; i++)
@@ -284,9 +278,7 @@ public static class SaveSystem
             if (it == null) continue;
             if (!gm.Fits(it, it.x, it.y, it.rotated, null, gm.shelf)) { if (!gm.AddToShelf(it)) continue; }
             else gm.shelf.Add(it);
-            if (i == d.heldShelfIndex) held = it;
         }
-        gm.Select(held);
         pending = d;
         // 옛 방식(PlayerPrefs) 기록에는 물건이 없음 → 시작 물건을 줌 (안 주면 첫날 팔 게 없음)
         if (legacy && gm.bag.Count == 0) gm.GiveStartingKit();

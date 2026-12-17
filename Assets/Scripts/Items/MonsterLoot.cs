@@ -63,7 +63,7 @@ public static class MonsterLoot
                 var size = Sizes[tier][(h >> 8) % 4];
                 var color = banned ? new Color(0.35f, 0.05f, 0.08f)
                                    : Color.Lerp(TierColors[tier], new Color(((h >> 4) & 255) / 255f, ((h >> 12) & 255) / 255f, ((h >> 20) & 255) / 255f), 0.25f);
-                float s = 0.07f + 0.03f * Mathf.Max(size.x, size.y); // 손에 들었을 때 크기 (0.10 ~ 0.16)
+                float s = 0.07f + 0.03f * Mathf.Max(size.x, size.y); // 진열대·모루 위 모양 크기 (0.10 ~ 0.16)
                 list.Add(new ItemRecipe
                 {
                     name = loot,
@@ -74,7 +74,7 @@ public static class MonsterLoot
                     size = size,
                     shape = Shapes[(h >> 16) % 4],
                     color = color,
-                    heldScale = new Vector3(s, s * (size.y >= size.x ? 1.2f : 0.8f), s),
+                    modelScale = new Vector3(s, s * (size.y >= size.x ? 1.2f : 0.8f), s),
                     contraband = banned,
                 });
             }

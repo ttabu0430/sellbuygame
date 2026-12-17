@@ -45,7 +45,7 @@ public class TradePanel : MonoBehaviour
 
         // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
         if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
-            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템의 목록이에요.", "드워프님이 팔다 남긴 물건들이에요.\n여기 물건도 클릭해서 손에 들고 '거래한다'를 누르거나,\n손님에게 끌어다 놓으면 바로 팔 수 있어요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요!");
+            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템의 목록이에요.", "드워프님이 팔다 남긴 물건들이에요.\n손님이 찾는 물건이 있으면 '거래한다'를 누르거나,\n물건을 손님에게 끌어다 놓으면 바로 팔 수 있어요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요!");
         InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 손님에게 끌어다 놓아 팔기
         GameManager.Instance.stats.openedShop = true;
         if (cm.Current == null) cm.CallNext();
@@ -59,20 +59,20 @@ public class TradePanel : MonoBehaviour
         if (counterLabel != null) counterLabel.enabled = true;
         IsOpen = false;
         InventoryWindow.DropOutside = null;
+        InventoryWindow.CancelPick();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         GameManager.Instance.StartNight();
     }
 
-    // 인벤토리 창 밖에 아이템을 놓았을 때: 놓은 곳이 카운터 손님 몸 위면 그 물건을 들고 '거래한다'와 똑같이 팖
+    // 인벤토리 창 밖에 아이템을 놓았을 때: 놓은 곳이 카운터 손님 몸 위면 그 물건으로 '거래한다'와 똑같이 팖
     bool DropOnCustomer(Item item, Vector2 screenPos)
     {
         var c = counter != null ? counter.Ready() : null;
         if (c == null || !OverCustomer(c, screenPos)) return false;
         var gm = GameManager.Instance;
-        gm.Select(item);
         if (c.role != CustomerRole.Buyer) { gm.ShowMessage($"{c.displayName}은(는) 물건을 사러 온 손님이 아니에요"); return false; }
-        counter.Interact(); // 판매 버튼과 같은 처리 (원하지 않는 물건이면 안내만 나옴)
+        counter.SellDropped(item); // 판매 버튼과 같은 처리 (원하지 않는 물건이면 안내만 나옴)
         return true;
     }
 
@@ -140,7 +140,7 @@ public class TradePanel : MonoBehaviour
         var gmc = GameManager.Instance;
         GUI.Label(new Rect(x, y, w, 36), "영업 중", title);
         var clockStyle = new GUIStyle(title) { fontSize = 22, alignment = TextAnchor.MiddleRight, normal = { textColor = gmc.AfterHours ? new Color(1f, 0.55f, 0.5f) : Color.white } };
-        GUI.Label(new Rect(x, y, w, 36), gmc.AfterHours ? "마지막 손님" : GameManager.ClockText(gmc.clock) + $" ({GameManager.CloseTime / 60 - 12}시 마감)", clockStyle);
+        GUI.Label(new Rect(x, y, w, 36), gmc.AfterHours ? "마지막 손님" : LeftText(GameManager.CloseTime - gmc.clock), clockStyle); // 지금 시각은 왼쪽 위에 있으니 여기엔 남은 시간만
         y += 44;
 
         var c = counter.Ready();
@@ -168,6 +168,7 @@ public class TradePanel : MonoBehaviour
                 if (c.nag != "") { GUI.Label(new Rect(x, y, w, 24), $"\"{c.nag}\"", new GUIStyle(small) { normal = { textColor = new Color(1f, 0.8f, 0.4f) } }); y += 24; }
             }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
+            if (c.Mood != "") { GUI.Label(new Rect(x, y, w, 24), c.Mood, new GUIStyle(small) { normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 26; } // 흥정 중 손님 기색 (머리 위엔 이름만)
             GUI.Label(new Rect(x, y, w, 80), counter.Describe(c), body);
             y += 90;
         }
@@ -178,10 +179,10 @@ public class TradePanel : MonoBehaviour
             y += 90;
         }
 
-        GUI.Label(new Rect(x, y, w, 26), $"손에 든 것: {(gm.heldItem != null ? gm.heldItem.Name : "없음")}", small);
-        y += 34;
+        y += 8;
 
         const float bh = 54, gap = 10;
+        if (cm.Current != null && InventoryWindow.Picking) InventoryWindow.CancelPick(); // 고르는 중에 손님이 오면 도매 고르기는 취소
         if (c != null)
         {
             FirstDaysGuide.Mark("trade", new Rect(x, y, w, bh)); // 튜토리얼 화살표
@@ -191,7 +192,7 @@ public class TradePanel : MonoBehaviour
             // 구매 손님에게 팔 때: 내가 값을 불러 보기
             if (counter.CanAsk(c))
             {
-                var item = c.display != null ? c.display.item : gm.heldItem;
+                var item = counter.SaleItem(c);
                 if (askFor != c || askItem != item) { askFor = c; askItem = item; ask = counter.CurrentOffer(c); }
                 GUI.Label(new Rect(x, y, w, 26), $"내가 부르는 값: <b>{ask} G</b>  <size=14>(시세 {item.SellPrice} G, 손님 제시 {counter.CurrentOffer(c)} G)</size>", new GUIStyle(body) { richText = true });
                 y += 30;
@@ -240,25 +241,39 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
         }
-        else if (cm.Current == null && gm.heldItem != null)
+        else if (cm.Current == null && gm.AnyOwned(_ => true))
         {
-            // 손님이 없을 때: 손에 든 물건 도매 처분
-            if (GUI.Button(new Rect(x, y, w, bh), $"{gm.heldItem.Name} 도매 처분 (+{counter.Wholesale(gm.heldItem)} G)", btn)) counter.AltInteract();
+            // 손님이 없을 때: 인벤토리·가판대에서 물건을 골라 도매 처분
+            bool picking = InventoryWindow.Picking;
+            if (GUI.Button(new Rect(x, y, w, bh), picking ? "도매 처분 취소" : "도매 처분 (물건 고르기, 시세의 50%)", btn))
+            {
+                if (picking) InventoryWindow.CancelPick();
+                else InventoryWindow.Pick("도매상에 넘길 물건을 클릭하세요", null, counter.WholesaleItem);
+            }
             y += bh + gap;
         }
 
-        // 다음 손님: 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름
+        // 메시지 (거래 버튼들 아래 빈 곳)
+        float nextY = panel.yMax - (bh + 16) - (bh + gap);
+        if (!string.IsNullOrEmpty(gm.Message))
+            GUI.Label(new Rect(x, y, w, Mathf.Min(150, nextY - y - gap)), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
+
+        // 다음 손님: 손님이 4초 뒤 알아서 오므로 자주 누르지 않음 → 거래 버튼과 떨어진 아래쪽, '영업 종료' 바로 위
+        // 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름
         bool canNext = cm.Current == null || (c != null && counter.RefuseLabel(c) != null && c.role != CustomerRole.Guard);
         GUI.enabled = !FirstDaysGuide.Talking && canNext;
-        FirstDaysGuide.Mark("next", new Rect(x, y, w, bh));
-        if (GUI.Button(new Rect(x, y, w, bh), c != null ? "다음 손님 (지금 손님은 돌려보냄)" : "다음 손님", btn)) NextCustomer();
+        FirstDaysGuide.Mark("next", new Rect(x, nextY, w, bh));
+        if (GUI.Button(new Rect(x, nextY, w, bh), c != null ? "다음 손님 (지금 손님은 돌려보냄)" : "다음 손님", btn)) NextCustomer();
         GUI.enabled = !FirstDaysGuide.Talking;
-        y += bh + gap;
-
-        // 메시지
-        if (!string.IsNullOrEmpty(gm.Message))
-            GUI.Label(new Rect(x, y, w, 150), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
 
         if (GUI.Button(new Rect(x, panel.yMax - bh - 16, w, bh), "영업 종료", btn)) Close();
+    }
+
+    // 마감까지 남은 시간 (분 → "마감까지 3시간 20분")
+    static string LeftText(int minutes)
+    {
+        minutes = Mathf.Max(0, minutes);
+        int h = minutes / 60, m = minutes % 60;
+        return "마감까지 " + (h > 0 ? $"{h}시간" + (m > 0 ? $" {m}분" : "") : $"{m}분");
     }
 }

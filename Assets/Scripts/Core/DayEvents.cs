@@ -52,10 +52,10 @@ public static class DayEvents
             return "밤사이 도둑이 들었지만 자물쇠가 막아 줬어요 (자물쇠는 부서졌어요)";
         }
         string tip = $"\n<size=18>신뢰가 {GuardTrust} 이상이거나 자물쇠(일반 상점)가 있으면 막을 수 있어요</size>";
-        // 싼 물건 하나 (손에 든 것 말고), 가방이 비었거나 반반 확률로 돈 일부
+        // 싼 물건 하나, 가방이 비었거나 반반 확률로 돈 일부
         Item pick = null;
         foreach (var it in gm.AllOwned(_ => true)) // 가방·가판대
-            if (it != gm.heldItem && it.SellPrice > 0 && (pick == null || it.SellPrice < pick.SellPrice)) pick = it;
+            if (it.SellPrice > 0 && (pick == null || it.SellPrice < pick.SellPrice)) pick = it;
         if (pick != null && (gm.gold <= 0 || Random.value < 0.5f))
         {
             gm.RemoveItem(pick);

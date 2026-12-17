@@ -25,8 +25,8 @@ public class ItemRecipe
     public int tier;            // 마법북 단계 (0 초급, 1 중급, 2 상급), 전리품·약초·물약 희귀도 (0 흔함 ~ 2 귀함)
     public PrimitiveType shape;
     public Color color;
-    public Vector3 heldScale = Vector3.one * 0.15f;
-    public Vector3 heldRotation;
+    [UnityEngine.Serialization.FormerlySerializedAs("heldScale")] public Vector3 modelScale = Vector3.one * 0.15f;   // 진열대·모루 위에 올렸을 때 모양 크기
+    [UnityEngine.Serialization.FormerlySerializedAs("heldRotation")] public Vector3 modelRotation;
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
     public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 불길한 몬스터 전리품 22개 (MonsterLoot.Contraband)
 
@@ -217,14 +217,13 @@ public class GameManager : MonoBehaviour
         SaveSystem.Save(this);
     }
 
-    // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치. 고른 아이템이 곧 손에 든 아이템
-    // 가게 재고(가판대, shelf): 가게에 두고 파는 물건. 영업 중엔 인벤토리 옆에 보이고, 여기서 골라도 바로 팔 수 있음
+    // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치 (손에 드는 기능은 없음: 1인칭으로 보기만 하고, 물건은 끌어다 놓아 씀)
+    // 가게 재고(가판대, shelf): 가게에 두고 파는 물건. 영업 중엔 인벤토리 옆에 보이고, 여기 물건도 바로 팔 수 있음
     // (가게에서 산 물건·가게 소유가 된 전당 물건은 가판대로. 다른 장소에 들고 가려면 인벤토리로 옮김)
     public const int GridW = 16, GridH = 10;
     public const int ShelfW = 10, ShelfH = 6;
     [System.NonSerialized] public List<Item> bag = new List<Item>();
     [System.NonSerialized] public List<Item> shelf = new List<Item>();
-    [System.NonSerialized] Item held;
 
     // 칸 크기 (가방·가판대)
     public Vector2Int GridOf(List<Item> list) => list == shelf ? new Vector2Int(ShelfW, ShelfH) : new Vector2Int(GridW, GridH);
@@ -233,24 +232,6 @@ public class GameManager : MonoBehaviour
     // 가방·가판대 물건 중 조건에 맞는 것이 있는가 / 모두
     public bool AnyOwned(System.Predicate<Item> match) => bag.Exists(match) || shelf.Exists(match);
     public List<Item> AllOwned(System.Predicate<Item> match) { var l = bag.FindAll(match); l.AddRange(shelf.FindAll(match)); return l; }
-
-    // 손에 든 아이템. null을 넣으면 가방(또는 가판대)에서 빼고, 새 아이템을 넣으면 손에 든 것과 바꿈
-    public Item heldItem
-    {
-        get => held;
-        set
-        {
-            if (value == null) { bag.Remove(held); shelf.Remove(held); held = null; return; }
-            int px = 0, py = 0; bool hadOld = held != null && bag.Contains(held);
-            if (hadOld) { px = held.x; py = held.y; bag.Remove(held); }
-            else if (held != null) shelf.Remove(held);
-            if (hadOld && Fits(value, px, py, value.rotated, null)) { value.x = px; value.y = py; bag.Add(value); }
-            else if (!TryPlace(value)) { held = null; return; }
-            held = value;
-        }
-    }
-
-    public void Select(Item item) => held = Owns(item) ? item : null;
 
     // 칸 (cx, cy)가 ignore 말고 다른 아이템으로 차 있는지 (list: 가방이 기본, 가판대면 shelf)
     public Item ItemAt(int cx, int cy, Item ignore = null, List<Item> list = null)
@@ -306,12 +287,11 @@ public class GameManager : MonoBehaviour
     // 가판대나 가방 어디든 들어갈 자리가 있는가 (가게에서 사는 물건)
     public bool CanStock(ItemRecipe recipe) => CanFit(recipe, shelf) || CanFit(recipe);
 
-    // 가방에 넣음. 손이 비어 있으면 바로 손에 듦. 자리가 없으면 false
+    // 가방에 넣음. 자리가 없으면 false
     public bool AddItem(Item item)
     {
         if (!TryPlace(item)) return false;
         if (item.cost < 0) item.cost = item.SellPrice; // 들인 돈을 모르는 물건(옛 기록·원정 전리품 등)은 들어온 때 시세로 침
-        if (held == null) held = item;
         return true;
     }
 
@@ -320,6 +300,52 @@ public class GameManager : MonoBehaviour
     {
         if (!TryPlace(item, shelf)) return AddItem(item);
         if (item.cost < 0) item.cost = item.SellPrice;
+        return true;
+    }
+
+    // 정리 방식 (인벤토리 오른쪽 클릭 메뉴): 위로/아래로 × 큰 것부터/작은 것부터
+    //  위로: 위·왼쪽부터 채움 / 아래로: 맨 아래 줄·왼쪽부터 채움
+    //  큰 것부터·작은 것부터: 차지하는 칸 수 순서 (같으면 분류 → 이름 → 강화 높은 순)
+
+    // 정리: 정한 순서대로 다시 놓음 (기본 방향 먼저, 안 들어가면 돌려서). 다 안 들어가면 원래대로 두고 false
+    public bool SortItems(List<Item> list, bool down, bool bigFirst)
+    {
+        var original = new List<Item>(list);
+        var old = original.ConvertAll(i => (i.x, i.y, i.rotated));
+        var items = new List<Item>(list);
+        System.Comparison<Item> byKind = (a, b) =>
+        {
+            if (a.recipe.type != b.recipe.type) return a.recipe.type.CompareTo(b.recipe.type);
+            int n = string.CompareOrdinal(a.recipe.name, b.recipe.name);
+            return n != 0 ? n : b.level.CompareTo(a.level);
+        };
+        items.Sort((a, b) =>
+        {
+            int area = (a.recipe.Size.x * a.recipe.Size.y).CompareTo(b.recipe.Size.x * b.recipe.Size.y);
+            if (area != 0) return bigFirst ? -area : area;
+            return byKind(a, b);
+        });
+        list.Clear();
+        var g = GridOf(list);
+        foreach (var it in items)
+        {
+            bool placed = false;
+            foreach (bool rot in new[] { false, true })
+            {
+                for (int i = 0; i < g.y && !placed; i++)
+                {
+                    int py = down ? g.y - 1 - i : i; // 아래로 정리는 맨 아래 줄부터
+                    for (int px = 0; px < g.x && !placed; px++)
+                        if (Fits(it, px, py, rot, null, list)) { it.x = px; it.y = py; it.rotated = rot; list.Add(it); placed = true; }
+                }
+                if (placed) break;
+            }
+            if (placed) continue;
+            list.Clear();
+            for (int i = 0; i < original.Count; i++) { original[i].x = old[i].x; original[i].y = old[i].y; original[i].rotated = old[i].rotated; }
+            list.AddRange(original);
+            return false;
+        }
         return true;
     }
 
@@ -339,21 +365,10 @@ public class GameManager : MonoBehaviour
     {
         bag.Remove(item);
         shelf.Remove(item);
-        if (held == item) held = null;
     }
 
-    // 손에 든 것 말고 같은 종류 아이템 (없으면 null)
-    public Item FindOther(ItemRecipe recipe) => bag.Find(i => i != held && i.recipe == recipe);
-
-    // 휠로 손에 들 아이템 바꾸기 (가방 위치 순서)
-    public void CycleHeld(int dir)
-    {
-        if (bag.Count == 0) { held = null; return; }
-        var order = new List<Item>(bag);
-        order.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
-        int i = held != null ? order.IndexOf(held) : -1;
-        held = order[((i + dir) % order.Count + order.Count) % order.Count];
-    }
+    // item 말고 같은 종류 아이템 (가방 먼저, 그다음 가판대. 없으면 null)
+    public Item FindOther(Item item) => bag.Find(i => i != item && i.recipe == item.recipe) ?? shelf.Find(i => i != item && i.recipe == item.recipe);
 
     [System.NonSerialized] public string prompt = "";
     string message = "";
@@ -373,50 +388,50 @@ public class GameManager : MonoBehaviour
     public List<ItemRecipe> weapons = new List<ItemRecipe>
     {
         new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 15, cost = new[] { new Cost("철광석", 2) },
-                         shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), heldScale = new Vector3(0.06f, 0.06f, 0.5f) },
+                         shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), modelScale = new Vector3(0.06f, 0.06f, 0.5f) },
         new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 18, cost = new[] { new Cost("나무", 2), new Cost("가죽", 1) },
-                         shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), heldScale = new Vector3(0.04f, 0.3f, 0.04f) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), modelScale = new Vector3(0.04f, 0.3f, 0.04f) },
         new ItemRecipe { name = "창", type = ItemType.Weapon, sellPrice = 20, cost = new[] { new Cost("나무", 1), new Cost("철광석", 2) },
-                         shape = PrimitiveType.Cylinder, color = new Color(0.45f, 0.3f, 0.15f), heldScale = new Vector3(0.03f, 0.4f, 0.03f), heldRotation = new Vector3(90, 0, 0) },
+                         shape = PrimitiveType.Cylinder, color = new Color(0.45f, 0.3f, 0.15f), modelScale = new Vector3(0.03f, 0.4f, 0.03f), modelRotation = new Vector3(90, 0, 0) },
     };
 
     // 전리품: 모험가가 던전에서 가져오는 석상과 사치품. 만들 수 없고 사고팔기만 함
     public List<ItemRecipe> treasures = new List<ItemRecipe>
     {
         new ItemRecipe { name = "은 술잔",        type = ItemType.Treasure, group = "사치품", tier = 0, sellPrice = 25,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.85f), heldScale = new Vector3(0.08f, 0.08f, 0.08f) },
+                         shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.85f), modelScale = new Vector3(0.08f, 0.08f, 0.08f) },
         new ItemRecipe { name = "금 목걸이",      type = ItemType.Treasure, group = "사치품", tier = 1, sellPrice = 60,
-                         shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), heldScale = new Vector3(0.12f, 0.03f, 0.12f) },
+                         shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), modelScale = new Vector3(0.12f, 0.03f, 0.12f) },
         new ItemRecipe { name = "보석 반지",      type = ItemType.Treasure, group = "사치품", tier = 2, sellPrice = 95,
-                         shape = PrimitiveType.Sphere, color = new Color(0.85f, 0.15f, 0.3f), heldScale = Vector3.one * 0.06f },
+                         shape = PrimitiveType.Sphere, color = new Color(0.85f, 0.15f, 0.3f), modelScale = Vector3.one * 0.06f },
         new ItemRecipe { name = "작은 석상",      type = ItemType.Treasure, group = "석상", tier = 0, sellPrice = 35,
-                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.6f, 0.58f), heldScale = new Vector3(0.1f, 0.12f, 0.1f) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.6f, 0.58f), modelScale = new Vector3(0.1f, 0.12f, 0.1f) },
         new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 110,
-                         shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), heldScale = new Vector3(0.12f, 0.2f, 0.12f) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), modelScale = new Vector3(0.12f, 0.2f, 0.12f) },
         new ItemRecipe { name = "고대 왕의 흉상", type = ItemType.Treasure, group = "석상", tier = 2, sellPrice = 220,
-                         shape = PrimitiveType.Cube, color = new Color(0.5f, 0.5f, 0.45f), heldScale = new Vector3(0.18f, 0.2f, 0.14f) },
+                         shape = PrimitiveType.Cube, color = new Color(0.5f, 0.5f, 0.45f), modelScale = new Vector3(0.18f, 0.2f, 0.14f) },
     };
 
     // 약초: 약초꾼이 캐 와서 팔고, 연금술사가 사 감 (tier 0 흔함 ~ 2 귀함)
     [System.NonSerialized] public List<ItemRecipe> herbs = new List<ItemRecipe>
     {
         new ItemRecipe { name = "들꽃 약초", type = ItemType.Herb, tier = 0, sellPrice = 8,
-                         shape = PrimitiveType.Capsule, color = new Color(0.45f, 0.75f, 0.3f), heldScale = new Vector3(0.05f, 0.1f, 0.05f) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.45f, 0.75f, 0.3f), modelScale = new Vector3(0.05f, 0.1f, 0.05f) },
         new ItemRecipe { name = "은빛 이끼", type = ItemType.Herb, tier = 1, sellPrice = 20,
-                         shape = PrimitiveType.Sphere, color = new Color(0.7f, 0.8f, 0.75f), heldScale = new Vector3(0.08f, 0.04f, 0.08f) },
+                         shape = PrimitiveType.Sphere, color = new Color(0.7f, 0.8f, 0.75f), modelScale = new Vector3(0.08f, 0.04f, 0.08f) },
         new ItemRecipe { name = "달빛 버섯", type = ItemType.Herb, tier = 2, sellPrice = 45,
-                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.55f, 0.9f), heldScale = new Vector3(0.07f, 0.08f, 0.07f) },
+                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.55f, 0.9f), modelScale = new Vector3(0.07f, 0.08f, 0.07f) },
     };
 
     // 물약: 연금술사가 만들어 팔고, 용사가 가끔 사 감
     [System.NonSerialized] public List<ItemRecipe> potions = new List<ItemRecipe>
     {
         new ItemRecipe { name = "회복 물약", type = ItemType.Potion, tier = 0, sellPrice = 25,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.9f, 0.2f, 0.25f), heldScale = new Vector3(0.05f, 0.07f, 0.05f) },
+                         shape = PrimitiveType.Cylinder, color = new Color(0.9f, 0.2f, 0.25f), modelScale = new Vector3(0.05f, 0.07f, 0.05f) },
         new ItemRecipe { name = "마나 물약", type = ItemType.Potion, tier = 1, sellPrice = 50,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.25f, 0.4f, 0.95f), heldScale = new Vector3(0.05f, 0.07f, 0.05f) },
+                         shape = PrimitiveType.Cylinder, color = new Color(0.25f, 0.4f, 0.95f), modelScale = new Vector3(0.05f, 0.07f, 0.05f) },
         new ItemRecipe { name = "엘릭서", type = ItemType.Potion, tier = 2, sellPrice = 120,
-                         shape = PrimitiveType.Cylinder, color = new Color(1f, 0.85f, 0.3f), heldScale = new Vector3(0.05f, 0.08f, 0.05f) },
+                         shape = PrimitiveType.Cylinder, color = new Color(1f, 0.85f, 0.3f), modelScale = new Vector3(0.05f, 0.08f, 0.05f) },
     };
 
     // 속성별 마법북 (초급 → 중급 → 상급). 같은 속성·단계 2권을 합성하면 다음 단계 1권
@@ -453,8 +468,8 @@ public class GameManager : MonoBehaviour
                 cost = new[] { new Cost("나무", 1), new Cost("가죽", 1) }, // 종이(나무) + 양피지 끈(가죽)
                 shape = PrimitiveType.Cylinder,
                 color = Color.Lerp(new Color(0.93f, 0.88f, 0.72f), e.color, 0.35f),
-                heldScale = new Vector3(0.05f, 0.12f, 0.05f),
-                heldRotation = new Vector3(0, 0, 90),
+                modelScale = new Vector3(0.05f, 0.12f, 0.05f),
+                modelRotation = new Vector3(0, 0, 90),
             });
         return list;
     }
@@ -475,7 +490,7 @@ public class GameManager : MonoBehaviour
                     cost = t == 0 ? new[] { new Cost("가죽", 1), new Cost("마력석", 1) } : new Cost[0],
                     shape = PrimitiveType.Cube,
                     color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
-                    heldScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),
+                    modelScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),
                 });
         return list;
     }
@@ -509,6 +524,7 @@ public class GameManager : MonoBehaviour
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
     void Start() => SaveSystem.LoadWorld(this);
+    void OnEnable() { if (GetComponent<HudMessage>() == null) gameObject.AddComponent<HudMessage>(); }
 
     // 저장 기록의 아이템 이름으로 설계도 찾기
     public ItemRecipe FindRecipe(ItemType type, string name)
@@ -621,11 +637,10 @@ public class GameManager : MonoBehaviour
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 
-        // 영업 중에는 거래 패널이 손에 든 것·메시지를 보여 주므로 나머지 생략
+        // 영업·모루 화면은 그 패널이 메시지를 보여 주므로 나머지 생략
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
 
-        GUI.Label(new Rect(20, 80, 500, 30), $"손에 든 것: {(heldItem != null ? heldItem.Name : "없음")}", big);
-        DailyGoals.Draw(this, big); // 오늘 목표 (손에 든 것 아래)
+        DailyGoals.Draw(this, big); // 오늘 목표 (재료 아래)
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
@@ -634,8 +649,7 @@ public class GameManager : MonoBehaviour
         if (!string.IsNullOrEmpty(prompt))
             GUI.Label(new Rect(0, sh / 2 + 30, sw, 30), prompt, center);
 
-        if (Time.time < messageTime)
-            GUI.Label(new Rect(0, sh / 2 + 65, sw, 90), message, new GUIStyle(center) { alignment = TextAnchor.UpperCenter }); // 두세 줄 메시지도 보이게 (위에서부터)
+        // 알림 글은 HudMessage가 창들 위에 그림 (인벤토리 등에 가려지지 않게)
 
         GUI.Label(new Rect(20, sh - 40, 1880, 30), FirstDaysGuide.Controls(this), big); // 튜토리얼 동안은 배운 키만
     }

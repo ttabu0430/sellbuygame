@@ -240,7 +240,7 @@ public static class WeaponEvolution
         {
             name = name, type = ItemType.Weapon, group = f != null ? f.name : "변이", tier = inf.stage,
             sellPrice = Mathf.Max(1, Mathf.RoundToInt(baseR.sellPrice * mul * v)),
-            shape = baseR.shape, color = c, heldScale = baseR.heldScale * (1f + inf.stage * 0.08f), heldRotation = baseR.heldRotation,
+            shape = baseR.shape, color = c, modelScale = baseR.modelScale * (1f + inf.stage * 0.08f), modelRotation = baseR.modelRotation,
             size = baseR.Size, contraband = (f != null && f.contraband) || alsoContraband,
         };
         all.Add(r);

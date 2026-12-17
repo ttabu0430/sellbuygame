@@ -188,19 +188,8 @@ public class Customer : MonoBehaviour
 
     void RefreshBubble()
     {
-        string body = role switch
-        {
-            CustomerRole.Seller => $"{offer.Name} 팝니다\n{askPrice} G",
-            CustomerRole.Buyer  => $"{wantText} 구해요\n시세의 {Mathf.RoundToInt(priceFactor * 100)}%",
-            CustomerRole.Pawn   => $"{offer.Name} 맡길게요\n{askPrice} G 빌려주세요",
-            CustomerRole.Redeem => $"{ticket.item.Name} 찾으러 왔어요\n{ticket.repay} G 갚을게요",
-            CustomerRole.Guard  => "장물 검사 나왔소",
-            CustomerRole.Beggar => $"한 푼만 줍쇼...\n{beggarAsk} G",
-            CustomerRole.Rumor  => "주인장, 재밌는 얘기 하나 해 줄까?",
-            CustomerRole.Order  => $"{order.book} 주문할게요\n{order.dueDay - GameManager.Instance.day}일 뒤에 찾으러 올게요",
-            _ => "",
-        };
-        bubble.text = $"{displayName}\n{body}{(remark != "" ? "\n" + remark : "")}{(Mood != "" ? "\n" + Mood : "")}{(nag != "" ? "\n" + nag : "")}";
+        // 머리 위엔 이름만 (원하는 것·값·기색·재촉은 왼쪽 거래 패널에 나와서 화면 가운데를 가리지 않게)
+        bubble.text = displayName;
     }
 
     public void Leave(string line)

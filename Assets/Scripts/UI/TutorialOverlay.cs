@@ -47,8 +47,9 @@ public class TutorialOverlay : MonoBehaviour
     {
         var name = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
         var text = new GUIStyle(GUI.skin.label) { fontSize = 22 };
-        const float w = 640, h = 50;
-        var box = new Rect((sw - w) / 2, sh - 210, w, h);
+        var (lx, lw) = Lane(sw, 640);
+        float w = lw, h = 50;
+        var box = new Rect(lx, sh - 210, w, h);
         GUI.color = new Color(0.05f, 0.04f, 0.03f, 0.85f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Color.white;
@@ -68,8 +69,9 @@ public class TutorialOverlay : MonoBehaviour
         var text = new GUIStyle(GUI.skin.label) { fontSize = 26, wordWrap = true, richText = true };
         var hint = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.LowerRight, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
 
-        float w = Mathf.Min(1200, sw - 80), h = 210;
-        var box = new Rect((sw - w) / 2, sh - h - 60, w, h);
+        var (lx, w) = Lane(sw, Mathf.Min(1200, sw - 80));
+        float h = 210;
+        var box = new Rect(lx, sh - h - 60, w, h);
         GUI.color = new Color(0.05f, 0.04f, 0.03f, 0.92f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Gold;
@@ -82,13 +84,28 @@ public class TutorialOverlay : MonoBehaviour
             n > 0 ? $"{p} / {n}   ·   클릭 · Space로 {(p < n ? "다음" : "닫기")} ▶" : "클릭 · Space로 다음 ▶", hint);
     }
 
-    // 지금 할 일 한 줄 (보통 위쪽 가운데, 영업 중엔 손님 말풍선을 가리지 않게 아래 가운데)
+    // 아래 가운데 상자가 놓일 가로 자리: 영업·모루 화면에서는 왼쪽 패널과 오른쪽 가판대·인벤토리 사이 (창을 가리지 않게)
+    static (float x, float w) Lane(float sw, float maxW)
+    {
+        float left = 40, right = sw - 40;
+        bool docked = (TradePanel.IsOpen || AnvilPanel.IsOpen) && !OpeningCutscene.Playing && InventoryWindow.PanelRect.width > 0;
+        if (docked)
+        {
+            left = (TradePanel.IsOpen ? 20 + TradePanel.Width : AnvilPanel.PanelRight) + 20;
+            right = InventoryWindow.PanelRect.x - 20;
+            if (InventoryWindow.ShelfRect.width > 0) right = Mathf.Min(right, InventoryWindow.ShelfRect.x - 20);
+        }
+        float w = Mathf.Min(maxW, right - left);
+        return (left + (right - left - w) / 2, w);
+    }
+
+    // 지금 할 일 한 줄 (어느 화면에서나 위쪽 가운데. 손님 머리 위엔 이름만 떠서 겹치지 않음)
     void DrawGoal(GameManager gm, float sw, float sh)
     {
         var head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, normal = { textColor = Gold } };
         var line = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true };
         const float w = 620, h = 70;
-        float x = (sw - w) / 2, y = TradePanel.IsOpen ? sh - h - 60 : 72;
+        float x = (sw - w) / 2, y = 72;
         GUI.color = new Color(0, 0, 0, 0.6f);
         GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
         GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.9f);

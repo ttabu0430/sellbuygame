@@ -28,6 +28,10 @@ public class PauseMenu : MonoBehaviour
         if (Achievements.IsOpen) { Achievements.Close(); return; }
         // 이동 메뉴가 열려 있으면 Esc는 이동 메뉴만 닫음
         if (TravelMenu.IsOpen) { TravelMenu.Instance.Close(); return; }
+        // 인벤토리 오른쪽 클릭 메뉴가 떠 있으면 메뉴만 닫음
+        if (InventoryWindow.MenuOpen) { InventoryWindow.CloseMenu(); return; }
+        // 물건을 고르는 중이면 고르기만 취소 (영업 화면의 도매 처분 등)
+        if (InventoryWindow.Picking) { InventoryWindow.CancelPick(); return; }
         // 인벤토리 창도 마찬가지
         if (InventoryWindow.IsOpen) { FindAnyObjectByType<InventoryWindow>().SetOpen(false); return; }
         // 모루 창: 무기가 올려져 있으면 회수 → 한 번 더 누르면 모루 닫기 → 그다음에 일시정지 메뉴

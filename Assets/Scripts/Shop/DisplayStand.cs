@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 진열대: 손에 든 물건을 E로 올려 두고, 다시 E로 가져옴 (진열 중엔 인벤토리에서 빠짐)
+// 진열대: E → 인벤토리에서 물건을 클릭해 올려 두고, 다시 E로 가져옴 (진열 중엔 인벤토리에서 빠짐)
 // 진열된 물건은 손님이 보고 사러 옴 (CustomerManager가 진열품 손님을 보냄)
 public class DisplayStand : Interactable
 {
@@ -18,8 +18,7 @@ public class DisplayStand : Interactable
     {
         if (item != null)
             return reserved ? $"{item.Name} (손님이 사러 오는 중)" : $"[E] {item.Name} 가져오기";
-        var held = GameManager.Instance.heldItem;
-        return held != null ? $"[E] {held.Name} 진열하기" : "진열대 (진열할 물건을 손에 드세요)";
+        return "[E] 진열하기 (인벤토리에서 물건 고르기)";
     }
 
     public override void Interact()
@@ -34,10 +33,17 @@ public class DisplayStand : Interactable
             return;
         }
 
-        var held = gm.heldItem;
-        if (held == null) return;
-        gm.RemoveItem(held);
-        item = held;
+        if (!gm.AnyOwned(_ => true)) { gm.ShowMessage("진열할 물건이 없어요"); return; }
+        InventoryWindow.Pick("진열대에 올릴 물건을 클릭하세요", null, Place);
+    }
+
+    // 고른 물건을 진열 (가방·가판대에서 빠짐)
+    void Place(Item it)
+    {
+        var gm = GameManager.Instance;
+        if (item != null || it == null || !gm.Owns(it)) return;
+        gm.RemoveItem(it);
+        item = it;
         visual = ItemVisual.PlaceOn(item, transform);
         gm.ShowMessage($"{item.Name} 진열!");
     }

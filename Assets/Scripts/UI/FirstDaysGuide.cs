@@ -22,8 +22,8 @@ public static class FirstDaysGuide
     static EnhanceAnvil Anvil => anvil != null ? anvil : anvil = Object.FindAnyObjectByType<EnhanceAnvil>(FindObjectsInactive.Include);
 
     // 이야기 인물 이름 (나중에 정하면 여기만 바꾸면 됨)
-    public const string DwarfName = "옛 동료 드워프"; // 가게를 넘겨준 모험가 시절 동료. 고향으로 돌아감 ("언젠간 한 번 들를지도" 하고 떠남)
-    public const string AssistantName = "조수";        // 드워프의 어린 조수(고아). 가게에서 같이 지내며 튜토리얼 안내, 감정·경비대 부르기를 맡음
+    public const string DwarfName = "옛 동료 드워프"; // 가게를 넘겨준 모험가 시절 동료 (남자). 고향으로 돌아감 ("언젠간 한 번 들를지도" 하고 떠남)
+    public const string AssistantName = "조수";        // 드워프의 어린 조수(고아, 여자). 가게에서 같이 지내며 튜토리얼 안내, 감정·경비대 부르기를 맡음
 
     // 화살표가 가리킬 곳: 화면의 버튼·아이템(ui) 또는 세상 속 물건(world)
     public struct Target { public string ui; public Vector3? world; }
@@ -66,9 +66,9 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "팔 물건은 가판대나 인벤토리에서 클릭해 손에 들어요.\n검을 들고 '거래한다'를 누르세요. '흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
-            goal = g => g.heldItem != null && IsSword(g.heldItem) ? "'거래한다'를 눌러 검 팔기" : "인벤토리에서 검을 클릭해 손에 들기",
-            target = g => g.heldItem != null && IsSword(g.heldItem) ? Ui("trade") : Ui("item"),
+            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요.\n'거래한다'를 누르거나 검을 손님에게 끌어다 놓으면 팔려요.\n'흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
+            goal = g => "'거래한다'를 누르거나 검을 손님에게 끌어다 놓아 팔기",
+            target = g => Ui("trade"),
             item = IsSword,
             ready = g => AtCounter != null,
             done = g => g.stats.counterSold > 0 },
@@ -92,8 +92,8 @@ public static class FirstDaysGuide
             done = g => g.day > 1 },
         new Step { // 5 (DayTwoStep)
             talk = new[] { "오늘은 강화 무기를 찾는 손님이 와요.\n강화한 무기를 팔아 보세요. 강화한 만큼 비싸게 팔려요!" },
-            goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : g.heldItem != null && IsEnhanced(g.heldItem) ? "'거래한다'를 눌러 강화 무기 팔기" : "인벤토리에서 강화한 무기를 들기",
-            target = g => !TradePanel.IsOpen ? World<SellCounter>() : g.heldItem != null && IsEnhanced(g.heldItem) ? Ui("trade") : Ui("item"),
+            goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : "'거래한다'를 누르거나 강화 무기를 손님에게 끌어다 놓아 팔기",
+            target = g => !TradePanel.IsOpen ? World<SellCounter>() : Ui("trade"),
             item = IsEnhanced,
             done = g => g.stats.soldEnhanced || g.firstDayStep >= 5 || g.day > 2 }, // 강화 무기 손님이 그냥 갔으면 전당 손님이 올 때 넘어감
         new Step { // 6 (PawnStep) 거래 전엔 짧게. 거래 뒤 이자·기한은 SellCounter가 Say로, 가짜 조심은 Hints가 처음 수상한 물건 때
@@ -330,11 +330,11 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · 휠 든 물건 바꾸기 · Tab/I 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";
-        if (s >= 1) t += " · 휠 든 물건 바꾸기 · F 흥정";
+        if (s >= 1) t += " · F 흥정";
         if (s >= 2) t += " · Q 보조(선택/거절/회수)";
         return t + " · Esc 메뉴";
     }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 일반 상점 주인: Q로 상품 고르기, E로 구매, F로 손에 든 물건 팔기 (시세의 60%)
+// 일반 상점 주인: Q로 상품 고르기, E로 구매, F → 인벤토리에서 물건을 클릭해 팔기 (시세의 60%)
 // 재료는 묶음(5개)으로 싸게, 무기·초급 마법북은 완제품이라 시세보다 비싸게 팜
 public class GeneralStore : Interactable
 {
@@ -40,8 +40,7 @@ public class GeneralStore : Interactable
 
     public override string GetPrompt()
     {
-        var held = GameManager.Instance.heldItem;
-        string sell = held != null ? $"   [F] {held.Name} 팔기 ({SellValue(held)} G)" : "";
+        string sell = GameManager.Instance.bag.Count > 0 ? $"   [F] 내 물건 팔기 (시세의 {UnityEngine.Mathf.RoundToInt(buyBackRate * 100)}%)" : "";
         return $"[E] {GoodsName(Current)} 사기 ({Current.price} G)   [Q] 다른 상품 ({selected + 1}/{goods.Count}){sell}";
     }
 
@@ -82,18 +81,24 @@ public class GeneralStore : Interactable
     public override void Haggle()
     {
         var gm = GameManager.Instance;
-        var item = gm.heldItem;
-        if (item == null) { gm.ShowMessage("팔 물건을 손에 들어 주세요"); return; }
+        if (gm.bag.Count == 0) { gm.ShowMessage("팔 물건이 없어요"); return; }
+        InventoryWindow.Pick($"상점에 팔 물건을 클릭하세요 (시세의 {Mathf.RoundToInt(buyBackRate * 100)}%)", null, SellTo);
+    }
+
+    void SellTo(Item item)
+    {
+        var gm = GameManager.Instance;
+        if (item == null || !gm.Owns(item)) return;
         if (item.stolen) { gm.ShowMessage("\"장물은 안 받습니다. 암시장에나 가 보시죠.\""); return; }
         if (item.fake)
         {
-            gm.heldItem = null;
+            gm.RemoveItem(item);
             gm.gold += 1;
             gm.ShowMessage("\"어디 보자... 이거 가짜네요. 받긴 했으니 1 G만 드리죠.\" (+1 G)", 3f);
             return;
         }
         int price = SellValue(item);
-        gm.heldItem = null;
+        gm.RemoveItem(item);
         gm.gold += price;
         gm.ShowMessage($"{item.Name} 판매 (+{price} G){gm.RecordDeal(item, price)}", 3.5f);
     }

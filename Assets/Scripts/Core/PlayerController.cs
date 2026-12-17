@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 1인칭 이동 + 시점 + 상호작용 + 손에 든 물건 표시
+// 1인칭 이동 + 시점 + 상호작용 (손에 드는 물건은 없음)
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
@@ -16,8 +16,6 @@ public class PlayerController : MonoBehaviour
     CharacterController cc;
     float pitch;
     float verticalVel;
-    GameObject heldVisual;
-    Item shownItem;
 
     void Start()
     {
@@ -63,7 +61,6 @@ public class PlayerController : MonoBehaviour
         if (OpeningCutscene.Playing || FirstDaysGuide.Talking || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || TravelMenu.IsOpen || InventoryWindow.IsOpen || InventoryWindow.Docked || WeeklyBill.IsOpen || Ending.IsOpen || PanelStation.Current != null)
         {
             GameManager.Instance.prompt = "";
-            UpdateHeldVisual(GameManager.Instance.heldItem);
             return;
         }
         if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
@@ -90,10 +87,6 @@ public class PlayerController : MonoBehaviour
 
         var gm = GameManager.Instance;
 
-        // 마우스 휠: 가방 속 다른 물건 손에 들기
-        float scroll = mouse.scroll.ReadValue().y;
-        if (scroll != 0) gm.CycleHeld(scroll < 0 ? 1 : -1);
-
         // 상호작용
         gm.prompt = "";
         Target = null;
@@ -109,19 +102,5 @@ public class PlayerController : MonoBehaviour
                 gm.prompt = target.GetPrompt();
             }
         }
-
-        UpdateHeldVisual(gm.heldItem);
-    }
-
-    void UpdateHeldVisual(Item item)
-    {
-        if (item == shownItem) return;
-        shownItem = item;
-        if (heldVisual != null) Destroy(heldVisual);
-        if (item == null) return;
-
-        heldVisual = ItemVisual.Create(item);
-        heldVisual.transform.SetParent(cam, false);
-        heldVisual.transform.localPosition = new Vector3(0.35f, -0.3f, 0.6f);
     }
 }

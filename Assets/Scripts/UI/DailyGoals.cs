@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 첫 주 목표: 첫 임대료 날(9월 9일)까지 매일 작은 목표 하나를 손에 든 것 아래에 보여 줌
+// 첫 주 목표: 첫 임대료 날(9월 9일)까지 매일 작은 목표 하나를 왼쪽 위에 보여 줌
 // 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~8일: 첫 임대료 모으기
 // 이루면 한 번 알려 줌 (보상 없음). 1일은 튜토리얼이 할 일을 알려 주므로 없음
 public static class DailyGoals
@@ -44,7 +44,7 @@ public static class DailyGoals
         gm.ShowMessage(gm.day >= 4 ? "오늘 목표 달성! 첫 임대료를 모았어요" : "오늘 목표 달성!", 4f);
     }
 
-    // 1920×1080 기준 (손에 든 것·평판 변화 글 아래)
+    // 1920×1080 기준 (평판 변화 글 아래)
     public static void Draw(GameManager gm, GUIStyle style)
     {
         var g = Goal(gm);
