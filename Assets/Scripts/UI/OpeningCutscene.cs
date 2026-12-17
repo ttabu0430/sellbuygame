@@ -14,18 +14,22 @@ public class OpeningCutscene : MonoBehaviour
     // 골목길 (씬의 Town: 가게 남쪽의 가게들이 늘어선 도시). 큰길 → 골목을 돌고 돌아 → 마당으로 나옴
     static readonly Vector3[] Alley =
     {
-        new Vector3(35f, 0, -25f), new Vector3(35f, 0, -22.5f),   // 큰길 (모퉁이 바로 앞에서 시작)
-        new Vector3(24.5f, 0, -22.5f),                            // 서쪽 골목
+        new Vector3(30.5f, 0, -22.5f),                            // 서쪽 골목 중간에서 시작 (오프닝이 늘어지지 않게)
+        new Vector3(24.5f, 0, -22.5f),
         new Vector3(24.5f, 0, -13.5f),                            // 북쪽 골목 (끝에서 지도를 봄)
     };
     static readonly Vector3[] Alley2 =
     {
         new Vector3(24.5f, 0, -13.5f), new Vector3(15.5f, 0, -13.5f), // 서쪽 골목
         new Vector3(15.5f, 0, -9.5f),                                  // 마당으로 나가는 골목
+        new Vector3(14.5f, 0, -7.5f),                                  // 골목을 나와 마당에 들어선 곳 (여기부터 가게를 봄)
+        new Vector3(11.5f, 0, -4.5f),                                  // "저곳인가.." 하는 곳 (WalkMid)
     };
-    const float WalkSpeed = 4.5f; // 골목 걷는 빠르기 (m/초, 오프닝이 늘어지지 않게 조금 빠르게)
-    static readonly Vector3 WalkFrom = new Vector3(14.5f, 0, -7.5f);  // 골목을 나와 마당에 들어선 곳
-    static readonly Vector3 WalkMid = new Vector3(11.5f, 0, -4.5f);   // "저곳인가.." 하는 곳
+    const int Alley2SeeShop = 2;  // Alley2에서 이 점을 지나면 가게 쪽을 봄 (골목을 빠져나올 때)
+    const float WalkSpeed = 5.2f; // 골목 걷는 빠르기 (m/초)
+    const float EaseDist = 1.6f;  // 멈출 때 이 거리 동안 천천히 (뚝 멈추지 않게)
+    const float TurnRate = 5f;    // 시선이 돌아가는 빠르기 (클수록 빨리, 휙 돌지 않게)
+    static Vector3 WalkMid => Alley2[Alley2.Length - 1];
     static readonly Vector3 WalkTo = new Vector3(10.6f, 0, -3.4f);    // 드워프 앞에 서는 곳 (3m쯤 떨어져서)
     static readonly Vector3 DwarfAt = new Vector3(7.4f, 0, 0.6f);     // 드워프가 기다리는 곳 (카운터 창 옆)
     static readonly Vector3 DwarfMeet = new Vector3(8.4f, 0, -1.0f);  // 드워프가 다가와 서는 곳
@@ -48,6 +52,11 @@ public class OpeningCutscene : MonoBehaviour
     bool next;
     float lineStart;
     bool leaving;           // 드워프가 떠나는 중 (주인공 쪽을 보지 않음)
+    // 시선: 장면들은 서 있을 곳과 볼 곳만 정하고(Look), 실제 시선은 LateUpdate에서 그쪽으로 부드럽게 돌아감
+    Vector3 standAt, lookGoal, lookDir;
+    bool lookSet;
+    float eyeHeight;
+    float fade;             // 마지막 말에서 화면이 어두워짐 (0~1)
 
     public static void Begin()
     {
@@ -60,6 +69,7 @@ public class OpeningCutscene : MonoBehaviour
         Playing = true;
         player = FindAnyObjectByType<PlayerController>();
         insidePos = player.transform.position; insideRot = player.transform.rotation;
+        eyeHeight = player.GetComponentInChildren<Camera>().transform.position.y - player.transform.position.y;
 
         var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         Destroy(body.GetComponent<Collider>());
@@ -78,22 +88,20 @@ public class OpeningCutscene : MonoBehaviour
     IEnumerator Run()
     {
         // 1) 가게들이 늘어선 도시의 골목을 돌고 돌아 걸어옴
-        yield return WalkPath(Alley);
+        yield return WalkPath(Alley, false, -1);
         // 골목 끝에서 지도를 펼쳐 봄
         map = ShowMap();
         yield return Say(Me, "분명 이 근처인데...");
         Destroy(map);
-        yield return WalkPath(Alley2);
-
-        // 2) 골목을 나오자 가게가 보임
-        yield return Walk(Alley2[Alley2.Length - 1], WalkFrom, 0.6f, () => ShopFront);
-        yield return Walk(WalkFrom, WalkMid, 1.8f, () => ShopFront);
+        // 2) 골목을 돌아 나오면 가게가 보임 (나오는 길에 가게 쪽으로 고개를 돌리며 이어서 걸음)
+        yield return WalkPath(Alley2, true, Alley2SeeShop);
         yield return Say(Me, "저곳인가..");
 
         // 3) 가게 앞의 드워프가 알아보고 반갑게 뛰어오며 인사
-        StartCoroutine(Hop(DwarfAt, 2));
+        var hop = StartCoroutine(Hop(DwarfAt, 2));
         yield return Say(Dwarf, "여어~ 오랜만이네! 드디어 왔구만!");
-        StartCoroutine(MoveDwarf(DwarfAt, DwarfMeet, 2f));
+        StopCoroutine(hop); // 말을 빨리 넘겨도 뛰던 드워프가 제자리로 툭 떨어지지 않게 (지금 높이에서 이어서 다가옴)
+        StartCoroutine(MoveDwarf(dwarf.position - Vector3.up * (DwarfHeight / 2f), DwarfMeet, 2f));
         yield return Walk(WalkMid, WalkTo, 2f, () => dwarf.position + Vector3.up * 0.4f);
 
         // 3) 인수인계: 가게를 내놓는다는 편지를 받고 온 주인공에게 드워프가 가게를 넘겨줌
@@ -125,6 +133,7 @@ public class OpeningCutscene : MonoBehaviour
         Look(keep, assistant.position + Vector3.up * 0.4f);
         yield return Say(Helper, "사장님, 오늘의 첫 손님이 왔어요!\n거래를 해 볼까요?");
 
+        StartCoroutine(FadeOut(1.2f)); // 마지막 말 동안 화면이 어두워지고, 가게 안에서 다시 밝아짐
         yield return Say("", "그렇게 9월 1일, 당신의 전당포가 문을 열었어요.");
 
         Finish();
@@ -134,6 +143,7 @@ public class OpeningCutscene : MonoBehaviour
     void Finish()
     {
         StopAllCoroutines();
+        lookSet = false; // 같은 프레임의 LateUpdate가 주인공을 골목으로 되돌리지 않게
         if (dwarf != null) Destroy(dwarf.gameObject);
         if (assistant != null) Destroy(assistant.gameObject);
         if (map != null) Destroy(map);
@@ -142,6 +152,8 @@ public class OpeningCutscene : MonoBehaviour
         var face = counter != null ? counter.transform.position - insidePos : Vector3.zero;
         face.y = 0;
         player.Teleport(insidePos, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : insideRot);
+        player.StandAndLook(insidePos, insidePos + player.transform.forward + Vector3.up * eyeHeight); // 고개도 똑바로 (골목에서 숙인 채로 남지 않게)
+        ScreenFade.In(Mathf.Max(fade, 0.6f)); // 가게 안으로 넘어가는 곳이 뚝 끊기지 않게 어두운 데서 밝아짐
         Destroy(gameObject);
     }
 
@@ -156,17 +168,25 @@ public class OpeningCutscene : MonoBehaviour
         Look(to, lookAt());
     }
 
-    // 길(점들)을 따라 일정한 빠르기로 걸음. 몇 걸음 앞을 보며 걸어서 모퉁이에서 자연스럽게 돎
-    IEnumerator WalkPath(Vector3[] path)
+    // 길(점들)을 따라 걸음. 몇 걸음 앞을 보며 걸어서 모퉁이에서 자연스럽게 돎
+    // easeIn: 멈춰 있다가 천천히 걷기 시작 / 끝에서는 늘 천천히 멈춤 (뚝 서지 않게)
+    // seeShop >= 0이면 그 점을 지난 뒤로는 가게 정면을 봄
+    IEnumerator WalkPath(Vector3[] path, bool easeIn, int seeShop)
     {
-        float total = 0;
-        for (int i = 1; i < path.Length; i++) total += Vector3.Distance(path[i - 1], path[i]);
-        for (float d = 0; d < total; d += WalkSpeed * Time.deltaTime)
+        float total = 0, shopAt = float.MaxValue;
+        for (int i = 1; i < path.Length; i++) { total += Vector3.Distance(path[i - 1], path[i]); if (i == seeShop) shopAt = total; }
+        float d = 0, t = 0;
+        while (d < total)
         {
-            Look(PathAt(path, d), PathAt(path, d + 3f) + Vector3.up * 1.6f);
+            float speed = WalkSpeed * Mathf.Clamp((total - d) / EaseDist, 0.25f, 1f);
+            if (easeIn) speed *= Mathf.Lerp(0.3f, 1f, Mathf.SmoothStep(0, 1, t / 0.6f));
+            Look(PathAt(path, d), d >= shopAt ? ShopFront : PathAt(path, d + 3f) + Vector3.up * eyeHeight);
             yield return null;
+            t += Time.deltaTime;
+            d += speed * Time.deltaTime;
         }
-        Look(path[path.Length - 1], path[path.Length - 1] + (path[path.Length - 1] - path[path.Length - 2]).normalized + Vector3.up * 1.6f);
+        var end = path[path.Length - 1];
+        Look(end, total >= shopAt ? ShopFront : end + (end - path[path.Length - 2]).normalized * 3f + Vector3.up * eyeHeight);
     }
 
     static Vector3 PathAt(Vector3[] path, float d)
@@ -255,7 +275,27 @@ public class OpeningCutscene : MonoBehaviour
         if (face.sqrMagnitude > 0.01f) body.rotation = Quaternion.LookRotation(face);
     }
 
-    void Look(Vector3 at, Vector3 target) => player.StandAndLook(at, target);
+    // 서 있을 곳과 볼 곳을 정함. 시선은 LateUpdate에서 그쪽으로 부드럽게 돌아감 (처음 한 번은 바로)
+    void Look(Vector3 at, Vector3 target)
+    {
+        standAt = at; lookGoal = target;
+        if (!lookSet) { lookSet = true; lookDir = (target - (at + Vector3.up * eyeHeight)).normalized; Apply(); }
+    }
+
+    void LateUpdate()
+    {
+        if (!lookSet) return;
+        var want = lookGoal - (standAt + Vector3.up * eyeHeight);
+        if (want.sqrMagnitude > 0.0001f) lookDir = Vector3.Slerp(lookDir, want.normalized, 1f - Mathf.Exp(-TurnRate * Time.deltaTime));
+        Apply();
+    }
+    void Apply() => player.StandAndLook(standAt, standAt + Vector3.up * eyeHeight + lookDir * 5f);
+
+    IEnumerator FadeOut(float dur)
+    {
+        for (float t = 0; t < dur; t += Time.deltaTime) { fade = Mathf.Clamp01(t / dur) * 0.85f; yield return null; }
+        fade = 0.85f;
+    }
 
     // 대화 상자에 한 줄 띄우고 넘길 때까지 기다림
     IEnumerator Say(string who, string text)
@@ -281,6 +321,7 @@ public class OpeningCutscene : MonoBehaviour
     void OnGUI()
     {
         GUI.depth = -100;
+        if (fade > 0) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
         UIScale.Apply();
         var skip = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
         GUI.Label(new Rect(0, 24, UIScale.W - 32, 30), "Esc 건너뛰기", skip);
