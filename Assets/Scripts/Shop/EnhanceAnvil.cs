@@ -17,7 +17,7 @@ public class EnhanceAnvil : Interactable
     static AudioClip clang, tink, crash;
     public int maxLevel = 10;
     // 망치질 1번에 드는 재료 (지금 단계별). 높은 단계일수록 철광석이 더 들고, +3부터 마력석도 듦
-    // 평균 완성 비용(일반 상점 묶음값 기준) 대비 용사가 주는 값(시세 약 2배): +2 약 3.5배 · +3 약 4.5배 · +5 약 2배 · +7 1배 아래 (도박)
+    // 평균 완성 비용(일반 상점 묶음값 기준) 대비 시세: 검 +1 약 2배 · +2 약 1.4배 · +3 약 1.3배 · +5 약 0.6배 (+4부터는 비싸게 쳐 주는 손님에게 팔아야 남음)
     public static readonly int[] OrePerStrike  = { 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 };
     public static readonly int[] ManaPerStrike = { 0, 1, 1, 2, 3, 3, 3, 4, 4, 5 };
     public static int OreAt(int level) => OrePerStrike[Mathf.Clamp(level, 0, OrePerStrike.Length - 1)];
