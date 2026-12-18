@@ -46,6 +46,26 @@ public class CustomerManager : MonoBehaviour
     bool nextRequested;
     [System.NonSerialized] public int rumorDay; // 소문 손님이 마지막으로 온 날 (저장됨)
     string lastType;
+    // 오늘 온 손님 종류·이름 (같은 사람이 하루에 몇 번씩 오지 않게: 많이 온 종류는 덜 뽑고, 이름은 오늘 안 온 사람부터)
+    readonly Dictionary<string, int> todayTypes = new Dictionary<string, int>();
+    readonly HashSet<string> todayNames = new HashSet<string>();
+    int todayDay = -1;
+    void ResetToday() { var gm = GameManager.Instance; if (gm != null && gm.day != todayDay) { todayDay = gm.day; todayTypes.Clear(); todayNames.Clear(); } }
+    string PickName(CustomerTypes.Def def, bool record = true)
+    {
+        ResetToday();
+        var fresh = System.Array.FindAll(def.names, n => !todayNames.Contains(n));
+        var pool = fresh.Length > 0 ? fresh : def.names;
+        string name = pool[Random.Range(0, pool.Length)];
+        if (record) RecordToday(def.type, name);
+        return name;
+    }
+    void RecordToday(string type, string name)
+    {
+        ResetToday();
+        todayNames.Add(name);
+        todayTypes[type] = (todayTypes.TryGetValue(type, out var k) ? k : 0) + 1;
+    }
     TextMesh labelTemplate;
     SellCounter counter;
     bool lastCallWarned;
@@ -209,7 +229,7 @@ public class CustomerManager : MonoBehaviour
                 // 첫날 정해진 손님 (시작 물건으로 사고팔기를 배우게)
                 var def = CustomerTypes.All.Find(d => d.type == first);
                 c = CreateBody(def.color);
-                c.displayName = def.names[Random.Range(0, def.names.Length)];
+                c.displayName = PickName(def);
                 CustomerTypes.Setup(c, def.type, gm);
                 lastType = def.type;
                 SetupFirstDay(c, gm);
@@ -232,7 +252,7 @@ public class CustomerManager : MonoBehaviour
                 {
                     var def = PickType(gm);
                     c = CreateBody(def.color);
-                    c.displayName = def.names[Random.Range(0, def.names.Length)];
+                    c.displayName = PickName(def, false); // 다시 뽑을 수도 있어서 기록은 고른 뒤에
                     CustomerTypes.Setup(c, def.type, gm);
                     lastType = def.type;
                     TryMakeDisplayBuyer(c);
@@ -240,6 +260,7 @@ public class CustomerManager : MonoBehaviour
                     if (c.display != null) { c.display.reserved = false; c.display = null; }
                     Destroy(c.gameObject);
                 }
+                RecordToday(lastType, c.displayName);
                 Characters.ApplyPerks(c, gm);
             }
         }
@@ -278,6 +299,8 @@ public class CustomerManager : MonoBehaviour
     public const int ShadyFromDay = 4, RichFromDay = 6;
     public static bool Unlocked(GameManager gm, string type)
     {
+        // 전당 손님은 둘째 날 조수가 전당을 알려 준 뒤부터 (그 전엔 설명 없이 와서 전당 안내 단계가 건너뛰어졌음)
+        if (type == "전당 손님" && !FirstDaysGuide.BasicsOver(gm) && gm.tutorialStep <= FirstDaysGuide.PawnStep) return false;
         int from = type == "도적" || type == "사기꾼" ? ShadyFromDay
                  : type == "수집가" || type == "용사" || type == "귀족" ? RichFromDay : 0;
         return from == 0 || (FirstDaysGuide.BasicsOver(gm) && gm.day >= from);
@@ -285,7 +308,7 @@ public class CustomerManager : MonoBehaviour
 
     // 튜토리얼 동안: 사는 손님인데 인벤토리에 그 손님이 살 물건이 하나도 없음 (진열대를 보고 온 손님은 빼고)
     static bool NothingToSell(Customer c, GameManager gm) =>
-        !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.AnyOwned(i => c.Accepts(i));
+        !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.AnyOwned(i => c.Accepts(i) && !FirstDaysGuide.Reserved(i));
 
     string FirstDayType(GameManager gm)
     {
@@ -326,7 +349,9 @@ public class CustomerManager : MonoBehaviour
             c.role = CustomerRole.Buyer;
             c.offer = null;
             c.wantText = "아무 무기 +1 이상";
-            c.wants = i => i.recipe.type == ItemType.Weapon && i.level >= 1;
+            // 어젯밤 강화해 인벤토리로 돌려받은 무기를 사 감 (가판대의 창+1보다 먼저. 인벤토리에 없을 때만 가판대 것)
+            System.Func<Item, bool> enhanced = i => i.recipe.type == ItemType.Weapon && i.level >= 1 && !i.fake;
+            c.wants = i => enhanced(i) && (gm.bag.Contains(i) || !gm.bag.Exists(b => enhanced(b)));
             c.priceFactor = Random.Range(1.1f, 1.25f);
             c.maxFactor = c.priceFactor * 1.15f;
             c.walkOffBase = 0.05f; c.walkOffStep = 0.15f;
@@ -407,6 +432,8 @@ public class CustomerManager : MonoBehaviour
         if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님
         if (d.type == "전당 손님" && tickets.Count >= MaxPawns) return 0; // 맡을 자리가 없음
         float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type); // 인물 효과 · 평판 효과 · 상단 도착
+        ResetToday();
+        if (todayTypes.TryGetValue(d.type, out var seen)) w /= 1 + 0.5f * seen; // 오늘 많이 온 종류일수록 덜 뽑음
         if (d.type == "경비병" && hasStolen) w *= 3;
         return Mathf.Max(1, Mathf.RoundToInt(w));
     }

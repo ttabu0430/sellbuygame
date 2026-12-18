@@ -39,7 +39,7 @@ public class SellCounter : Interactable
         Item best = null;
         foreach (var list in new[] { GM.shelf, GM.bag })
             foreach (var it in list)
-                if (c.Accepts(it) && (best == null || c.PayFor(it) > c.PayFor(best))) best = it;
+                if (c.Accepts(it) && !FirstDaysGuide.Reserved(it) && (best == null || c.PayFor(it) > c.PayFor(best))) best = it;
         return best;
     }
 
@@ -162,6 +162,7 @@ public class SellCounter : Interactable
             case CustomerRole.Buyer:
             {
                 var held = SaleItem(c);
+                if (FirstDaysGuide.Reserved(dropped)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; }
                 if (!c.Accepts(held)) { gm.ShowMessage($"손님은 {c.wantText}을(를) 원해요"); return; }
                 if (held.fake)
                 {
@@ -174,7 +175,7 @@ public class SellCounter : Interactable
                 int pay = c.PayFor(held);
                 gm.stats.counterSold++;
                 if (held.recipe.type == ItemType.Weapon && held.level > 0 && !gm.stats.soldEnhanced) // 처음 강화 무기를 팔 때: 조수가 등급 높은 물건을 설명
-                    FirstDaysGuide.Say($"이건 등급이 높은 아이템이에요! (+{held.level} 강화)\n그냥 {held.recipe.name}보다 더 높은 가격에 팔 수 있어요.", "이런 물건은 그냥 생기지 않아요.\n작업대에서 제작하고, 모루에서 강화해야 만들 수 있어요.");
+                    FirstDaysGuide.Say($"이건 등급이 높은 아이템이에요! (+{held.level} 강화)\n그냥 {held.recipe.name}보다 더 높은 가격에 팔 수 있어요.\n작업대에서 만들고 모루에서 강화해야 생기는 물건이에요."); // 한 쪽으로
                 if (held.recipe.type == ItemType.Weapon) { gm.dayWeaponSold++; if (held.level > 0) gm.stats.soldEnhanced = true; }
                 bool knightHint = gm.day == 1 && c.typeName == "기사" && held.recipe.type == ItemType.Weapon && held.level == 0; // 첫날 기사: 강화를 배울 이유
                 RepForSale(c, held, pay);
@@ -448,6 +449,7 @@ public class SellCounter : Interactable
     {
         var gm = GM;
         if (!TradePanel.IsOpen || Ready() != null || item == null || !gm.Owns(item)) return;
+        if (FirstDaysGuide.Reserved(item)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; }
         int price = Wholesale(item);
         gm.RemoveItem(item);
         gm.gold += price;

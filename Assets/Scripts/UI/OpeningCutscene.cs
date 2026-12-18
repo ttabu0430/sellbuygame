@@ -106,8 +106,7 @@ public class OpeningCutscene : MonoBehaviour
 
         // 3) 인수인계: 가게를 내놓는다는 편지를 받고 온 주인공에게 드워프가 가게를 넘겨줌
         yield return Say(Me, "편지 받고 바로 왔어. 가게를 내놓는다며?");
-        yield return Say(Dwarf, "그려. 고향으로 돌아가기로 했구먼.\n자네가 인수한다니 한시름 놨네.");
-        yield return Say(Dwarf, "근디 모험은 정말 접은 겐가?");
+        yield return Say(Dwarf, "그려. 고향으로 돌아가기로 했구먼.\n자네가 인수한다니 한시름 놨네.\n근디 모험은 정말 접은 겐가?"); // 같은 사람 말은 한 칸에 (넘기는 횟수 줄이기)
         yield return Say(Me, "응. 모험이고 던전이고 이제 지긋지긋해.");
         yield return Say(Dwarf, "허허, 잘 생각했네.\n좋은 무기를 많이 다뤄 봤으니 감정도 잘할 걸세.");
         yield return Say(Dwarf, "가게엔 내 밑에서 일하던 아이가 있네.\n갈 데 없는 아이니께, 잘 좀 부탁하네.");

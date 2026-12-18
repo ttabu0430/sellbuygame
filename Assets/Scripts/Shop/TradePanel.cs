@@ -45,7 +45,7 @@ public class TradePanel : MonoBehaviour
 
         // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
         if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
-            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템의 목록이에요.", "드워프님이 팔다 남긴 물건들이에요.\n손님이 찾는 물건이 있으면 '거래한다'를 누르거나,\n물건을 손님에게 끌어다 놓으면 바로 팔 수 있어요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요!");
+            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템 목록이에요. (드워프님이 팔다 남긴 것)\n여기 물건도 손님에게 바로 팔 수 있어요.\n참, 인벤토리는 Tab이나 I로 언제든 열 수 있어요."); // 한 쪽으로 (파는 법·초록 테두리는 바로 뒤 첫 손님 안내에서)
         InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 손님에게 끌어다 놓아 팔기
         GameManager.Instance.stats.openedShop = true;
         if (cm.Current == null) cm.CallNext();

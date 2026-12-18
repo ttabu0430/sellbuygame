@@ -39,7 +39,7 @@ public class Customer : MonoBehaviour
     public string typeName;    // 손님 종류 (초보 모험가 등)
     public string displayName; // 화면에 보이는 이름 (변장하면 종류와 다름)
     public string remark = ""; // 말풍선 끝 한마디 (예: 급처분!)
-    public float walkSpeed = 2.5f;
+    public float walkSpeed = 5f; // 입구에서 카운터까지 약 8.5m → 1.7초 (2.5일 땐 3.4초라 답답했음)
 
     // 판매·전당: 물건과 부르는 값(전당은 빌려 달라는 돈), 흥정 최저선
     public Item offer;

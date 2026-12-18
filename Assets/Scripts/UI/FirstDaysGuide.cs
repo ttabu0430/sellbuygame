@@ -47,6 +47,15 @@ public static class FirstDaysGuide
 
     static bool IsSword(Item i) => i.recipe.name == "검" || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == "검");
     static bool IsEnhanced(Item i) => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake;
+    // 첫날 밤 강화 연습에 쓸 활: 강화 단계가 끝날 때까지 손님·도매·상점에 팔 수 없음 (팔아 버리면 밤에 강화할 무기가 없어 막힘)
+    public static bool Reserved(Item i)
+    {
+        var gm = GameManager.Instance;
+        return i != null && gm != null && gm.tutorialStep <= 3 && gm.stats.maxEnhance == 0 && i.recipe.name == "활" && i.level == 0 && !i.fake;
+    }
+    public const string ReservedText = "활은 오늘 밤 모루에서 강화 연습에 쓸 거예요. 강화한 뒤에 파세요!";
+    // 강화할 무기가 가방·모루에 하나도 없음 (활을 다른 데 써 버렸을 때 대비)
+    static bool NoWeaponToEnhance(GameManager g) => g.stats.maxEnhance == 0 && OnAnvil() == null && !g.bag.Exists(i => i.recipe.type == ItemType.Weapon && !i.fake);
     static Customer Cur => CustomerManager.Instance != null ? CustomerManager.Instance.Current : null;
     static SellCounter counter;
     // 카운터 앞에 와서 거래할 수 있는 손님 (오는 중이면 null)
@@ -61,12 +70,12 @@ public static class FirstDaysGuide
     static readonly Step[] Steps =
     {
         new Step { // 0
-            talk = new[] { "손님이 기다리시니까 얼른 준비해요!\n카운터에서 E를 눌러 가게 문을 열어요.", "참, 인벤토리는 Tab이나 I로 언제든 열 수 있어요.\n모험가 시절 쓰던 물건이 그대로 있을 거예요." },
+            talk = new[] { "손님이 기다리시니까 얼른 준비해요!\n카운터에서 E를 눌러 가게 문을 열어요." }, // 인벤토리(Tab/I) 안내는 가게를 열 때 가판대 안내와 함께 (TradePanel.Open)
             goal = g => "카운터로 가서 E를 눌러 가게 열기",
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...", Guest + "어? 당신... 그 유명한 모험가 아니오?\n가게를 차렸다니!", Guest + "마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.", "손님이 찾는 물건엔 초록 테두리가 쳐져요.\n'거래한다'를 누르거나 검을 손님에게 끌어다 놓으면 팔려요.\n'흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
+            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", "'거래한다'를 누르거나 검을 손님에게 끌어다 놓으면 팔려요.\n'흥정'(F)을 누르면 조금 더 받을 수도 있어요." },
             goal = g => "'거래한다'를 누르거나 검을 손님에게 끌어다 놓아 팔기",
             target = g => Ui("trade"),
             item = IsSword,
@@ -80,10 +89,12 @@ public static class FirstDaysGuide
             target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 },
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지)
-            talk = new[] { "아까 기사님 말 들으셨죠? 강화한 무기는 훨씬 비싸게 팔려요.", "검은 팔았으니, 오늘 장사가 끝나면 모루에서 E를 누르고\n인벤토리에 있는 활을 +1로 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)", "다 만들면 인벤토리로 돌려받으세요.\n내일 강화 무기를 찾는 손님이 올 거예요." },
+            talk = new[] { "아까 기사님 말 들으셨죠? 강화한 무기는 훨씬 비싸게 팔려요.", "검은 팔았으니, 오늘 장사가 끝나면 모루에서 E를 누르고\n인벤토리에 있는 활을 +1로 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)", "다 만들면 인벤토리로 돌려받으세요.\n내일 강화 무기를 찾는 손님이 올 거예요.\n(손님을 다 안 받아도 돼요. '영업 종료'로 일찍 닫을 수 있어요)" },
             goal = g => g.stats.maxEnhance > 0 ? "잘하셨어요! 강화한 무기를 모루에서 인벤토리로 돌려받기"
-                      : TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화하기" : "모루에서 E를 눌러 활을 +1로 강화하기",
-            target = g => TradePanel.IsOpen ? default : World<EnhanceAnvil>(),
+                      : TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화 (일찍 닫아도 돼요)"
+                      : NoWeaponToEnhance(g) ? "작업대에서 무기를 만들어 모루에서 강화하기"
+                      : "모루에서 E를 눌러 활을 +1로 강화하기",
+            target = g => TradePanel.IsOpen ? default : NoWeaponToEnhance(g) ? World<Workbench>() : World<EnhanceAnvil>(),
             done = g => g.stats.maxEnhance > 0 && OnAnvil() == null && g.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0) },
         new Step { // 4
             talk = new[] { "첫날 수고 많으셨어요, 사장님!\n저도 앞으로 여기서 같이 지내요. 잘 부탁드려요!", "오늘은 여기까지예요. 밤 12시 전에 침대에서 주무세요.\n자고 나면 하루 정산을 볼 수 있어요." },
@@ -108,7 +119,7 @@ public static class FirstDaysGuide
             goal = g => "작업대에서 E를 눌러 무기 만들기",
             target = g => InShop ? World<Workbench>() : NearestDoor(),
             ready = g => g.day >= 3 && !TradePanel.IsOpen,
-            done = g => g.stats.crafted > 0 },
+            done = g => talkedStep == MakeStep && g.stats.crafted > craftAtTalk },
         new Step { // 8
             talk = new[] { "재료는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
             goal = g => "문으로 나가 일반 상점에서 재료 사기",
@@ -127,15 +138,17 @@ public static class FirstDaysGuide
     // ---- 처음 생길 때 한 번만 하는 안내 (튜토리얼이 끝난 뒤에도). 본 것은 stats에 저장
     // 손님과 거래하는 중이 아닐 때 (영업 중이면 카운터가 빈 사이, 손님이 떠난 바로 뒤)
     static bool Between => (!TradePanel.IsOpen || Cur == null) && Time.unscaledTime >= ReactUntil; // 조수의 한마디가 떠 있으면 끝난 뒤에
+    // 장사와 상관없는 안내(평판·업적)는 영업을 마친 뒤에 (영업 중에 게임을 멈추며 끼어들지 않게)
+    static bool Closed => !TradePanel.IsOpen && Time.unscaledTime >= ReactUntil;
     static void Hints(GameManager gm)
     {
         var s = gm.stats;
-        if (!s.hintRep && Between &&(gm.trust != 30 || gm.fame != 0 || gm.shady != 0))
+        if (!s.hintRep && Closed && (gm.trust != 30 || gm.fame != 0 || gm.shady != 0))
         {
             s.hintRep = true;
             Say("가게 평판이 바뀌었어요!\nC를 누르면 가게 평판을 볼 수 있어요.");
         }
-        if (!s.hintAch && Between &&s.achieved != null && s.achieved.Count > 0)
+        if (!s.hintAch && Closed && s.achieved != null && s.achieved.Count > 0)
         {
             s.hintAch = true;
             Say("업적을 달성하셨네요!\nJ를 누르면 업적을 볼 수 있어요.");
@@ -199,6 +212,7 @@ public static class FirstDaysGuide
     // ---- 대화 (읽는 동안 게임 멈춤)
     public static bool Talking { get; private set; }
     static int talkedStep = -1, page;
+    static int craftAtTalk; // 만들기 단계 말을 꺼낼 때의 제작 수 (둘째 날 미리 만들어 둬도 셋째 날 안내를 듣고 한 번 만들어야 넘어감)
     static float talkStart;
     static CursorLockMode prevLock;
     static bool prevVisible;
@@ -259,6 +273,7 @@ public static class FirstDaysGuide
         if (talkedStep != gm.tutorialStep && (st.ready == null || st.ready(gm)))
         {
             talkedStep = gm.tutorialStep;
+            if (gm.tutorialStep == MakeStep) craftAtTalk = gm.stats.crafted;
             StartTalk(st.talk, false);
         }
     }

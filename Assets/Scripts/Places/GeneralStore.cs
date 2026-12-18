@@ -89,6 +89,7 @@ public class GeneralStore : Interactable
     {
         var gm = GameManager.Instance;
         if (item == null || !gm.Owns(item)) return;
+        if (FirstDaysGuide.Reserved(item)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; }
         if (item.stolen) { gm.ShowMessage("\"장물은 안 받습니다. 암시장에나 가 보시죠.\""); return; }
         if (item.fake)
         {
