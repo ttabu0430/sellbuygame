@@ -98,12 +98,12 @@ public class BlackMarketStall : PanelStation
 
         // 팔기
         int left = EvolvedLeft(gm);
-        GUI.Label(new Rect(rx, y, colW, 28), $"<b>내 물건 팔기</b>  <size=15>진화 무기 오늘 {left}/{EvolvedPerDay}개 더</size>", Label(20));
+        GUI.Label(new Rect(rx, y, colW, 28), $"<b>내 물건 팔기</b>  <size=15>합성 무기 오늘 {left}/{EvolvedPerDay}개 더</size>", Label(20));
         var mine = gm.bag.FindAll(i => i.Contraband || i.stolen || Evolved(i));
         var view = new Rect(rx, y + 32, colW, 360);
         if (mine.Count == 0)
         {
-            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n진화 무기는 시세 그대로, 하루 3개\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
+            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n합성 무기는 시세 그대로, 하루 3개\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
             return;
         }
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, colW - 20, mine.Count * 64));
@@ -140,7 +140,7 @@ public class BlackMarketStall : PanelStation
         var gm = GameManager.Instance;
         if (it.fake) { Note("\"가짜를 들고 오다니, 간이 크군. 꺼지시오.\"", false); return; }
         bool evolvedOnly = Evolved(it) && !it.Contraband && !it.stolen; // 유통 금지·장물 진화 무기는 원래대로 받음
-        if (evolvedOnly && EvolvedLeft(gm) <= 0) { Note($"\"진화 무기는 오늘 {EvolvedPerDay}개면 충분하오. 다음에 오시오.\"", false); return; }
+        if (evolvedOnly && EvolvedLeft(gm) <= 0) { Note($"\"합성 무기는 오늘 {EvolvedPerDay}개면 충분하오. 다음에 오시오.\"", false); return; }
         int pay = SellValue(it);
         gm.RemoveItem(it);
         string profit = gm.RecordDeal(it, pay);
@@ -150,14 +150,14 @@ public class BlackMarketStall : PanelStation
             gm.bmEvolvedCount++;
         }
         gm.gold += pay;
-        if (it.Contraband && Evolved(it)) Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 저주받은 진화 무기를 넘겼어요"); // 내가 만든 무기라 밀수 기록(밀수왕 엔딩)에는 안 셈
+        if (it.Contraband && Evolved(it)) Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 저주받은 합성 무기를 넘겼어요"); // 내가 만든 무기라 밀수 기록(밀수왕 엔딩)에는 안 셈
         else if (it.Contraband)
         {
             gm.stats.contrabandSold++;
             Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 유통 금지 물건을 팔았어요");
         }
         else if (it.stolen) Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
-        else Reputation.Add(Reputation.Kind.Shady, DarkEvolved(it) ? 2 : 1, "암시장에 진화 무기를 넘겼어요");
+        else Reputation.Add(Reputation.Kind.Shady, DarkEvolved(it) ? 2 : 1, "암시장에 합성 무기를 넘겼어요");
         Note($"{it.Name} 판매 (+{pay} G){profit}", true);
     }
 }

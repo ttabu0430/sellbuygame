@@ -159,7 +159,7 @@ public static class FirstDaysGuide
         if (!s.hintEvo && s.maxEnhance >= 3)
         {
             s.hintEvo = true;
-            Say("+3까지 올리셨네요!\n여기서 더 강화하려면 진화를 해야 해요.\nG를 누르면 진화 안내서를 볼 수 있어요.");
+            Say("+3까지 올리셨네요!\n마법북·스크롤·보물·몬스터 전리품을 모루의 무기에 합성하면\n더 비싼 무기가 돼요. G를 누르면 합성 안내서를 볼 수 있어요.");
         }
         var c = AtCounter;
         if (!s.hintFake && gm.tutorialStep > PawnStep && c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn)
@@ -350,7 +350,7 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 진화 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 합성 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";

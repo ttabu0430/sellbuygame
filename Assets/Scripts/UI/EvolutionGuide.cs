@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 진화 안내서: G 키(또는 모루 화면의 '진화 안내서' 버튼)로 여는 창
-//  - 진화 루트: 무기 종류와 계열을 골라 1차 → 2차 → 3차로 무엇이 되는지, 어떤 촉매가 그 계열인지, 확률 규칙, 특성
-//  - 도감: 진화 무기 1,026종을 분류별로. 만들어 본 무기는 밝게(✓), 아직 못 만든 무기는 흐리게
-//  - 합성법: 작업대·연금술 항아리 제작, 합성대 합성, 진화 특수 조합 24쌍
+// 합성 안내서: G 키(또는 모루 화면의 '합성 안내서' 버튼)로 여는 창
+//  - 합성 루트: 무기 종류와 계열을 골라 1차 → 2차 → 3차로 무엇이 되는지, 어떤 촉매가 그 계열인지, 확률 규칙, 특성
+//  - 도감: 합성 무기 1,026종을 분류별로. 만들어 본 무기는 밝게(✓), 아직 못 만든 무기는 흐리게
+//  - 제작법: 작업대·연금술 항아리 제작, 합성대 합성, 합성 특수 조합 24쌍
 public class EvolutionGuide : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
@@ -14,7 +14,7 @@ public class EvolutionGuide : MonoBehaviour
     enum Tab { Route, Codex, Recipes }
     Tab tab;
     int baseIndex;           // 0 검, 1 활, 2 창
-    int family;              // 진화 루트에서 고른 계열
+    int family;              // 합성 루트에서 고른 계열
     int codexBase = -1;      // 도감 무기 종류 필터 (-1 전체)
     int codexCat;            // 도감 분류
     Vector2 scroll;
@@ -33,7 +33,7 @@ public class EvolutionGuide : MonoBehaviour
 
     public static void Open() => Open(-1);
 
-    // tabIndex: 0 진화 루트, 1 도감, 2 합성법 (-1이면 마지막에 본 탭)
+    // tabIndex: 0 합성 루트, 1 도감, 2 제작법 (-1이면 마지막에 본 탭)
     public static void Open(int tabIndex)
     {
         if (instance == null) Boot();
@@ -100,12 +100,12 @@ public class EvolutionGuide : MonoBehaviour
         GUI.color = Color.white;
 
         float x = box.x + 28, w = W - 56, y = box.y + 18;
-        GUI.Label(new Rect(x, y, w, 44), "진화 안내서", S(32, true));
+        GUI.Label(new Rect(x, y, w, 44), "합성 안내서", S(32, true));
         var gm = GameManager.Instance;
-        GUI.Label(new Rect(x, y + 8, w, 30), $"진화 도감 {gm.evolveSeen.Count} / {WeaponEvolution.All.Count}  ·  G 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
+        GUI.Label(new Rect(x, y + 8, w, 30), $"합성 도감 {gm.evolveSeen.Count} / {WeaponEvolution.All.Count}  ·  G 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
         y += 56;
 
-        string[] tabs = { "진화 루트", "도감", "합성법" };
+        string[] tabs = { "합성 루트", "도감", "제작법" };
         for (int i = 0; i < tabs.Length; i++)
         {
             GUI.color = (int)tab == i ? new Color(1f, 0.9f, 0.5f) : Color.white;
@@ -134,7 +134,7 @@ public class EvolutionGuide : MonoBehaviour
         UIScale.Reset();
     }
 
-    // ── 진화 루트 ──
+    // ── 합성 루트 ──
     float RoutePickers(float x, float y, float w)
     {
         var bs = new GUIStyle(GUI.skin.button) { fontSize = 18 };
@@ -184,13 +184,13 @@ public class EvolutionGuide : MonoBehaviour
         var n = f.names[b];
 
         y = Header(x, y, w, $"{baseName} · {f.name} 계열 루트");
-        y = Line(x, y, w, $"촉매: {CatalystText(f)}", 17);
+        y = Line(x, y, w, $"합성 재료: {CatalystText(f)}", 17);
         if (f.contraband) y = Line(x, y, w, "<color=#ff8080>저주 계열 무기는 유통 금지예요. 경비병에게 걸리면 압수돼요.</color>", 16);
 
-        y = Header(x, y, w, "+3 · 1차 진화  (기본 60%)");
-        y = Line(x + 20, y, w - 20, $"{baseName} + {Fam(f)} 촉매 → {Wpn(n[0])}");
+        y = Header(x, y, w, "1차 합성  (기본 60%, 아무 때나 · 강화 단계 유지)");
+        y = Line(x + 20, y, w - 20, $"{baseName} + {Fam(f)} 재료 → {Wpn(n[0])}");
 
-        y = Header(x, y, w, "+6 · 2차 진화  (기본 45%, 실패하면 30% 확률로 단계 하락)");
+        y = Header(x, y, w, "2차 합성  (기본 45%)");
         y = Line(x + 20, y, w - 20, $"{Wpn(n[0])} + {Fam(f)} → {Wpn(n[1])}  <size=15>(같은 계열: 상위 무기)</size>");
         foreach (var c in WeaponEvolution.ComboList)
         {
@@ -199,9 +199,9 @@ public class EvolutionGuide : MonoBehaviour
             y = Line(x + 20, y, w - 20, $"{Wpn(n[0])} + {Fam(other)} → {Wpn(WeaponEvolution.ComboName(c.root, b))}  <size=15>(특수 조합)</size>");
         }
         y = Line(x + 20, y, w - 20, $"{Wpn(n[0])} + 그 밖의 계열 → '꾸밈말 + {n[0]}'  <size=15>(혼합. 예: {Wpn($"{WeaponEvolution.Families[(family + 3) % 16].adj} {n[0]}")})</size>");
-        y = Line(x + 20, y, w - 20, $"<size=15>다른 계열의 1차 무기에 {f.name} 촉매를 넣으면 '{f.adj} ○○' 혼합 무기가 돼요</size>");
+        y = Line(x + 20, y, w - 20, $"<size=15>다른 계열의 1차 무기에 {f.name} 재료를 넣으면 '{f.adj} ○○' 혼합 무기가 돼요</size>");
 
-        y = Header(x, y, w, "+9 · 3차 진화  (기본 30%, 실패하면 단계 하락·15% 파괴)");
+        y = Header(x, y, w, "3차 합성  (기본 30%)");
         y = Line(x + 20, y, w - 20, $"아무 2차 무기 + {Fam(f)} → {Wpn(n[2])}");
         y = Line(x + 20, y, w - 20, $"1차부터 {f.name}만 넣어 온 {Wpn(n[1])} + {Fam(f)} → {Wpn("순혈 " + n[2])}  <size=15>(순혈: 더 비쌈)</size>");
         var sigs = new List<string>();
@@ -213,26 +213,26 @@ public class EvolutionGuide : MonoBehaviour
         if (sigs.Count > 0)
             y = Line(x + 20, y, w - 20, $"아무 2차 무기 + {f.name} <b>전설</b> 전리품 → 그 몬스터의 고유 무기:\n{string.Join(" · ", sigs)}");
 
-        y = Header(x, y, w, "변이 (진화 성공 중 4%, 완성형)");
+        y = Header(x, y, w, "변이 (합성 성공 중 4%, 완성형)");
         var ms = new List<string>();
         foreach (var m in WeaponEvolution.MutantNames(b)) ms.Add(Wpn(m));
         y = Line(x + 20, y, w - 20, string.Join(" · ", ms));
 
         y = Header(x, y, w, "확률 규칙");
         y = Line(x + 20, y, w - 20,
-            "· 진화 확률 = 단계 기본값 + 촉매 등급 + 무기 특성 + 오늘의 길흉 + 도감 보상(J 업적 창) (최저 5%, 최고 90%)\n" +
-            "· 실패하면 촉매는 사라져요. 가짜 촉매는 무조건 실패해요\n" +
+            "· 합성 확률 = 단계 기본값 + 재료 등급 + 무기 특성 + 오늘의 길흉 + 도감 보상(J 업적 창) (최저 5%, 최고 90%)\n" +
+            "· 실패하면 재료만 사라지고 무기는 그대로예요. 가짜 재료는 무조건 실패해요\n" +
             $"· 성공하면 {WeaponEvolution.GreatChance}% 대성공(+1단계 덤), {WeaponEvolution.TraitChance}% 확률로 특성이 붙거나 바뀜\n" +
             $"· 오늘의 길흉 (날마다 바뀜): 길 {Fam(WeaponEvolution.LuckyToday(GameManager.Instance.day))} +{WeaponEvolution.OmenBonus}% · 흉 {Fam(WeaponEvolution.UnluckyToday(GameManager.Instance.day))} -{WeaponEvolution.OmenBonus}%", 17);
 
-        y = Header(x, y, w, "특성 (진화 성공 시 무작위, 이름 앞에 붙음)");
+        y = Header(x, y, w, "특성 (합성 성공 시 무작위, 이름 앞에 붙음)");
         foreach (var t in WeaponEvolution.Traits)
             y = Line(x + 20, y, w - 20, $"<b>{t.name}</b> — {t.desc}", 16);
 
-        y = Header(x, y, w, "진화 무기 팔기 (진화 무기는 나만 만들 수 있어요)");
+        y = Header(x, y, w, "합성 무기 팔기 (합성 무기는 나만 만들 수 있어요)");
         y = Line(x + 20, y, w - 20,
             "· <b>손님</b>: 용사·기사 손님이 시세보다 비싸게 사 가요\n" +
-            "· <b>경매장 (마을)</b>: '내 진화 무기 출품' 탭. 하루 1점, 수수료 10%. 1차도 시세의 약 1.5배, 3차·순혈·전설 고유·변이는 최대 2배\n" +
+            "· <b>경매장 (마을)</b>: '내 합성 무기 출품' 탭. 하루 1점, 수수료 10%. 1차도 시세의 약 1.5배, 3차·순혈·전설 고유·변이는 최대 2배\n" +
             $"· <b>암시장 (주말 밤)</b>: 시세 그대로, 저주·악마·언데드·변이 무기는 1.6배. 하루 {BlackMarketStall.EvolvedPerDay}개까지\n" +
             "· <color=#ff8080>저주 계열 무기는 유통 금지라 경매장에 못 내요. 암시장에만 팔 수 있어요</color>", 17);
         return y;
@@ -290,7 +290,7 @@ public class EvolutionGuide : MonoBehaviour
         return y + ((list.Count + cols - 1) / cols) * 50;
     }
 
-    // ── 합성법 ──
+    // ── 제작법 ──
     float DrawRecipes(float x, float y, float w)
     {
         var gm = GameManager.Instance;
@@ -313,8 +313,8 @@ public class EvolutionGuide : MonoBehaviour
         for (int lv = 0; lv < EnhanceAnvil.CostRate.Length; lv++)
             y = Line(x + 20, y, w - 20, $"+{lv} → +{lv + 1}:  시세의 {Mathf.RoundToInt(EnhanceAnvil.RateAt(lv) * 100)}%", 17);
 
-        y = Header(x, y, w, "강화 모루 — 진화 특수 조합 (2차 진화, 두 계열 순서 상관없음)");
-        y = Line(x + 20, y, w - 20, "<size=15>한 계열로 1차 진화한 무기에 다른 계열 촉매를 넣으면 조합 무기가 돼요</size>");
+        y = Header(x, y, w, "강화 모루 — 합성 특수 조합 (2차 합성, 두 계열 순서 상관없음)");
+        y = Line(x + 20, y, w - 20, "<size=15>한 계열로 1차 합성한 무기에 다른 계열 재료를 넣으면 조합 무기가 돼요</size>");
         foreach (var c in WeaponEvolution.ComboList)
         {
             var fa = System.Array.Find(WeaponEvolution.Families, q => q.name == c.a);

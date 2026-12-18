@@ -53,8 +53,8 @@ public class Achievements : MonoBehaviour
         A("shatter1", "와장창",          "강화하다 무기를 처음 부수기 (위로금)",     10,  g => g.stats.shattered >= 1),
         A("shatter20","산산조각 장인",   "무기를 20번 부수기",                       40,  g => g.stats.shattered >= 20),
         // 진화
-        A("evo1",     "첫 진화",         "무기를 처음 진화시키기",                   20,  g => g.stats.evolved >= 1),
-        A("evo20",    "진화 연구",       "진화에 20번 성공하기",                     50,  g => g.stats.evolved >= 20),
+        A("evo1",     "첫 합성",         "무기를 처음 합성하기",                   20,  g => g.stats.evolved >= 1),
+        A("evo20",    "합성 연구",       "합성에 20번 성공하기",                     50,  g => g.stats.evolved >= 20),
         A("mutant",   "돌연변이",        "변이 무기 얻기",                           40,  g => g.stats.mutated >= 1),
         A("combo",    "궁합",            "특수 조합 무기 만들기",                    40,  g => AnyEvolved(g, i => i.combo)),
         A("pure",     "순혈",            "순혈 무기 만들기",                         70,  g => AnyEvolved(g, i => i.pure && i.stage == 3)),
@@ -70,8 +70,8 @@ public class Achievements : MonoBehaviour
         A("caught",   "걸렸다!",         "경비병에게 처음 적발되기 (위로금)",        10,  g => g.stats.contrabandCaught >= 1),
         A("auc1",     "첫 낙찰",         "경매에서 처음 낙찰받기",                   30,  g => g.stats.auctionWins >= 1),
         A("auc10",    "경매왕",          "경매에서 10번 낙찰받기",                   70,  g => g.stats.auctionWins >= 10),
-        A("con1",     "첫 출품",         "경매장에 내 진화 무기를 처음 출품하기",     30,  g => g.stats.auctionSold >= 1),
-        A("con10",    "이름난 대장장이", "경매장에 진화 무기 10번 출품하기",         50,  g => g.stats.auctionSold >= 10),
+        A("con1",     "첫 출품",         "경매장에 내 합성 무기를 처음 출품하기",     30,  g => g.stats.auctionSold >= 1),
+        A("con10",    "이름난 대장장이", "경매장에 합성 무기 10번 출품하기",         50,  g => g.stats.auctionSold >= 10),
         A("arena5",   "격투장 단골",     "격투장 내기에서 5번 이기기",               40,  g => g.stats.arenaWins >= 5),
         A("dice1k",   "주사위 대박",     "도박장에서 1,000 G 넘게 따기",             40,  g => g.stats.casinoProfit >= 1000),
         // 길드
@@ -99,13 +99,13 @@ public class Achievements : MonoBehaviour
 
     public static readonly List<CodexReward> Codex = new List<CodexReward>
     {
-        C(10,   1, 0, 1,  "진화 입문자"),
+        C(10,   1, 0, 1,  "합성 입문자"),
         C(25,   0, 1, 2,  null),
-        C(50,   1, 0, 3,  "진화 수집가"),
+        C(50,   1, 0, 3,  "합성 수집가"),
         C(100,  0, 1, 5,  null),
-        C(200,  1, 0, 5,  "진화 연구가"),
+        C(200,  1, 0, 5,  "합성 연구가"),
         C(300,  0, 1, 8,  null),
-        C(500,  2, 0, 10, "진화의 대가"),
+        C(500,  2, 0, 10, "합성의 대가"),
         C(1026, 2, 2, 20, "만물의 대장장이"),
         K("1차",       1, 0, 3, "첫걸음 장인"),
         K("2차 상위",  0, 1, 3, "정통파 대장장이"),
@@ -213,7 +213,7 @@ public class Achievements : MonoBehaviour
         {
             if (Got(gm, c.id) || !CodexDone(gm, c)) continue;
             gm.stats.achieved.Add(c.id);
-            if (c.fame > 0) Reputation.Add(Reputation.Kind.Fame, c.fame, $"진화 도감 · {c.name}");
+            if (c.fame > 0) Reputation.Add(Reputation.Kind.Fame, c.fame, $"합성 도감 · {c.name}");
             if (c.title != null && string.IsNullOrEmpty(gm.stats.title)) gm.stats.title = c.title; // 첫 칭호는 바로 달아 줌
             instance?.toasts.Enqueue(($"도감 보상! {c.name}", RewardText(c)));
         }
@@ -222,7 +222,7 @@ public class Achievements : MonoBehaviour
     public static string RewardText(CodexReward c)
     {
         var parts = new List<string>();
-        if (c.evolve > 0) parts.Add($"진화 확률 +{c.evolve}%");
+        if (c.evolve > 0) parts.Add($"합성 확률 +{c.evolve}%");
         if (c.strike > 0) parts.Add($"강화 확률 +{c.strike}%");
         if (c.fame > 0) parts.Add($"명성 +{c.fame}");
         if (c.title != null) parts.Add($"칭호 〈{c.title}〉");
@@ -271,7 +271,7 @@ public class Achievements : MonoBehaviour
         float x = box.x + 28, w = W - 56, y = box.y + 18;
         int done = 0; foreach (var a in All) if (Got(gm, a.id)) done++;
         GUI.Label(new Rect(x, y, w, 44), "업적", S(32, true));
-        GUI.Label(new Rect(x, y + 8, w, 30), $"업적 {done} / {All.Count}  ·  진화 도감 {gm.evolveSeen.Count} / {WeaponEvolution.All.Count}  ·  J 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
+        GUI.Label(new Rect(x, y + 8, w, 30), $"업적 {done} / {All.Count}  ·  합성 도감 {gm.evolveSeen.Count} / {WeaponEvolution.All.Count}  ·  J 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
         y += 56;
 
         string[] tabs = { "업적", "도감 보상 · 칭호" };
@@ -285,7 +285,7 @@ public class Achievements : MonoBehaviour
 
         if (tab == 1)
         {
-            GUI.Label(new Rect(x, y, w, 28), $"지금 받는 보너스: 진화 확률 +{EvolveBonus}% · 강화 확률 +{StrikeBonus}%   ·   달고 있는 칭호: {(string.IsNullOrEmpty(gm.stats.title) ? "없음" : $"〈{gm.stats.title}〉")}", S(18));
+            GUI.Label(new Rect(x, y, w, 28), $"지금 받는 보너스: 합성 확률 +{EvolveBonus}% · 강화 확률 +{StrikeBonus}%   ·   달고 있는 칭호: {(string.IsNullOrEmpty(gm.stats.title) ? "없음" : $"〈{gm.stats.title}〉")}", S(18));
             y += 34;
         }
 

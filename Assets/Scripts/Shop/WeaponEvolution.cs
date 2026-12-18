@@ -1,19 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 무기 진화: 강화 +3 · +6 · +9에 닿으면 촉매 아이템을 넣어 다른 무기로 진화해야 더 강화할 수 있음
-// - 촉매가 계열을 정함: 마법북·스크롤(속성), 몬스터 전리품(몬스터 분류), 보물(장식), 유통 금지 물건(저주) → 16계열
-// - 1차(+3): 기본 무기 → 계열 무기 (예: 검 + 화염 마법북 → 화염검)
-// - 2차(+6): 같은 계열 → 상위 무기(업화검), 다른 계열 → 혼합 무기(얼어붙은 화염검)
-// - 3차(+9): 촉매 계열의 전설 무기. 처음부터 끝까지 한 계열이면 '순혈' (더 비쌈)
-// - 변이: 진화에 성공해도 아주 가끔 촉매와 상관없는 변이 무기가 됨 (완성형, +10까지 강화 가능)
+// 무기 합성: 모루의 무기에 특별한 재료(마법북·스크롤·보물·몬스터 전리품)를 합성해 다른 무기로 바꿈. 강화 단계와 상관없이 아무 때나, 강화 단계는 그대로
+// (예전엔 "진화"였고 +3·+6·+9에서 안 하면 강화가 막혔음. 이제 강화는 막히지 않음. 코드 이름은 Evolution 그대로)
+// - 합성 재료(코드에선 촉매)가 계열을 정함: 마법북·스크롤(속성), 몬스터 전리품(몬스터 분류), 보물(장식), 유통 금지 물건(저주) → 16계열
+// - 1차: 기본 무기 → 계열 무기 (예: 검 + 화염 마법북 → 화염검)
+// - 2차: 같은 계열 → 상위 무기(업화검), 다른 계열 → 혼합 무기(얼어붙은 화염검)
+// - 3차: 촉매 계열의 전설 무기. 처음부터 끝까지 한 계열이면 '순혈' (더 비쌈)
+// - 변이: 합성에 성공해도 아주 가끔 촉매와 상관없는 변이 무기가 됨 (완성형, 더 합성 못 함)
 // - 전부 운: 성공 확률은 단계가 오를수록 낮고, 촉매 등급이 높으면 조금 오름. 무조건 성공은 없음
-// - 실패: 촉매는 사라짐. 2차부터는 단계 하락, 3차는 무기가 부서질 수도 있음
+// - 실패: 재료만 사라지고 무기는 그대로 (단계 하락·부서짐 없음)
 public static class WeaponEvolution
 {
-    public const int StageEvery = 3;   // 진화가 필요한 강화 단계 간격 (+3, +6, +9)
-    public const int FinalStage = 3;   // 3차 진화(또는 변이)가 끝
-    public const int Minutes = 10;     // 진화 시도 1번에 드는 시간
+    public const int FinalStage = 3;   // 3차 합성(또는 변이)이 끝
 
     public class Family
     {
@@ -72,12 +71,12 @@ public static class WeaponEvolution
 
     // 기본 시세에 곱하는 배율
     const float S1 = 1.5f, S2 = 2.5f, Mix = 2.3f, Combo = 3f, S3 = 4f, Pure3 = 5f, Signature = 6f, Mutant = 3.5f;
-    public const int MutationChance = 4;   // 진화 성공 중 변이 확률(%)
-    public const int GreatChance = 10;     // 진화 성공 중 대성공(+1단계 덤) 확률(%)
-    public const int TraitChance = 40;     // 진화 성공하면 특성이 붙을(바뀔) 확률(%)
+    public const int MutationChance = 4;   // 합성 성공 중 변이 확률(%)
+    public const int GreatChance = 10;     // 합성 성공 중 대성공(+1단계 덤) 확률(%)
+    public const int TraitChance = 40;     // 합성 성공하면 특성이 붙을(바뀔) 확률(%)
     public const int OmenBonus = 10;       // 그날 길한 계열 +10%, 흉한 계열 -10%
 
-    // 특수 조합: 2차 진화에서 이 두 계열이 만나면 이름 붙은 조합 무기 (순서 상관없음). 이름 뿌리 + 검·궁·창
+    // 특수 조합: 2차 합성에서 이 두 계열이 만나면 이름 붙은 조합 무기 (순서 상관없음). 이름 뿌리 + 검·궁·창
     static readonly (string a, string b, string root)[] Combos =
     {
         ("화염", "얼음", "증기"), ("화염", "번개", "뇌화"), ("얼음", "번개", "빙뢰"),
@@ -91,7 +90,7 @@ public static class WeaponEvolution
     };
     static readonly string[] ComboNoun = { "검", "궁", "창" };
 
-    // 전설 고유 무기: 3차 진화에 전설 전리품을 넣으면 그 몬스터의 이름이 붙은 무기 (57마리 × 3)
+    // 전설 고유 무기: 3차 합성에 전설 전리품을 넣으면 그 몬스터의 이름이 붙은 무기 (57마리 × 3)
     static readonly string[] SignatureNoun = { "비검", "비궁", "비창" };
 
     // 안내서(EvolutionGuide)에서 보여 줄 목록
@@ -124,7 +123,7 @@ public static class WeaponEvolution
     // 몬스터 이름에서 괄호 설명을 뺌 ("카론 (망자의 뱃사공)" → "카론")
     static string Short(string monster) { int i = monster.IndexOf(" ("); return i < 0 ? monster : monster.Substring(0, i); }
 
-    // ── 무작위 특성: 진화에 성공하면 가끔 붙음 (이미 있으면 바뀜, 더 나빠질 수도 있음) ──
+    // ── 무작위 특성: 합성에 성공하면 가끔 붙음 (이미 있으면 바뀜, 더 나빠질 수도 있음) ──
     public class Trait
     {
         public string name, desc;
@@ -132,7 +131,7 @@ public static class WeaponEvolution
         public float value = 1;     // 시세 배율
         public int strike;          // 강화 성공률 +%p
         public float destroy = 1;   // 강화 실패 시 파괴 확률 배율
-        public int evolve;          // 진화 성공률 +%p
+        public int evolve;          // 합성 성공률 +%p
         public float mutate = 1;    // 변이 확률 배율
     }
 
@@ -141,9 +140,9 @@ public static class WeaponEvolution
         new Trait { name = "날카로운", desc = "시세 +15%", weight = 20, value = 1.15f },
         new Trait { name = "가벼운", desc = "시세 +10% · 강화 +3%", weight = 18, value = 1.1f, strike = 3 },
         new Trait { name = "튼튼한", desc = "강화 실패 시 파괴 확률 절반", weight = 15, destroy = 0.5f },
-        new Trait { name = "행운의", desc = "강화 +6% · 진화 +6%", weight = 12, strike = 6, evolve = 6 },
+        new Trait { name = "행운의", desc = "강화 +6% · 합성 +6%", weight = 12, strike = 6, evolve = 6 },
         new Trait { name = "화려한", desc = "시세 +30%", weight = 10, value = 1.3f },
-        new Trait { name = "축복받은", desc = "진화 +12%", weight = 8, evolve = 12 },
+        new Trait { name = "축복받은", desc = "합성 +12%", weight = 8, evolve = 12 },
         new Trait { name = "불안정한", desc = "강화 +12% · 파괴 확률 2배", weight = 10, strike = 12, destroy = 2f },
         new Trait { name = "금 간", desc = "시세 -20% · 파괴 확률 1.5배", weight = 12, value = 0.8f, destroy = 1.5f },
         new Trait { name = "녹슨", desc = "시세 -30%", weight = 8, value = 0.7f },
@@ -174,18 +173,18 @@ public static class WeaponEvolution
         return Families[i];
     }
 
-    // ── 진화 도감: 한 번이라도 만들어 본 진화 무기 ──
+    // ── 합성 도감: 한 번이라도 만들어 본 합성 무기 ──
     public static void Discover(GameManager gm, ItemRecipe r) { if (!gm.evolveSeen.Contains(r.name)) gm.evolveSeen.Add(r.name); }
 
     static Family F(string n, string adj, Color c, float v, string[] sword, string[] bow, string[] spear, bool contraband = false) =>
         new Family { name = n, adj = adj, color = c, value = v, names = new[] { sword, bow, spear }, contraband = contraband };
 
-    // ── 진화 무기 설계도 (처음 쓸 때 한 번에 전부 만듦: 저장 기록이 이름으로 찾을 수 있게) ──
+    // ── 합성 무기 설계도 (처음 쓸 때 한 번에 전부 만듦: 저장 기록이 이름으로 찾을 수 있게) ──
     static List<ItemRecipe> all;
     static Dictionary<string, ItemRecipe> byName;
     static Dictionary<ItemRecipe, Info> info;
 
-    // 진화 무기가 어디서 왔나
+    // 합성 무기가 어디서 왔나
     public class Info { public int baseIndex; public int stage; public Family family; public Family first; public bool pure, mutant, combo, signature; }
 
     public static List<ItemRecipe> All { get { Build(); return all; } }
@@ -208,7 +207,7 @@ public static class WeaponEvolution
                 Add(baseR, f.names[b][1], f, S2, new Info { baseIndex = b, stage = 2, family = f, first = f, pure = true });
                 Add(baseR, f.names[b][2], f, S3, new Info { baseIndex = b, stage = 3, family = f, first = f, pure = false });
                 Add(baseR, "순혈 " + f.names[b][2], f, Pure3, new Info { baseIndex = b, stage = 3, family = f, first = f, pure = true });
-                foreach (var g in Families) // 혼합: f로 1차 진화한 무기에 g를 넣음 (특수 조합은 아래에서 따로)
+                foreach (var g in Families) // 혼합: f로 1차 합성한 무기에 g를 넣음 (특수 조합은 아래에서 따로)
                     if (g != f && ComboRoot(f, g) == null)
                         Add(baseR, $"{g.adj} {f.names[b][0]}", g, Mix * (f.value + g.value) / 2 / g.value,
                             new Info { baseIndex = b, stage = 2, family = g, first = f, pure = false }, f.contraband);
@@ -250,10 +249,10 @@ public static class WeaponEvolution
 
     public static Info InfoOf(ItemRecipe r) { Build(); return info.TryGetValue(r, out var i) ? i : null; }
 
-    // 무기의 진화 단계 (기본 무기 0)
+    // 무기의 합성 단계 (기본 무기 0)
     public static int StageOf(ItemRecipe r) { var i = InfoOf(r); return i == null ? 0 : i.stage; }
 
-    // 무기 종류 이름 (검·활·창). 진화해도 검은 검
+    // 무기 종류 이름 (검·활·창). 합성해도 검은 검
     public static string BaseName(ItemRecipe r)
     {
         if (r.type != ItemType.Weapon) return r.name;
@@ -261,9 +260,9 @@ public static class WeaponEvolution
         return i == null ? r.name : Bases[i.baseIndex];
     }
 
-    // 진화가 필요한가: +3에서 1차, +6에서 2차, +9에서 3차를 안 했으면 더 강화 못 함
-    public static bool NeedsEvolution(Item w) =>
-        w != null && w.recipe.type == ItemType.Weapon && StageOf(w.recipe) < FinalStage && StageOf(w.recipe) < w.level / StageEvery;
+    // 더 합성할 수 있나 (3차·변이 무기는 끝). 강화 단계와는 상관없음
+    public static bool CanSynth(Item w) =>
+        w != null && w.recipe.type == ItemType.Weapon && StageOf(w.recipe) < FinalStage;
 
     // ── 촉매 ──
     // 아이템이 어느 계열 촉매인지 (아니면 null)
@@ -307,7 +306,7 @@ public static class WeaponEvolution
 
     static readonly int[] BaseChance = { 0, 60, 45, 30 }; // 1차 · 2차 · 3차
 
-    // 진화 성공률: 단계 기본값 + 촉매 등급 + 무기 특성 + 그날의 길흉 (5~90%)
+    // 합성 성공률: 단계 기본값 + 촉매 등급 + 무기 특성 + 그날의 길흉 (5~90%)
     public static int Chance(Item weapon, Item catalyst)
     {
         int next = StageOf(weapon.recipe) + 1;
@@ -326,23 +325,15 @@ public static class WeaponEvolution
         return f == LuckyToday(day) ? OmenBonus : f == UnluckyToday(day) ? -OmenBonus : 0;
     }
 
-    // 진화 성공 중 변이 확률 (불길한 특성이면 3배)
+    // 합성 성공 중 변이 확률 (불길한 특성이면 3배)
     public static int MutateChance(Item weapon)
     {
         var t = TraitOf(weapon);
         return Mathf.RoundToInt(MutationChance * (t != null ? t.mutate : 1f));
     }
 
-    // 실패했을 때: 2차부터 단계 하락 30%, 3차는 파괴 15% (튼튼한·금 간 등 특성 반영)
-    public static int DropOnFail(Item weapon) => StageOf(weapon.recipe) + 1 >= 2 ? 30 : 0;
-    public static int DestroyOnFail(Item weapon)
-    {
-        if (StageOf(weapon.recipe) + 1 < 3) return 0;
-        var t = TraitOf(weapon);
-        return Mathf.Min(100, Mathf.RoundToInt(15 * (t != null ? t.destroy : 1f)));
-    }
 
-    // 진화하면 무엇이 되나 (변이 제외)
+    // 합성하면 무엇이 되나 (변이 제외)
     // 1차: 계열 무기 / 2차: 같은 계열 → 상위, 특수 조합 → 조합 무기, 그 밖 → 혼합 무기
     // 3차: 전설 전리품 → 그 몬스터의 고유 무기, 한 계열로만 키웠으면 순혈, 아니면 촉매 계열의 전설 무기
     public static ItemRecipe Result(Item weapon, Item catalyst)

@@ -66,7 +66,7 @@ public class AuctionDesk : PanelStation
 
     protected override void DrawBody(float x, float y, float w)
     {
-        string[] tabs = { "경매 참가", "내 진화 무기 출품" };
+        string[] tabs = { "경매 참가", "내 합성 무기 출품" };
         for (int i = 0; i < 2; i++)
         {
             GUI.color = tab == i ? new Color(1f, 0.9f, 0.5f) : Color.white;
@@ -251,7 +251,7 @@ public class AuctionDesk : PanelStation
     void DrawConsign(float x, float y, float w)
     {
         var gm = GameManager.Instance;
-        GUI.Label(new Rect(x, y, w, 56), "내가 진화시킨 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
+        GUI.Label(new Rect(x, y, w, 56), "내가 합성한 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
         y += 60;
         if (gm.consignDay == gm.day)
         {
@@ -261,7 +261,7 @@ public class AuctionDesk : PanelStation
         }
 
         var mine = gm.bag.FindAll(Evolved);
-        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "인벤토리에 진화 무기가 없어요.\n<size=15>모루에서 +3 · +6 · +9 무기에 촉매를 넣어 진화시켜요.</size>", Label(18)); return; }
+        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "인벤토리에 합성 무기가 없어요.\n<size=15>모루에서 무기에 합성 재료를 넣어 합성해요.</size>", Label(18)); return; }
 
         var view = new Rect(x, y, w, 330);
         consignScroll = GUI.BeginScrollView(view, consignScroll, new Rect(0, 0, w - 20, mine.Count * 70));
@@ -323,7 +323,7 @@ public class AuctionDesk : PanelStation
         gm.RemoveItem(it);
         gm.stats.auctionSold++;
         gm.consignDay = gm.day;
-        Reputation.Add(Reputation.Kind.Fame, dm >= 1.5f ? 2 : 1, "경매장에 진화 무기를 출품했어요");
+        Reputation.Add(Reputation.Kind.Fame, dm >= 1.5f ? 2 : 1, "경매장에 합성 무기를 출품했어요");
         Note("출품했어요! 경쟁자들이 값을 불러요", true);
     }
 
