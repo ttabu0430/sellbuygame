@@ -16,11 +16,13 @@ public class EnhanceAnvil : Interactable
     AudioSource audioSource;
     static AudioClip clang, tink, crash;
     public int maxLevel = 10;
-    // 망치질 1번에 드는 골드 (지금 단계별). 재료 없이 골드만 씀 (예전 재료값 철광석·마력석 시세와 같게 맞춤)
-    // 평균 완성 비용 대비 시세: 검 +1 약 2배 · +2 약 1.4배 · +3 약 1.3배 · +5 약 0.6배 (+4부터는 비싸게 쳐 주는 손님에게 팔아야 남음)
-    public static readonly int[] GoldPerStrike = { 8, 23, 27, 42, 61, 61, 65, 80, 84, 99 };
-    public static int GoldAt(int level) => GoldPerStrike[Mathf.Clamp(level, 0, GoldPerStrike.Length - 1)];
-    public static string CostText(int level) => $"{GoldAt(level)} G";
+    // 망치질 1번에 드는 골드 = 무기 기본 시세 × CostRate[지금 단계]. 재료·시간 없이 골드만 씀
+    // 시세대로 팔 때 기대 이익(부서짐 포함)은 무기 값에 비례: +4가 가장 남고(기본 시세의 약 3.6배), +5는 조금 덜, +6부터는 손해 (비싸게 쳐 주는 손님에게 팔아야 남음)
+    // 무기 기본 시세(강화 전 값)의 몇 배인지. 싼 무기는 싸게, 비싼 무기는 비싸게 강화됨 (시세 40 G 무기면 예전 고정 비용 8·23·27·42·61... G와 같음)
+    public static readonly float[] CostRate = { 0.2f, 0.55f, 0.7f, 1.05f, 1.5f, 1.5f, 1.6f, 2f, 2.1f, 2.5f };
+    public static float RateAt(int level) => CostRate[Mathf.Clamp(level, 0, CostRate.Length - 1)];
+    public static int GoldFor(Item item) => item == null ? 0 : Mathf.Max(1, Mathf.RoundToInt(item.recipe.sellPrice * RateAt(item.level)));
+    public static string CostText(Item item) => $"{GoldFor(item)} G";
 
     [Header("실패 페널티")]
     public int dropStartLevel = 3;      // 이 단계부터 실패 시 하락할 수 있음
@@ -116,9 +118,9 @@ public class EnhanceAnvil : Interactable
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         if (WeaponEvolution.NeedsEvolution(slot)) { Evolve(); return; }
-        int price = GoldAt(slot.level);
-        if (gm.gold < price) { gm.ShowMessage($"골드가 부족해요 (망치질 1번: {CostText(slot.level)})"); return; }
-        if (!gm.SpendTime(GameManager.StrikeMinutes)) return; // 망치질 1번 5분
+        int price = GoldFor(slot);
+        if (gm.gold < price) { gm.ShowMessage($"골드가 부족해요 (망치질 1번: {price} G)"); return; }
+        // 망치질은 시간이 안 감 (골드만 듦)
 
         gm.gold -= price;
         if (slot.cost >= 0) slot.cost += price; // 망치질 비용도 들인 돈

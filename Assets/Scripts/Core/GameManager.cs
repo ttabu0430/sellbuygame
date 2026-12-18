@@ -131,7 +131,7 @@ public class GameManager : MonoBehaviour
         clock += minutes;
         return true;
     }
-    public const int CraftMinutes = 30, BookMinutes = 20, SynthMinutes = 10, StrikeMinutes = 5, TravelMinutes = 20, GambleMinutes = 5, FightMinutes = 15;
+    public const int CraftMinutes = 30, BookMinutes = 20, SynthMinutes = 10, TravelMinutes = 20, GambleMinutes = 5, FightMinutes = 15;
 
     public static string ClockText(int m) { if (m >= Midnight) return "밤 12:00"; int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
 
