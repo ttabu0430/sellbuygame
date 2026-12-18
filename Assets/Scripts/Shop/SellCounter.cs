@@ -388,7 +388,8 @@ public class SellCounter : Interactable
         if (!c.CanHaggle) { gm.ShowMessage("흥정할 수 있는 손님이 아니에요"); return; }
         if (!c.HaggleLeft) { c.Say("이제 값 얘기는 그만해요"); return; }
 
-        if (c.TryHaggle(out bool walkedOff, out string say))
+        var stake = c.role == CustomerRole.Buyer ? SaleItem(c) : c.offer; // 흥정하는 물건 (비쌀수록 손님이 예민함)
+        if (c.TryHaggle(stake != null ? stake.SellPrice : 0, out bool walkedOff, out string say))
         {
             string price = c.role == CustomerRole.Buyer
                 ? (c.Accepts(SaleItem(c)) ? $"{c.PayFor(SaleItem(c))} G" : $"시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%")

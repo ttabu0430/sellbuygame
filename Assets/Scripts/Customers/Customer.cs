@@ -111,6 +111,11 @@ public class Customer : MonoBehaviour
     public const int MaxHaggles = 3;
     public const float LastPushWalkOff = 0.35f;   // 한계에서 더 밀 때 더해지는 떠날 확률
     public const float MeetHalfwayChance = 0.25f; // 한계에서 더 밀 때 한 번 더 양보할 확률
+    // 비싼 물건일수록 흥정에 예민함: 물건 값 30 G 이하 0 → 300 G 이상 1 (Stakes)
+    //  - 한 번만 물러서고 버티는 손님이 많아짐 (두 번째 흥정부터 위험할 때가 잦음)
+    //  - 한계에서 더 밀 때 떠날 확률 + ValueWalkOff × Stakes, 세 번째 흥정이면 + ThirdPushWalkOff + ThirdValueWalkOff × Stakes
+    public const float ValueWalkOff = 0.3f, ThirdPushWalkOff = 0.15f, ThirdValueWalkOff = 0.15f;
+    static float Stakes(int value) => Mathf.InverseLerp(30f, 300f, value);
     static readonly string[] GiveLines = { "음... 그 정도는 해 드리죠", "으음... 이 이상은 힘들어요", "에휴, 알았어요. 그 값에 하죠", "...좋아요, 그렇게 하죠" };
     int haggleRound;           // 손님이 양보한 횟수
     int haggleCount;           // 흥정 버튼·값 부르기 실패 횟수
@@ -119,12 +124,13 @@ public class Customer : MonoBehaviour
     float startFactor; int startAsk;
     public bool HaggleLeft => haggleCount < MaxHaggles && !haggleClosed;
 
-    public bool TryHaggle(out bool walkedOff, out string say)
+    // value: 흥정하는 물건의 시세 (비쌀수록 손님이 예민함)
+    public bool TryHaggle(int value, out bool walkedOff, out string say)
     {
         walkedOff = false;
         say = "";
         if (!HaggleLeft) { say = "이제 값 얘기는 그만해요"; return false; }
-        if (!haggled) { startFactor = priceFactor; startAsk = askPrice; concessions = Random.value < 0.5f ? 1 : 2; }
+        if (!haggled) { startFactor = priceFactor; startAsk = askPrice; concessions = Random.value < 0.5f + 0.3f * Stakes(value) ? 1 : 2; }
         haggled = true;
         haggleCount++;
         bool selling = role == CustomerRole.Seller || role == CustomerRole.Pawn; // 손님이 파는(빌리는) 쪽이면 값이 내려감
@@ -162,7 +168,9 @@ public class Customer : MonoBehaviour
             return true;
         }
         haggleFails++;
-        walkedOff = Random.value < walkOffBase + LastPushWalkOff + walkOffStep * (haggleFails - 1);
+        float v = Stakes(value);
+        float third = haggleCount >= 3 ? ThirdPushWalkOff + ThirdValueWalkOff * v : 0f;
+        walkedOff = Random.value < walkOffBase + LastPushWalkOff + walkOffStep * (haggleFails - 1) + ValueWalkOff * v + third;
         haggleClosed = true; // 거절하고 남았으면 더는 흥정 안 받음
         say = "그 값엔 안 된다니까요!";
         return false;
