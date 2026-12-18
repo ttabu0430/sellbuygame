@@ -275,7 +275,7 @@ public class Customer : MonoBehaviour
         }
 
         // 기다리는 동안 재촉. 흥정을 시작하면 이야기 중이므로 기다림이 멈춤 (흥정 실패로 떠날 수는 있음)
-        if (Arrived && patience > 0 && !haggled)
+        if (Arrived && patience > 0 && !haggled && TradePanel.IsOpen) // 가게 문을 열기 전(오프닝 뒤 첫 손님)에는 기다림이 안 감
         {
             waited += Time.deltaTime;
             if (nagStage < NagAt.Length && waited >= patience * NagAt[nagStage])

@@ -90,14 +90,14 @@ public class OpeningCutscene : MonoBehaviour
         if (finished) StartFirstDay(); // 장면을 닫거나 플레이를 멈출 때는 아님
     }
 
-    // 오프닝이 끝나면: 가게는 이미 열려 있고 첫 손님(기사)이 카운터 앞에 서 있음. 조수가 "저기 손님이 왔어요!"로 바로 거래에 들어감
+    // 오프닝이 끝나면: 가게 안에서 조수의 안내(FirstDaysGuide 0단계)로 이어지고, 그동안 첫 손님(기사)이 이미 카운터 앞에 와서 기다림
+    // 안내 끝에 조수가 "어! 손님이 와 있어요!" → 카운터에서 E로 가게를 열면 바로 그 손님과 거래
     static void StartFirstDay()
     {
         var gm = GameManager.Instance;
-        if (gm == null || gm.day != 1 || gm.stats.openedShop || TradePanel.Instance == null) return;
-        if (!FirstDaysGuide.Done(gm)) FirstDaysGuide.Say("저기 손님이 왔어요! 거래를 해봐요!");
-        if (CustomerManager.Instance != null) CustomerManager.Instance.arriveNow = true; // 걸어 들어오지 않고 이미 와 있음
-        TradePanel.Instance.Open(); // 주인 자리에 서고 첫 손님을 부름 (가판대 안내는 이 말 다음)
+        var cm = CustomerManager.Instance;
+        if (gm == null || cm == null || gm.day != 1 || gm.stats.openedShop || cm.Current != null) return;
+        cm.SpawnWaiting();
     }
 
     IEnumerator Run()
@@ -143,9 +143,9 @@ public class OpeningCutscene : MonoBehaviour
         StartCoroutine(MoveDwarf(DwarfMeet, DwarfLeave, dur));
         while (t < dur) { t += Time.deltaTime; Look(keep, dwarf.position + Vector3.up * 0.4f); yield return null; }
 
-        // 5) 조수가 첫 손님이 왔다고 알림 (주인공은 조수 쪽으로 돌아봄)
+        // 5) 조수가 가게로 들어가자고 함 (첫 손님은 가게 안에서 알아챔) (주인공은 조수 쪽으로 돌아봄)
         Look(keep, assistant.position + Vector3.up * 0.4f);
-        yield return Say(Helper, "사장님, 오늘의 첫 손님이 왔어요!\n거래를 해 볼까요?");
+        yield return Say(Helper, "자, 사장님! 이제 가게로 들어가요!");
 
         StartCoroutine(FadeOut(1.2f)); // 마지막 말 동안 화면이 어두워지고, 가게 안에서 다시 밝아짐
         yield return Say("", "그렇게 9월 1일, 당신의 전당포가 문을 열었어요.");

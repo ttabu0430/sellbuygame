@@ -163,6 +163,13 @@ public class CustomerManager : MonoBehaviour
         foreach (var t in tickets) if (t.dueIn > 0) t.dueIn--;
     }
 
+    // 가게를 열기 전부터 카운터 앞에 와서 기다리는 손님 (오프닝 뒤 첫 손님). 걸어오지 않고 이미 서 있음
+    public void SpawnWaiting()
+    {
+        arriveNow = true;
+        Spawn();
+    }
+
     void Spawn()
     {
         var gm = GameManager.Instance;
