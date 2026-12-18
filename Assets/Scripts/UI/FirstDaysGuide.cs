@@ -72,6 +72,7 @@ public static class FirstDaysGuide
     // C(평판)·J(업적)·G(진화 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
     static readonly Step[] Steps =
     {
+        // 0: 새 게임은 오프닝이 끝나면 바로 가게가 열리고 기사가 와 있으므로 (OpeningCutscene.StartFirstDay) 이 단계는 곧바로 넘어감. 옛 기록에서 가게를 안 열었을 때만 보임
         new Step { // 0
             talk = new[] { "손님이 기다리시니까 얼른 준비해요!\n카운터에서 E를 눌러 가게 문을 열어요.\n참, 모험가 시절 쓰던 물건은 인벤토리(Tab/I)에 그대로 있어요." }, // 시작 검·활이 어디서 났는지
             goal = g => "카운터로 가서 E를 눌러 가게 열기",

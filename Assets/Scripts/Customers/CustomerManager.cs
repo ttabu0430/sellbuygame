@@ -44,6 +44,7 @@ public class CustomerManager : MonoBehaviour
     public const int MaxOrders = 2;                                 // 한 번에 받을 수 있는 주문 수
 
     bool nextRequested;
+    [System.NonSerialized] public bool arriveNow; // 다음 손님은 걸어오지 않고 이미 카운터 앞에 서 있음 (오프닝 뒤 첫 손님)
     [System.NonSerialized] public int rumorDay; // 소문 손님이 마지막으로 온 날 (저장됨)
     string lastType;
     // 오늘 온 손님 종류·이름 (같은 사람이 하루에 몇 번씩 오지 않게: 많이 온 종류는 덜 뽑고, 이름은 오늘 안 온 사람부터)
@@ -282,6 +283,7 @@ public class CustomerManager : MonoBehaviour
 
         c.Init(spot.position + Vector3.up, entrance + Vector3.up, bubble);
         Current = c;
+        if (arriveNow) { arriveNow = false; c.ArriveNow(); }
     }
 
     // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)

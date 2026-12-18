@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 public class OpeningCutscene : MonoBehaviour
 {
     public static bool Playing { get; private set; }
+    bool finished; // 끝까지 보거나 건너뛰어서 끝남 (가게 안에서 첫 손님과 시작)
 
     // 자리 (Game 씬 기준: 가게 동쪽 벽에 카운터 창, 그 바깥이 손님이 오는 마당)
     // 골목길 (씬의 Town: 가게 남쪽의 가게들이 늘어선 도시). 큰길 → 골목을 돌고 돌아 → 마당으로 나옴
@@ -83,7 +84,21 @@ public class OpeningCutscene : MonoBehaviour
     }
 
     public static int EndedFrame = -1; // 끝난 프레임 (그 프레임의 Esc로 일시정지 메뉴가 열리지 않게)
-    void OnDestroy() { Playing = false; EndedFrame = Time.frameCount; }
+    void OnDestroy()
+    {
+        Playing = false; EndedFrame = Time.frameCount;
+        if (finished) StartFirstDay(); // 장면을 닫거나 플레이를 멈출 때는 아님
+    }
+
+    // 오프닝이 끝나면: 가게는 이미 열려 있고 첫 손님(기사)이 카운터 앞에 서 있음. 조수가 "저기 손님이 왔어요!"로 바로 거래에 들어감
+    static void StartFirstDay()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || gm.day != 1 || gm.stats.openedShop || TradePanel.Instance == null) return;
+        if (!FirstDaysGuide.Done(gm)) FirstDaysGuide.Say("저기 손님이 왔어요! 거래를 해봐요!");
+        if (CustomerManager.Instance != null) CustomerManager.Instance.arriveNow = true; // 걸어 들어오지 않고 이미 와 있음
+        TradePanel.Instance.Open(); // 주인 자리에 서고 첫 손님을 부름 (가판대 안내는 이 말 다음)
+    }
 
     IEnumerator Run()
     {
@@ -141,6 +156,7 @@ public class OpeningCutscene : MonoBehaviour
     // 끝 (또는 Esc로 건너뜀): 인물을 치우고 가게 안으로
     void Finish()
     {
+        finished = true;
         StopAllCoroutines();
         lookSet = false; // 같은 프레임의 LateUpdate가 주인공을 골목으로 되돌리지 않게
         if (dwarf != null) Destroy(dwarf.gameObject);

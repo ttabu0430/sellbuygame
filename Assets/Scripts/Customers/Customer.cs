@@ -219,6 +219,14 @@ public class Customer : MonoBehaviour
         bubble.text = displayName;
     }
 
+    // 걸어오지 않고 바로 카운터 앞에 섬 (오프닝 뒤 첫 손님)
+    public void ArriveNow()
+    {
+        transform.position = spot;
+        Arrived = true;
+        RefreshBubble();
+    }
+
     public void Leave(string line)
     {
         if (display != null) { display.reserved = false; display = null; } // 안 사고 가면 다시 진열
