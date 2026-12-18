@@ -37,9 +37,12 @@ public class SellCounter : Interactable
         if (c.display != null) return c.display.item;
         if (dropped != null) return dropped;
         Item best = null;
-        foreach (var list in new[] { GM.shelf, GM.bag })
+        foreach (var list in c.preferBag ? new[] { GM.bag, GM.shelf } : new[] { GM.shelf, GM.bag })
+        {
             foreach (var it in list)
                 if (c.Accepts(it) && !FirstDaysGuide.Reserved(it) && (best == null || c.PayFor(it) > c.PayFor(best))) best = it;
+            if (best != null && c.preferBag) break; // 인벤토리에 살 게 있으면 가판대는 안 봄
+        }
         return best;
     }
 

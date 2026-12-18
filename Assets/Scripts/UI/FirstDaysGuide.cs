@@ -53,7 +53,10 @@ public static class FirstDaysGuide
         var gm = GameManager.Instance;
         return i != null && gm != null && gm.tutorialStep <= 3 && gm.stats.maxEnhance == 0 && i.recipe.name == "활" && i.level == 0 && !i.fake;
     }
-    public const string ReservedText = "활은 오늘 밤 모루에서 강화 연습에 쓸 거예요. 강화한 뒤에 파세요!";
+    // 강화 이야기(3단계) 전엔 계획을 미리 말하지 않음
+    public static string ReservedText => GameManager.Instance != null && GameManager.Instance.tutorialStep < 3
+        ? AssistantName + ": 그 활은 아직 팔지 마세요. 곧 쓸 데가 있어요!"
+        : AssistantName + ": 활은 오늘 밤 모루에서 강화 연습에 쓸 거예요. 강화한 뒤에 파세요!";
     // 강화할 무기가 가방·모루에 하나도 없음 (활을 다른 데 써 버렸을 때 대비)
     static bool NoWeaponToEnhance(GameManager g) => g.stats.maxEnhance == 0 && OnAnvil() == null && !g.bag.Exists(i => i.recipe.type == ItemType.Weapon && !i.fake);
     static Customer Cur => CustomerManager.Instance != null ? CustomerManager.Instance.Current : null;
@@ -70,7 +73,7 @@ public static class FirstDaysGuide
     static readonly Step[] Steps =
     {
         new Step { // 0
-            talk = new[] { "손님이 기다리시니까 얼른 준비해요!\n카운터에서 E를 눌러 가게 문을 열어요." }, // 인벤토리(Tab/I) 안내는 가게를 열 때 가판대 안내와 함께 (TradePanel.Open)
+            talk = new[] { "손님이 기다리시니까 얼른 준비해요!\n카운터에서 E를 눌러 가게 문을 열어요.\n참, 모험가 시절 쓰던 물건은 인벤토리(Tab/I)에 그대로 있어요." }, // 시작 검·활이 어디서 났는지
             goal = g => "카운터로 가서 E를 눌러 가게 열기",
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },

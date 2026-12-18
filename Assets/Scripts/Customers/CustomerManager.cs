@@ -349,9 +349,8 @@ public class CustomerManager : MonoBehaviour
             c.role = CustomerRole.Buyer;
             c.offer = null;
             c.wantText = "아무 무기 +1 이상";
-            // 어젯밤 강화해 인벤토리로 돌려받은 무기를 사 감 (가판대의 창+1보다 먼저. 인벤토리에 없을 때만 가판대 것)
-            System.Func<Item, bool> enhanced = i => i.recipe.type == ItemType.Weapon && i.level >= 1 && !i.fake;
-            c.wants = i => enhanced(i) && (gm.bag.Contains(i) || !gm.bag.Exists(b => enhanced(b)));
+            c.wants = i => i.recipe.type == ItemType.Weapon && i.level >= 1;
+            c.preferBag = true; // 아무 +1 무기나 사지만, 어젯밤 강화해 인벤토리로 돌려받은 무기를 가판대의 창+1보다 먼저 사 감
             c.priceFactor = Random.Range(1.1f, 1.25f);
             c.maxFactor = c.priceFactor * 1.15f;
             c.walkOffBase = 0.05f; c.walkOffStep = 0.15f;
