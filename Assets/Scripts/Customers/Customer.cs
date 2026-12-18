@@ -104,63 +104,71 @@ public class Customer : MonoBehaviour
 
     public int PayFor(Item item) => Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * priceFactor));
 
-    // 흥정 (역제안 밀당)
-    // - 누를수록 손님이 양보하는 폭이 줄어듦 (10% → 6% → 3% → 3% …)
-    // - 한계에 닿으면 그 값을 "마지막 값"으로 부름. 손님 말로 여유가 얼마나 남았는지 알려 줌
-    // - 마지막 값에서 더 밀면: 가끔 중간에서 한 번 더 양보, 아니면 거절하고 화나서 떠날 확률이 크게 오름
-    static readonly float[] HaggleSteps = { 0.10f, 0.06f, 0.03f };
-    public const float LastPushWalkOff = 0.35f;   // 마지막 값에서 더 밀 때 더해지는 떠날 확률
-    public const float MeetHalfwayChance = 0.25f; // 마지막 값에서 더 밀 때 한 번 더 양보할 확률
+    // 흥정 (역제안 밀당). 한 손님에게 최대 MaxHaggles번 (값 부르기 실패도 한 번으로 셈)
+    // - 손님이 물러서는 횟수는 손님마다 다름 (1~2번, 보이지 않음). 처음 물러설 때 남은 여유의 절반 남짓, 두 번째에 한계까지
+    // - 한계에 닿아도 "마지막"이라고 알려 주지 않음: 더 밀면 가끔 중간에서 한 번 더 양보, 아니면 거절하고 화나서 떠날 수 있음
+    //   (거절하고 남으면 그 손님과의 흥정은 끝. 누르기 전엔 떠날지 모르게)
+    public const int MaxHaggles = 3;
+    public const float LastPushWalkOff = 0.35f;   // 한계에서 더 밀 때 더해지는 떠날 확률
+    public const float MeetHalfwayChance = 0.25f; // 한계에서 더 밀 때 한 번 더 양보할 확률
+    static readonly string[] GiveLines = { "음... 그 정도는 해 드리죠", "으음... 이 이상은 힘들어요", "에휴, 알았어요. 그 값에 하죠", "...좋아요, 그렇게 하죠" };
     int haggleRound;           // 손님이 양보한 횟수
-    bool atLastOffer, metHalfway;
+    int haggleCount;           // 흥정 버튼·값 부르기 실패 횟수
+    int concessions;           // 이 손님이 한계까지 물러서는 횟수 (1~2, 처음 흥정할 때 정함)
+    bool atLastOffer, metHalfway, haggleClosed;
     float startFactor; int startAsk;
+    public bool HaggleLeft => haggleCount < MaxHaggles && !haggleClosed;
 
     public bool TryHaggle(out bool walkedOff, out string say)
     {
         walkedOff = false;
         say = "";
-        if (!haggled) { startFactor = priceFactor; startAsk = askPrice; }
+        if (!HaggleLeft) { say = "이제 값 얘기는 그만해요"; return false; }
+        if (!haggled) { startFactor = priceFactor; startAsk = askPrice; concessions = Random.value < 0.5f ? 1 : 2; }
         haggled = true;
+        haggleCount++;
         bool selling = role == CustomerRole.Seller || role == CustomerRole.Pawn; // 손님이 파는(빌리는) 쪽이면 값이 내려감
-        float step = HaggleSteps[Mathf.Min(haggleRound, HaggleSteps.Length - 1)];
 
         if (!atLastOffer)
         {
+            bool toLimit = haggleRound + 1 >= concessions;
+            float part = toLimit ? 1f : Random.Range(0.45f, 0.65f); // 남은 여유 중 이번에 물러서는 몫
             if (selling)
             {
-                int proposal = Mathf.Min(askPrice - 1, Mathf.RoundToInt(askPrice * (1f - step)));
-                if (proposal <= minPrice) { proposal = minPrice; atLastOffer = true; }
-                askPrice = proposal;
+                int proposal = Mathf.Min(askPrice - 1, Mathf.RoundToInt(askPrice - (askPrice - minPrice) * part));
+                if (toLimit || proposal <= minPrice) { proposal = minPrice; atLastOffer = true; }
+                askPrice = Mathf.Max(1, proposal);
             }
             else
             {
-                float proposal = priceFactor * (1f + step);
-                if (proposal >= maxFactor) { proposal = maxFactor; atLastOffer = true; }
+                float proposal = priceFactor + (maxFactor - priceFactor) * part;
+                if (toLimit || proposal >= maxFactor) { proposal = maxFactor; atLastOffer = true; }
                 priceFactor = proposal;
             }
             haggleRound++;
-            say = atLastOffer ? "이게 마지막이에요! 더는 안 돼요" : Room() > 0.5f ? "음... 그 정도는 해 드리죠" : "으음... 이 이상은 힘들어요";
+            say = GiveLines[Random.Range(0, GiveLines.Length)]; // 한계인지 아닌지 말로 알려 주지 않음
             RefreshBubble();
             return true;
         }
 
-        // 마지막 값에서 더 밀었음
+        // 한계에서 더 밀었음
         if (!metHalfway && Random.value < MeetHalfwayChance)
         {
             metHalfway = true;
             if (selling) askPrice = Mathf.Max(1, Mathf.RoundToInt(askPrice * 0.97f));
             else priceFactor *= 1.03f;
-            say = "하... 좋아요, 중간에서 만나죠. 진짜 끝이에요";
+            say = "하... 좋아요, 중간에서 만나죠";
             RefreshBubble();
             return true;
         }
         haggleFails++;
         walkedOff = Random.value < walkOffBase + LastPushWalkOff + walkOffStep * (haggleFails - 1);
+        haggleClosed = true; // 거절하고 남았으면 더는 흥정 안 받음
         say = "그 값엔 안 된다니까요!";
         return false;
     }
 
-    // 흥정 여유가 얼마나 남았나 (1 = 처음 값, 0 = 마지막 값)
+    // 흥정 여유가 얼마나 남았나 (1 = 처음 값, 0 = 한계)
     float Room()
     {
         if (role == CustomerRole.Seller || role == CustomerRole.Pawn)
@@ -168,8 +176,8 @@ public class Customer : MonoBehaviour
         return maxFactor > startFactor ? Mathf.Clamp01((maxFactor - priceFactor) / (maxFactor - startFactor)) : 0f;
     }
 
-    // 손님 표정 (말풍선 아래): 흥정을 시작한 뒤에만 보임
-    public string Mood => !haggled ? "" : atLastOffer ? "(마지막 값)" : Room() > 0.5f ? "(여유 있어 보임)" : "(슬슬 망설임)";
+    // 손님 기색: 흥정을 시작한 뒤에만. 한계에 닿았는지는 드러내지 않음 (반 넘게 물러서면 한계든 아니든 "망설이는 눈치")
+    public string Mood => !haggled ? "" : haggleClosed ? "(기분이 상한 듯)" : Room() > 0.5f ? "(여유 있어 보임)" : "(망설이는 눈치)";
 
     // 내가 값을 부름 (구매 손님에게 팔 때). 손님의 최대치 이하면 그 값에 삼
     // 넘으면 거절하고, 많이 넘을수록 화나서 떠날 확률이 커짐
@@ -182,6 +190,7 @@ public class Customer : MonoBehaviour
         if (f <= maxFactor) { priceFactor = f; RefreshBubble(); return true; }
 
         haggleFails++;
+        haggleCount++; // 값 부르기 실패도 흥정 한 번
         float over = f / maxFactor - 1f; // 최대치를 얼마나 넘었나 (0.5 = 50% 넘음)
         walkedOff = Random.value < walkOffBase + walkOffStep * (haggleFails - 1) + over;
         return false;
@@ -198,7 +207,29 @@ public class Customer : MonoBehaviour
         if (display != null) { display.reserved = false; display = null; } // 안 사고 가면 다시 진열
         leaving = true;
         Arrived = false;
-        bubble.text = line;
+        Say(line);
+    }
+
+    // ---- 말풍선: 손님이 하는 말은 머리 위 말풍선으로 (게임을 멈추지 않음). 여러 말이면 차례로
+    readonly System.Collections.Generic.Queue<string> speechQueue = new System.Collections.Generic.Queue<string>();
+    string speech;
+    float speechUntil;
+    public void Say(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return;
+        if (speech == null) ShowNext(line); else speechQueue.Enqueue(line);
+    }
+    void ShowNext(string line) { speech = line; speechUntil = Time.unscaledTime + Mathf.Clamp(1.5f + line.Length * 0.07f, 2.5f, 6f); }
+    public Vector3 HeadPos => transform.position + Vector3.up * 1.6f;
+
+    void OnGUI()
+    {
+        if (speech == null) return;
+        if (Time.unscaledTime >= speechUntil) { speech = null; if (speechQueue.Count > 0) ShowNext(speechQueue.Dequeue()); if (speech == null) return; }
+        GUI.depth = -50; // 거래 창보다 위 (튜토리얼 대화보다는 아래)
+        UIScale.Apply();
+        SpeechBubble.Draw(HeadPos, speech, null);
+        UIScale.Reset();
     }
 
     void Update()
@@ -226,6 +257,7 @@ public class Customer : MonoBehaviour
             {
                 nag = NagLines(this)[nagStage];
                 nagStage++;
+                Say(nag);
                 RefreshBubble();
             }
         }

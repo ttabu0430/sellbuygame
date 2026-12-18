@@ -314,6 +314,8 @@ public static class FirstDaysGuide
     public static string TalkText(GameManager gm) => Page.StartsWith(Guest) ? Page.Substring(Guest.Length) : Page;
     // 말하는 사람: 보통은 조수, [손님] 줄이면 카운터의 손님
     public static string TalkSpeaker(GameManager gm) => !Page.StartsWith(Guest) ? AssistantName : AtCounter != null ? AtCounter.displayName : "손님";
+    // 지금 쪽이 손님 대사이고 손님이 카운터에 있으면 그 손님 (대화 상자 대신 손님 머리 위 말풍선으로 그림)
+    public static Customer TalkGuest => Talking && Page.StartsWith(Guest) ? AtCounter : null;
     public static bool ExtraTalk => extraTalk; // 단계 말이 아니면 화살표 안 보임
     public static int TalkPage => page;
     public static bool Introduced(GameManager gm) => talkedStep == gm.tutorialStep; // 이 단계의 말을 이미 했는가 (전엔 안내·화살표 안 보임)

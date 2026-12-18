@@ -171,7 +171,8 @@ public class SellCounter : Interactable
                 {
                     Reputation.Add(Reputation.Kind.Trust, -5, "가짜를 팔려다 들켰어요");
                     Characters.Change(c, -5, "가짜를 팔려고 했어요");
-                    gm.ShowMessage($"{c.displayName}: 이거 가짜잖아요!");
+                    gm.ShowMessage("가짜를 팔려다 들켰어요");
+                    c.Say("이거 가짜잖아요!");
                     CM.Finish("가짜를 팔려고 하다니!");
                     return;
                 }
@@ -189,14 +190,16 @@ public class SellCounter : Interactable
                     int bonus = Mathf.RoundToInt(Mathf.Min(RoyalBonusMax, held.recipe.sellPrice * RoyalBonus) * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
                     gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
-                    gm.ShowMessage($"사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를! +{pay + bonus} G{gm.RecordDeal(held, pay + bonus)}", 4f);
+                    c.Say("사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를!");
+                    gm.ShowMessage($"{held.Name} 판매 + 왕족의 사례! +{pay + bonus} G{gm.RecordDeal(held, pay + bonus)}", 4f);
                     CM.Finish("이 가게는 기억해 두겠소");
                 }
                 else
                 {
                     gm.gold += pay;
                     gm.RecordSale(pay);
-                    gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}" + (knightHint ? $"\n{c.displayName}: 강화한 검이었으면 두 배는 쳐 줬을 텐데..." : ""), knightHint ? 5f : 3.5f);
+                    gm.ShowMessage($"{held.Name} 판매! +{pay} G{gm.RecordDeal(held, pay)}", 3.5f);
+                    if (knightHint) c.Say("강화한 검이었으면 두 배는 쳐 줬을 텐데...");
                     // 조수의 한마디: 시세보다 비싸게·싸게 팔았는가
                     if (pay >= held.SellPrice * 1.25f)
                     {
@@ -246,10 +249,10 @@ public class SellCounter : Interactable
                 if (Random.value < 0.15f)
                 {
                     gm.AddStock("나무", 2);
-                    gm.ShowMessage($"{c.displayName}: 고맙습니다! 주워 온 나무라도 받아 주세요 (나무 +2)");
+                    c.Say("고맙습니다! 주워 온 나무라도 받아 주세요"); gm.ShowMessage("나무 +2");
                 }
                 else
-                    gm.ShowMessage($"{c.displayName}: 복 받으실 거예요...");
+                    c.Say("복 받으실 거예요...");
                 CM.Finish("고맙습니다!");
                 break;
 
@@ -357,22 +360,23 @@ public class SellCounter : Interactable
         var gm = GM;
         if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건이 가판대·인벤토리에 없어요"); return; }
         price = Mathf.Max(1, price);
+        if (!c.HaggleLeft && price > c.PayFor(SaleItem(c))) { c.Say("이제 값 얘기는 그만해요. 그 값에 살 거면 사고요"); return; } // 흥정 기회를 다 썼으면 더 올려 부를 수 없음
         var item = SaleItem(c);
 
         if (c.TryAsk(item, price, out bool walkedOff))
         {
-            gm.ShowMessage($"{c.displayName}: {price} G라... 좋아요, 사죠");
+            c.Say($"{price} G라... 좋아요, 사죠");
             Interact(); // 정해진 값으로 판매 (왕족은 올려 부르면 사례 없음)
         }
         else if (walkedOff)
         {
             Reputation.Add(Reputation.Kind.Trust, -2, "바가지에 손님이 화가 나서 떠났어요");
             Characters.Change(c, -8, "바가지에 화가 나서 떠났어요");
-            gm.ShowMessage($"{c.displayName}: {price} G? 바가지도 정도가 있지!");
+            c.Say($"{price} G? 바가지도 정도가 있지!");
             FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 부르셨나 봐요.");
             CM.Finish("이런 가게엔 다시 안 와요!");
         }
-        else gm.ShowMessage($"{c.displayName}: {price} G는 너무 비싸요. 좀 더 낮춰 봐요");
+        else c.Say($"{price} G는 너무 비싸요. 좀 더 낮춰 봐요");
     }
 
     public override void Haggle()
@@ -382,13 +386,15 @@ public class SellCounter : Interactable
         if (c == null) return;
         var gm = GM;
         if (!c.CanHaggle) { gm.ShowMessage("흥정할 수 있는 손님이 아니에요"); return; }
+        if (!c.HaggleLeft) { c.Say("이제 값 얘기는 그만해요"); return; }
 
         if (c.TryHaggle(out bool walkedOff, out string say))
         {
             string price = c.role == CustomerRole.Buyer
                 ? (c.Accepts(SaleItem(c)) ? $"{c.PayFor(SaleItem(c))} G" : $"시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%")
                 : $"{c.askPrice} G";
-            gm.ShowMessage($"{c.displayName}: \"{say}\" → {price} {c.Mood}", 3f);
+            c.Say(say);
+            gm.ShowMessage($"흥정: {price}", 2.5f);
         }
         else if (walkedOff)
         {
@@ -398,7 +404,7 @@ public class SellCounter : Interactable
             FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 미셨나 봐요.");
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
-        else gm.ShowMessage($"{c.displayName}: \"{say}\" (한 번 더 밀면 떠날지도 몰라요)");
+        else c.Say(say);
     }
 
     public override void AltInteract()
@@ -421,13 +427,13 @@ public class SellCounter : Interactable
                 if (Characters.BribeAlwaysWorks(gm) || Random.value < bribeSuccess) // 레이븐 효과
                 {
                     Reputation.Add(Reputation.Kind.Shady, 3, "경비병을 매수했어요");
-                    gm.ShowMessage($"{c.displayName}: 흠흠, 오늘은 이상 없는 걸로 하지");
+                    c.Say("흠흠, 오늘은 이상 없는 걸로 하지");
                     CM.Finish("수고하시오");
                 }
                 else
                 {
                     Reputation.Add(Reputation.Kind.Trust, -5, "뇌물이 들켰어요");
-                    gm.ShowMessage($"{c.displayName}: 감히 경비병을 매수하려 들어?!");
+                    c.Say("감히 경비병을 매수하려 들어?!");
                     Inspect(c, 2);
                 }
                 return;
@@ -468,7 +474,7 @@ public class SellCounter : Interactable
         string last = Customer.NagLines(c)[3];
         if (c.role == CustomerRole.Guard)
         {
-            gm.ShowMessage($"{c.displayName}: {last}", 3f);
+            c.Say(last);
             Inspect(c, 1);
             return;
         }
@@ -492,7 +498,8 @@ public class SellCounter : Interactable
         bool hasBad = gm.AnyOwned(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband && !s.reserved);
         if (hasBad && Characters.RavenHides(gm))
         {
-            gm.ShowMessage($"레이븐이 미리 물건을 숨겨 줬어요. {c.displayName}: 이상 없군. 수고하시오", 4f);
+            gm.ShowMessage("레이븐이 미리 물건을 숨겨 줬어요", 4f);
+            c.Say("이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");
             return;
         }
@@ -508,7 +515,7 @@ public class SellCounter : Interactable
         if (stolen == 0 && banned == 0)
         {
             Reputation.Add(Reputation.Kind.Trust, 1, "경비병 검사에서 이상 없었어요");
-            gm.ShowMessage($"{c.displayName}: 이상 없군. 수고하시오");
+            c.Say("이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");
             return;
         }

@@ -52,6 +52,17 @@ public class TradePanel : MonoBehaviour
         GameManager.Instance.ShowMessage("가게 문을 열었어요");
     }
 
+    // 인물과 이야기: 말은 손님 말풍선으로, 새 효과는 아래 알림으로
+    static void TalkTo(Customer c, GameManager gm)
+    {
+        string t = Characters.Talk(c);
+        string prefix = c.displayName + ": ";
+        if (t.StartsWith(prefix)) t = t.Substring(prefix.Length);
+        int fx = t.IndexOf("\n(새 효과");
+        if (fx >= 0) { gm.ShowMessage(t.Substring(fx + 1), 6f); t = t.Substring(0, fx); }
+        c.Say(t);
+    }
+
     public void Close()
     {
         var cm = CustomerManager.Instance;
@@ -165,7 +176,6 @@ public class TradePanel : MonoBehaviour
                 GUI.color = Color.white;
                 y += 20;
                 if (c.haggled) { GUI.Label(new Rect(x, y - 6, w, 20), "흥정 중 · 기다려 줘요", new GUIStyle(small) { fontSize = 13, normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 16; }
-                if (c.nag != "") { GUI.Label(new Rect(x, y, w, 24), $"\"{c.nag}\"", new GUIStyle(small) { normal = { textColor = new Color(1f, 0.8f, 0.4f) } }); y += 24; }
             }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
             if (c.Mood != "") { GUI.Label(new Rect(x, y, w, 24), c.Mood, new GUIStyle(small) { normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 26; } // 흥정 중 손님 기색 (머리 위엔 이름만)
@@ -208,8 +218,8 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
 
-            GUI.enabled = !FirstDaysGuide.Talking && c.CanHaggle;
-            if (GUI.Button(new Rect(x, y, (w - gap) / 2, bh), c.CanHaggle ? "흥정" : "흥정 불가", btn)) counter.Haggle();
+            GUI.enabled = !FirstDaysGuide.Talking && c.CanHaggle && c.HaggleLeft;
+            if (GUI.Button(new Rect(x, y, (w - gap) / 2, bh), !c.CanHaggle ? "흥정 불가" : c.HaggleLeft ? "흥정" : "흥정 끝", btn)) counter.Haggle();
             string refuse = counter.RefuseLabel(c);
             GUI.enabled = !FirstDaysGuide.Talking && refuse != null;
             if (GUI.Button(new Rect(x + (w + gap) / 2, y, (w - gap) / 2, bh), refuse ?? "거절 불가", btn)) counter.AltInteract();
@@ -219,7 +229,7 @@ public class TradePanel : MonoBehaviour
             // 다시 찾아오는 인물: 이야기 나누기
             if (!string.IsNullOrEmpty(c.character))
             {
-                if (GUI.Button(new Rect(x, y, w, bh), "이야기 나누기", btn)) gm.ShowMessage(Characters.Talk(c), 8f);
+                if (GUI.Button(new Rect(x, y, w, bh), "이야기 나누기", btn)) TalkTo(c, gm);
                 y += bh + gap;
             }
 

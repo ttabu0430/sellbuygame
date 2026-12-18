@@ -58,9 +58,18 @@ public class TutorialOverlay : MonoBehaviour
         GUI.Label(new Rect(box.x + 30 + nw, box.y + 10, w - nw - 40, 32), FirstDaysGuide.ReactText, text);
     }
 
-    // 아래쪽 대화 상자
-    void DrawTalk(GameManager gm, float sw, float sh) =>
+    // 손님 대사는 손님 머리 위 말풍선으로 (조수·내레이션만 대화 상자)
+    void DrawTalk(GameManager gm, float sw, float sh)
+    {
+        var guest = FirstDaysGuide.TalkGuest;
+        if (guest != null)
+        {
+            int p = FirstDaysGuide.TalkPage + 1, n = FirstDaysGuide.TalkPages(gm);
+            SpeechBubble.Draw(guest.HeadPos, FirstDaysGuide.TalkText(gm), $"{p} / {n} · 클릭 · Space로 {(p < n ? "다음" : "닫기")} ▶");
+            return;
+        }
         TalkBox(FirstDaysGuide.TalkSpeaker(gm), FirstDaysGuide.TalkText(gm), FirstDaysGuide.TalkPage + 1, FirstDaysGuide.TalkPages(gm), sw, sh);
+    }
 
     // 아래쪽 대화 상자 (오프닝 OpeningCutscene도 같이 씀). name이 비면 이름 없이 (내레이션)
     public static void TalkBox(string speaker, string body, int p, int n, float sw, float sh)
