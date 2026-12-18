@@ -16,13 +16,11 @@ public class EnhanceAnvil : Interactable
     AudioSource audioSource;
     static AudioClip clang, tink, crash;
     public int maxLevel = 10;
-    // 망치질 1번에 드는 재료 (지금 단계별). 높은 단계일수록 철광석이 더 들고, +3부터 마력석도 듦
-    // 평균 완성 비용(일반 상점 묶음값 기준) 대비 시세: 검 +1 약 2배 · +2 약 1.4배 · +3 약 1.3배 · +5 약 0.6배 (+4부터는 비싸게 쳐 주는 손님에게 팔아야 남음)
-    public static readonly int[] OrePerStrike  = { 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 };
-    public static readonly int[] ManaPerStrike = { 0, 1, 1, 2, 3, 3, 3, 4, 4, 5 };
-    public static int OreAt(int level) => OrePerStrike[Mathf.Clamp(level, 0, OrePerStrike.Length - 1)];
-    public static int ManaAt(int level) => ManaPerStrike[Mathf.Clamp(level, 0, ManaPerStrike.Length - 1)];
-    public static string CostText(int level) => ManaAt(level) > 0 ? $"철광석 {OreAt(level)} · 마력석 {ManaAt(level)}" : $"철광석 {OreAt(level)}";
+    // 망치질 1번에 드는 골드 (지금 단계별). 재료 없이 골드만 씀 (예전 재료값 철광석·마력석 시세와 같게 맞춤)
+    // 평균 완성 비용 대비 시세: 검 +1 약 2배 · +2 약 1.4배 · +3 약 1.3배 · +5 약 0.6배 (+4부터는 비싸게 쳐 주는 손님에게 팔아야 남음)
+    public static readonly int[] GoldPerStrike = { 8, 23, 27, 42, 61, 61, 65, 80, 84, 99 };
+    public static int GoldAt(int level) => GoldPerStrike[Mathf.Clamp(level, 0, GoldPerStrike.Length - 1)];
+    public static string CostText(int level) => $"{GoldAt(level)} G";
 
     [Header("실패 페널티")]
     public int dropStartLevel = 3;      // 이 단계부터 실패 시 하락할 수 있음
@@ -118,13 +116,12 @@ public class EnhanceAnvil : Interactable
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         if (WeaponEvolution.NeedsEvolution(slot)) { Evolve(); return; }
-        int ore = OreAt(slot.level), mana = ManaAt(slot.level);
-        if (gm.Stock("철광석") < ore || gm.Stock("마력석") < mana) { gm.ShowMessage($"재료가 부족해요 (망치질 1번: {CostText(slot.level)})"); return; }
+        int price = GoldAt(slot.level);
+        if (gm.gold < price) { gm.ShowMessage($"골드가 부족해요 (망치질 1번: {CostText(slot.level)})"); return; }
         if (!gm.SpendTime(GameManager.StrikeMinutes)) return; // 망치질 1번 5분
 
-        gm.AddStock("철광석", -ore);
-        if (mana > 0) gm.AddStock("마력석", -mana);
-        if (slot.cost >= 0) slot.cost += ore * gm.MaterialPrice("철광석") + mana * gm.MaterialPrice("마력석"); // 망치질 재료값도 들인 돈
+        gm.gold -= price;
+        if (slot.cost >= 0) slot.cost += price; // 망치질 비용도 들인 돈
         StartCoroutine(Strike());
     }
 

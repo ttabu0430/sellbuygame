@@ -71,7 +71,7 @@ public class Item
     public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
     public string trait;   // 진화할 때 가끔 붙는 무작위 특성 (날카로운·튼튼한·금 간 …). WeaponEvolution.Traits
-    public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 재료값). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
+    public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -172,7 +172,7 @@ public class GameManager : MonoBehaviour
     public void StartDayLog() { dayStartGold = gold; dayCraftBase = stats.crafted; dayWeaponSold = 0; daySold = dayBought = dayMaterials = bestProfit = 0; bestDeal = ""; }
     // 잠들 때: 오늘 번 돈을 어제 기록으로 넘김 (Sleep 앞에서 부름)
     public void EndDayLog() { if (dayStartGold >= 0) yesterdayNet = gold - dayStartGold; }
-    // 재료값 (제작·망치질에 쓴 재료의 시세 합)
+    // 재료값 (제작에 쓴 재료의 시세 합)
     public int MaterialPrice(string name) { var r = materialTypes.Find(m => m.name == name); return r != null ? r.sellPrice : 0; }
     public int MaterialValue(Cost[] cost) { int v = 0; if (cost != null) foreach (var c in cost) v += MaterialPrice(c.material) * c.count; return v; }
     [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
@@ -512,7 +512,7 @@ public class GameManager : MonoBehaviour
         AddStock("철광석", 6);
         AddStock("나무", 4);
         AddStock("가죽", 2);
-        AddStock("마력석", 3); // 강화 +1부터 마력석이 들어서 처음에 몇 번 두드려 볼 만큼
+        AddStock("마력석", 3); // 제작·판매용 (강화는 골드만 씀)
         AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
         AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 });
         AddItem(new Item(scrolls.Find(s => s.name == "화염 스크롤")) { cost = 0 });

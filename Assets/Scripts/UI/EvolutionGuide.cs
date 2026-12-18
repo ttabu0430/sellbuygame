@@ -309,8 +309,8 @@ public class EvolutionGuide : MonoBehaviour
             y = Line(x + 20, y, w - 20, string.Join("  ×2 →  ", chain));
         }
 
-        y = Header(x, y, w, $"강화 모루 — 망치질 1번 재료 ({GameManager.StrikeMinutes}분, 지금 단계 기준)");
-        for (int lv = 0; lv < EnhanceAnvil.OrePerStrike.Length; lv++)
+        y = Header(x, y, w, $"강화 모루 — 망치질 1번 비용 ({GameManager.StrikeMinutes}분, 지금 단계 기준)");
+        for (int lv = 0; lv < EnhanceAnvil.GoldPerStrike.Length; lv++)
             y = Line(x + 20, y, w - 20, $"+{lv} → +{lv + 1}:  {EnhanceAnvil.CostText(lv)}", 17);
 
         y = Header(x, y, w, "강화 모루 — 진화 특수 조합 (2차 진화, 두 계열 순서 상관없음)");

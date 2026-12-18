@@ -55,7 +55,7 @@ public static class GuildQuests
             q.kind = Kind.Weapon; q.target = w.name;
             q.minLevel = Random.Range(0, maxLevel + 1);
             q.count = q.minLevel >= 3 ? 1 : Random.Range(1, 3);
-            q.reward = Round5(w.sellPrice * (1 + q.minLevel * q.minLevel) * q.count * 1.1f); // 강화 재료값을 빼면 손님에게 파는 것보다 조금 나은 정도
+            q.reward = Round5(w.sellPrice * (1 + q.minLevel * q.minLevel) * q.count * 1.1f); // 강화 비용을 빼면 손님에게 파는 것보다 조금 나은 정도
             q.fame = 1 + q.minLevel / 2;
         }
         else if (r < 0.75f)
