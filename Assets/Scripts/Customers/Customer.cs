@@ -115,6 +115,9 @@ public class Customer : MonoBehaviour
     //  - 한 번만 물러서고 버티는 손님이 많아짐 (두 번째 흥정부터 위험할 때가 잦음)
     //  - 한계에서 더 밀 때 떠날 확률 + ValueWalkOff × Stakes, 세 번째 흥정이면 + ThirdPushWalkOff + ThirdValueWalkOff × Stakes
     public const float ValueWalkOff = 0.3f, ThirdPushWalkOff = 0.15f, ThirdValueWalkOff = 0.15f;
+    // 첫 흥정에도 가끔 떠남: FirstPushWalkOff + FirstValueWalkOff × Stakes (15 G 5% → 300 G 15%)
+    // 잘 안 떠나는 손님은 덜 떠남 (walkOffBase 0.2 기준으로 비례: 튜토리얼 손님 0.05면 1/4, 인물 효과로 0이면 안 떠남)
+    public const float FirstPushWalkOff = 0.05f, FirstValueWalkOff = 0.10f;
     static float Stakes(int value) => Mathf.InverseLerp(30f, 300f, value);
     static readonly string[] GiveLines = { "음... 그 정도는 해 드리죠", "으음... 이 이상은 힘들어요", "에휴, 알았어요. 그 값에 하죠", "...좋아요, 그렇게 하죠" };
     int haggleRound;           // 손님이 양보한 횟수
@@ -133,6 +136,12 @@ public class Customer : MonoBehaviour
         if (!haggled) { startFactor = priceFactor; startAsk = askPrice; concessions = Random.value < 0.5f + 0.3f * Stakes(value) ? 1 : 2; }
         haggled = true;
         haggleCount++;
+        if (haggleCount == 1 && Random.value < (FirstPushWalkOff + FirstValueWalkOff * Stakes(value)) * Mathf.Clamp01(walkOffBase / 0.2f))
+        {
+            walkedOff = true;
+            say = "흥정이요? 됐어요, 다른 데 가 볼게요";
+            return false;
+        }
         bool selling = role == CustomerRole.Seller || role == CustomerRole.Pawn; // 손님이 파는(빌리는) 쪽이면 값이 내려감
 
         if (!atLastOffer)

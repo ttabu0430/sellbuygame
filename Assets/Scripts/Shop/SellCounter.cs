@@ -403,6 +403,7 @@ public class SellCounter : Interactable
             Characters.Change(c, -8, "화가 나서 떠났어요");
             gm.ShowMessage($"{c.displayName}이(가) 화가 나서 떠났어요!");
             FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 미셨나 봐요.");
+            c.Say(say); // 떠나면서 한 말 (첫 흥정에 떠날 땐 "흥정이요? 됐어요...")
             CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
         }
         else c.Say(say);
