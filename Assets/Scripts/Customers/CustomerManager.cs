@@ -434,7 +434,7 @@ public class CustomerManager : MonoBehaviour
 
     int Weight(CustomerTypes.Def d, bool hasStolen)
     {
-        if (d.type == lastType) return 0;
+        if (d.type == lastType || d.weight <= 0) return 0; // 등장 빈도 0인 손님(사기꾼·전당 손님·경비병)은 안 옴 (아래 Max(1, …) 때문에 가끔 나왔음)
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
         if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님

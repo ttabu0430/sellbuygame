@@ -15,6 +15,6 @@ public static class WeaponEvolution
     public static Info InfoOf(ItemRecipe r) => null;
     public static int StageOf(ItemRecipe r) => 0;
 
-    // 무기 종류 이름 (검·활·창)
+    // 무기 종류 이름 (검·단검·활·화살통·방패)
     public static string BaseName(ItemRecipe r) => r.name;
 }

@@ -113,8 +113,10 @@ public class TutorialOverlay : MonoBehaviour
     {
         var head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, normal = { textColor = Gold } };
         var line = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true };
-        const float w = 620, h = 70;
-        float x = (sw - w) / 2, y = 72;
+        // 아래 가운데 (위쪽은 손님 머리 위 이름과 겹쳐서). 조수의 한마디(sh-210)보다 아래
+        var (x, w) = Lane(sw, 620);
+        const float h = 70;
+        float y = sh - 140;
         GUI.color = new Color(0, 0, 0, 0.6f);
         GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
         GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.9f);

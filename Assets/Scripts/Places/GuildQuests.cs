@@ -28,7 +28,7 @@ public static class GuildQuests
 
         public string Title => kind switch
         {
-            Kind.Weapon => $"{target}{(minLevel > 0 ? $" +{minLevel} 이상" : "")} {count}자루",
+            Kind.Weapon => $"{target}{(minLevel > 0 ? $" +{minLevel} 이상" : "")} {count}{(target == "방패" || target == "화살통" ? "개" : "자루")}",
             Kind.Loot => $"{MonsterLoot.TierNames[tier]} 전리품 아무거나 {count}개",
             _ => $"{target} {count}개",
         };

@@ -40,6 +40,7 @@ public class Customer : MonoBehaviour
     public int rank;           // 모험가 실력: 0 초보 / 1 숙련 / 2 베테랑 (CustomerTypes.Ranks)
     public string displayName; // 화면에 보이는 이름 (변장하면 종류와 다름)
     public string remark = ""; // 말풍선 끝 한마디 (예: 급처분!)
+    public string pitch;       // 카운터에 도착하면 한 번 하는 말 (값을 모르는 손님의 능청스러운 한마디)
     [System.NonSerialized] public bool preferBag; // 사 갈 물건을 고를 때 인벤토리 것을 먼저 (둘째 날 튜토리얼 손님: 어젯밤 강화한 무기)
     public float walkSpeed = 5f; // 입구에서 카운터까지 약 8.5m → 1.7초 (2.5일 땐 3.4초라 답답했음)
 
@@ -69,6 +70,8 @@ public class Customer : MonoBehaviour
     public BookOrder order;     // 주문하러 온(Order) 또는 주문한 책을 찾으러 온(pickup) 마법북 주문
     public bool pickup;         // 주문한 책을 찾으러 온 손님 (못 주면 신뢰가 깎임)
     public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
+    public bool unaware;  // 파는 물건의 값을 모름 (강화 단계를 모르고 +0 값으로 싸게 팖). CustomerTypes.UnawareSeller
+    public bool examined; // 이 손님의 물건을 살펴봤는가 (한 번만)
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
@@ -123,14 +126,19 @@ public class Customer : MonoBehaviour
     // 지금 손님이 부르는 값 (사는 손님: 이 물건에 낼 값, 파는 손님: 받겠다는 값)
     public int CurrentPrice(Item item) => IsSellingSide ? askPrice : PayFor(item);
     // 손님 한계 (보이지 않음). 사는 손님은 물건을 받아 보면 진짜 값어치(강화 포함 시세)까지는 낼 수 있음
-    int LimitPrice(Item item) => IsSellingSide ? minPrice : Mathf.Max(1, Mathf.FloorToInt(item.SellPrice * maxFactor));
+    // 싼 물건도 흥정할 여지가 있게: 처음 값에서 최소 MinRoom G(또는 처음 값의 15%)는 물러설 수 있음
+    public const int MinRoom = 2;
+    int RoomFor(int start) => Mathf.Max(MinRoom, Mathf.RoundToInt(start * 0.15f));
+    int LimitPrice(Item item) => IsSellingSide ? Mathf.Max(1, Mathf.Min(minPrice, roomStart - RoomFor(roomStart)))
+                                               : Mathf.Max(Mathf.FloorToInt(item.SellPrice * maxFactor), roomStart + RoomFor(roomStart));
 
     public OfferResult TryOffer(Item item, int price, out string say)
     {
         say = "";
         if (item == null || item.SellPrice <= 0) return OfferResult.Refuse;
-        int cur = CurrentPrice(item), limit = LimitPrice(item);
+        int cur = CurrentPrice(item);
         if (roomItem != item) { roomItem = item; roomStart = cur; }
+        int limit = LimitPrice(item);
         roomLimit = limit;
         bool mine = IsSellingSide ? price < cur : price > cur; // 내 쪽으로 유리하게 불렀는가
         if (!mine) { say = "좋아요, 그렇게 하죠"; return OfferResult.Accept; } // 손님이 부른 값 그대로(또는 손님에게 더 좋게)면 손님 값으로
@@ -138,8 +146,23 @@ public class Customer : MonoBehaviour
         bool within = IsSellingSide ? price >= limit : price <= limit;
         if (within)
         {
+            int left = Mathf.Abs(limit - price); // 손님이 더 물러설 수 있었던 돈
+            // 처음 부른 값이 한계에 가까우면 손님이 한 번은 "조금만 더" 하고 가운데 값을 다시 부름 (떠나지 않음). 같은 값을 또 부르면 받아들임
+            if (haggleCount == 0 && !haggleClosed && left * 3 < Mathf.Abs(limit - roomStart))
+            {
+                int mid = Mathf.RoundToInt((cur + price) / 2f);
+                if (mid != cur && mid != price)
+                {
+                    haggleCount++;
+                    SetPrice(item, mid);
+                    say = $"{price} G요? 으음... 조금만 봐 주세요. {mid} G 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
+                    RefreshBubble();
+                    return OfferResult.Counter;
+                }
+            }
             SetPrice(item, price);
             say = $"{price} G라... 좋아요, 그렇게 하죠";
+            if (left >= Mathf.Max(2, price * 0.15f)) say += IsSellingSide ? "\n(손님 얼굴이 밝아요. 더 깎아도 됐겠는데?)" : "\n(손님 얼굴이 밝아요. 더 불러도 됐겠는데?)";
             return OfferResult.Accept;
         }
         if (!HaggleLeft) { say = "이제 값 얘기는 그만해요. 그 값에 할 거면 하고요"; return OfferResult.Refuse; }
@@ -147,6 +170,7 @@ public class Customer : MonoBehaviour
         haggleCount++;
         float over = IsSellingSide ? 1f - price / (float)limit : price / (float)limit - 1f; // 한계를 얼마나 넘겼나 (0.2 = 20%)
         float walk = walkOffBase * TemperWalkOff * haggleCount + Mathf.Max(0f, over - 0.1f) * OverWalkOff * (0.5f + walkOffBase * 2f); // 느긋한 손님은 크게 넘겨도 덜 떠남
+        if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
         if (Random.value < walk)
         {
             say = $"{price} G? 장난해요? 됐어요!";
@@ -239,6 +263,8 @@ public class Customer : MonoBehaviour
         {
             Arrived = true;
             RefreshBubble();
+            if (!string.IsNullOrEmpty(pitch)) Say(pitch);
+            else if (!FirstDaysGuide.Talking) Say(Greeting());
         }
 
         // 기다리는 동안 재촉. 흥정을 시작하면 이야기 중이므로 기다림이 멈춤 (흥정 실패로 떠날 수는 있음)
@@ -254,6 +280,15 @@ public class Customer : MonoBehaviour
             }
         }
     }
+
+    // 카운터에 와서 하는 첫마디 (능청스러운 한마디 pitch가 없을 때). 사고팔고 맡기는 손님만
+    string Greeting() => role switch
+    {
+        CustomerRole.Seller when offer != null => $"{offer.Name}, 사 주실래요?",
+        CustomerRole.Buyer when !string.IsNullOrEmpty(wantText) => $"{wantText} 있어요?",
+        CustomerRole.Pawn => "이걸 맡기고 돈 좀 빌릴 수 있을까요?",
+        _ => null,
+    };
 
     // 손님 종류별 기다림 시간(초). 0이면 재촉하지 않음
     public static float PatienceFor(Customer c)

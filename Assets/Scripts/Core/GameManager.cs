@@ -31,7 +31,7 @@ public class ItemRecipe
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
     public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 지금은 없음 (MonsterLoot.Contraband가 비어 있음)
 
-    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 창 4칸, 마법북 2×2
+    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 단검·화살통 2칸, 방패 2×2, 마법북 2×2
     public Vector2Int Size
     {
         get
@@ -39,7 +39,7 @@ public class ItemRecipe
             if (size.x > 0 && size.y > 0) return size;
             switch (type)
             {
-                case ItemType.Weapon: return name == "창" ? new Vector2Int(1, 4) : new Vector2Int(1, 3);
+                case ItemType.Weapon: return name == "방패" ? new Vector2Int(2, 2) : name == "단검" || name == "화살통" ? new Vector2Int(1, 2) : new Vector2Int(1, 3);
                 case ItemType.Book:   return new Vector2Int(2, 2);
                 case ItemType.Treasure:
                     return name == "여신 석상" ? new Vector2Int(2, 3)
@@ -70,6 +70,7 @@ public class Item
     public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
     public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
+    public bool hiddenLevel; // 값을 모르는 손님이 파는 무기: 강화 단계를 아직 모름 (이름에 +?). 살펴보거나 조수가 감정하면, 또는 사고 나면 드러남
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -81,12 +82,16 @@ public class Item
 
     public string Name =>
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
+         : hiddenLevel ? $"{recipe.name} +?"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
         + (certified ? " [감정서]" : appraised ? (fake ? " [가짜]" : " [진품]") : "")
         + (stolen ? " [장물]" : "")
         + (Contraband ? " [유통 금지]" : "");
 
     public bool Contraband => recipe.contraband;
+
+    // 화면에 보여 줄 시세: 강화 단계를 모르면 +0 값 (진짜 시세가 새지 않게)
+    public int ShownPrice => hiddenLevel ? Mathf.Max(1, recipe.sellPrice * count) : SellPrice;
 
     // 강화 단계에 따른 값 배율: 1 + 0.4n + 0.4n² (+1 1.8배, +2 3.4배, +3 5.8배, +5 13배, +7 23.4배, +10 45배)
     // 예전 1 + n²은 높은 단계 값이 너무 빨리 올라 강화만 하면 돈이 너무 남았음 (2026-12-14 시뮬레이션으로 바꿈)
@@ -209,6 +214,8 @@ public class GameManager : MonoBehaviour
         GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
+        string season = Season.OnMorning(this); // 11월 1일: 초겨울 알림
+        if (season != null) pendingNote = pendingNote != null ? pendingNote + "\n\n" + season : season;
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
         StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
@@ -378,12 +385,16 @@ public class GameManager : MonoBehaviour
     // 작업대에서 골드로 만드는 무기 (craftGold). 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
     [System.NonSerialized] public List<ItemRecipe> weapons = new List<ItemRecipe>
     {
+        new ItemRecipe { name = "단검", type = ItemType.Weapon, sellPrice = 10, craftGold = 5,
+                         shape = PrimitiveType.Cube, color = new Color(0.7f, 0.7f, 0.75f), modelScale = new Vector3(0.05f, 0.05f, 0.3f) },
         new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 15, craftGold = 8,
                          shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), modelScale = new Vector3(0.06f, 0.06f, 0.5f) },
         new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 18, craftGold = 10,
                          shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), modelScale = new Vector3(0.04f, 0.3f, 0.04f) },
-        new ItemRecipe { name = "창", type = ItemType.Weapon, sellPrice = 20, craftGold = 11,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.45f, 0.3f, 0.15f), modelScale = new Vector3(0.03f, 0.4f, 0.03f), modelRotation = new Vector3(90, 0, 0) },
+        new ItemRecipe { name = "화살통", type = ItemType.Weapon, sellPrice = 12, craftGold = 6,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.5f, 0.32f, 0.18f), modelScale = new Vector3(0.08f, 0.2f, 0.08f) },
+        new ItemRecipe { name = "방패", type = ItemType.Weapon, sellPrice = 22, craftGold = 12,
+                         shape = PrimitiveType.Cube, color = new Color(0.55f, 0.4f, 0.25f), modelScale = new Vector3(0.4f, 0.45f, 0.05f) },
     };
 
     // 보물: 모험가가 던전에서 가져오는 석상과 사치품 (각 1개). 만들 수 없고 사고팔기만 함. 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
@@ -481,7 +492,7 @@ public class GameManager : MonoBehaviour
         AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
         AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 });
         // 가게 재고(가판대): 드워프가 팔다 남긴 물건. 강화 무기를 찾는 손님·흔한 손님에게 팔 수 있게
-        AddToShelf(new Item(weapons.Find(w => w.name == "창")) { level = 1, cost = 0 });
+        AddToShelf(new Item(weapons.Find(w => w.name == "단검")) { level = 1, cost = 0 });
         AddToShelf(new Item(weapons.Find(w => w.name == "검")) { cost = 0 });
         AddToShelf(new Item(goods.Find(g => g.name == "양초 묶음")) { cost = 0 });
         AddToShelf(new Item(goods.Find(g => g.name == "밧줄")) { cost = 0 });
@@ -590,7 +601,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(Season.HudTag(this) is var stag && stag != "" ? $"   ·   <color=#bfe3ff>{stag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 

@@ -32,7 +32,8 @@ public static class SpeechBubble
         // 꼬리: 45도 돌린 작은 네모 (말풍선 아래 가운데에서 손님 쪽으로)
         float tx = Mathf.Clamp(px, bx + 20, bx + bw - 20);
         var m = GUI.matrix;
-        GUIUtility.RotateAroundPivot(45, new Vector2(tx, by + bh) * s);
+        var pivot = new Vector2(tx, by + bh); // 크기 맞춤 방식과 상관없이 GUI 좌표 기준으로 돌림
+        GUI.matrix = m * Matrix4x4.TRS(pivot, Quaternion.Euler(0, 0, 45), Vector3.one) * Matrix4x4.TRS(-pivot, Quaternion.identity, Vector3.one);
         GUI.color = new Color(0.98f, 0.96f, 0.9f, 0.97f);
         GUI.DrawTexture(new Rect(tx - 10, by + bh - 10, 20, 20), Texture2D.whiteTexture);
         GUI.matrix = m;

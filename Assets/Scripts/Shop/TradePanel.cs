@@ -269,7 +269,7 @@ public class TradePanel : MonoBehaviour
                 GUI.Label(new Rect(x, y, w, 24), ProfitText(c, item, ask, selling), new GUIStyle(rich) { fontSize = 16 });
                 y += 28;
                 float sw = (w - gap * 3) / 4;
-                int step = Mathf.Max(1, item.SellPrice / 10);
+                int step = Mathf.Max(1, item.ShownPrice / 10);
                 if (GUI.Button(new Rect(x, y, sw, 40), $"-{step * 5}", btn)) ask -= step * 5;
                 if (GUI.Button(new Rect(x + (sw + gap), y, sw, 40), $"-{step}", btn)) ask -= step;
                 if (GUI.Button(new Rect(x + (sw + gap) * 2, y, sw, 40), $"+{step}", btn)) ask += step;
@@ -288,13 +288,20 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
 
-            // 손님이 팔거나 맡기려는 물건: 조수에게 진짜인지 물어보기 (하루 몇 번)
+            // 값을 모르는 손님의 무기: 내가 살펴보기 (한 번, 공짜)
+            if (counter.CanExamine(c))
+            {
+                if (GUI.Button(new Rect(x, y, w, bh), "물건 살펴보기", btn)) counter.Examine();
+                y += bh + gap;
+            }
+
+            // 손님이 팔거나 맡기려는 물건: 조수에게 감정·진짜인지 물어보기 (하루 몇 번)
             if (counter.CanAskAssistant(c))
             {
                 bool wasEnabled = GUI.enabled; // 조수가 말하는 동안엔 꺼져 있음 (켜 버리지 않게)
                 GUI.enabled = wasEnabled && counter.AsksLeft > 0;
                 FirstDaysGuide.Mark("ask", new Rect(x, y, w, bh));
-                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 진짜인지 물어보기 (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
+                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 {(c.offer.hiddenLevel ? "감정 부탁하기" : "진짜인지 물어보기")} (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
                 GUI.enabled = wasEnabled;
                 y += bh + gap;
             }
@@ -346,6 +353,7 @@ public class TradePanel : MonoBehaviour
         }
         if (c.role == CustomerRole.Pawn)
             return $"시세 {item.SellPrice} G · 갚을 돈 {Mathf.RoundToInt(price * (1 + CustomerManager.PawnInterest))} G";
+        if (item.hiddenLevel) return "시세를 몰라요 (강화 단계 +?) · 살펴보거나 조수에게 감정을 부탁하세요";
         int d = item.SellPrice - price;
         return d >= 0 ? $"시세 {item.SellPrice} G → <color=#9f9><b>{d} G 싸게 사요</b></color>"
                       : $"시세 {item.SellPrice} G → <color=#f99><b>{-d} G 비싸게 사요</b></color>";

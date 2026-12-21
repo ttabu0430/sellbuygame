@@ -158,10 +158,15 @@ public static class FirstDaysGuide
         }
         var c = AtCounter;
         if (!s.hintFake && gm.tutorialStep > PawnStep && c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn)
-            && counter.CanAskAssistant(c))
+            && counter.CanAskAssistant(c) && CustomerTypes.FakeCustomersOn && !c.offer.hiddenLevel)
         {
             s.hintFake = true;
             SayAt("ask", "가끔 가짜를 파는 사람도 있으니 조심하세요!", "수상한 물건이면 저한테 물어보세요.\n'진짜인지 물어보기'를 누르면 살짝 알려 드릴게요. (하루에 몇 번만요)");
+        }
+        if (!s.hintAppraise && c != null && c.unaware && c.offer != null && c.offer.hiddenLevel)
+        {
+            s.hintAppraise = true;
+            Say("저 손님은 물건 값을 잘 모르나 봐요!\n'물건 살펴보기'로 직접 보거나, 저한테 감정을 부탁하세요.\n강화된 무기라면 싸게 살 기회예요.");
         }
     }
 

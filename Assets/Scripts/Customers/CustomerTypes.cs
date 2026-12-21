@@ -35,27 +35,97 @@ public static class CustomerTypes
         new Def { type = "경비병",    weight = 0, color = new Color(0.25f, 0.35f, 0.6f),  names = new[] { "경비병 로크", "경비대장 하겐" } },
     };
 
-    // 모험가 실력: 0 초보 / 1 숙련 / 2 베테랑 (이름 앞에 붙음). 나오는 비율 50 / 35 / 15%
+    // 모험가 실력: 0 초보 / 1 숙련 / 2 베테랑 (이름엔 안 붙음. 나중에 겉모습으로 구분). 나오는 비율 50 / 35 / 15%
     // 가짜를 가져오는 손님(사기꾼·전당 손님)이 나오는가. 안 나오면 조수에게 '진짜인지 물어보기'도 없음
     public static bool FakeCustomersOn => All.Exists(d => (d.type == "사기꾼" || d.type == "전당 손님") && d.weight > 0);
 
     public static readonly string[] Ranks = { "초보", "숙련", "베테랑" };
     static int RollRank() { float r = Random.value; return r < 0.5f ? 0 : r < 0.85f ? 1 : 2; }
 
+    // ── 값을 모르는 손님: 직업마다 한 명. 그 인물이 오면 chance 확률로 강화 단계를 모르는 무기를 싸게 팖 ──
+    // 무기 강화 단계: +0 25% · +1~2 40% · +3~4 30% · +5 5% (+0이면 감정해 봐야 헛수고)
+    // 두 가지 태도 (반반): 급처분 (lines, +0 값의 70~100%로 싸게 부름) / 욕심 (greedyLines, 귀한 물건인 줄 알고 +0 값의 150~250%로 비싸게 부름)
+    //   욕심일 때 진짜 +0이면 바가지, +3 이상이면 그래도 싼 값. 감정해 봐야 앎
+    // 대사: 카운터에 와서 하는 능청스러운 한마디 ({0} = 무기 이름)
+    public const float UnawareGreedyChance = 0.5f;
+    public class UnawareDef { public string name; public float chance; public bool stolen; public string[] lines, greedyLines; }
+    public static readonly UnawareDef[] Unaware =
+    {
+        new UnawareDef { name = "모험가 토비", chance = 0.3f, lines = new[] {
+            "할아버지가 쓰시던 {0}인데요, 그냥 낡은 거예요. 아마도요.",
+            "이 {0} 말이에요? 창고 구석에 있던 거예요. 별거 아닐걸요~ 헤헤",
+            "저도 잘은 몰라요. 그냥 오래된 {0}인데... 진짜 별거 아니에요." },
+            greedyLines = new[] {
+            "이 {0}, 할아버지가 용을 잡을 때 쓰셨대요! 그러니까... 비싸겠죠?",
+            "딱 보면 아시겠죠? 이 {0}, 보통 물건 아니에요. 값 좀 잘 쳐 주세요!",
+            "이 {0}에 제 모험 자금이 걸렸어요. 싸게는 절대 못 드려요!" } },
+        new UnawareDef { name = "농부 바질", chance = 0.4f, lines = new[] {
+            "밭 갈다 나온 {0}인디, 녹은 좀 슬었어도 쓸 만할 거유~",
+            "이런 걸 지가 뭘 알겄슈. 다 그게 그거지유. 싸게 드릴게유.",
+            "허허, 고철값만 쳐 주셔도 돼유. 마누라가 치우라고 난리라." },
+            greedyLines = new[] {
+            "우리 밭에서 이 {0} 나왔슈. 옛날 기사님 물건일 게 분명허유!",
+            "동네 대장장이가 보더니 눈이 휘둥그레졌다니께유. 비싸게 쳐 주셔유.",
+            "올해 농사 망쳤슈. 이거라도 제값 받아야 겨울 나유~" } },
+        new UnawareDef { name = "도적 쥐눈이", chance = 0.35f, stolen = true, lines = new[] {
+            "이 {0}? 길에서 '주웠지'. 값은 나도 몰라, 대충 쳐 줘.",
+            "묻지 마쇼. 어디서 났는지도, 얼마짜린지도 난 모르니까.",
+            "급해서 그래. 얼마짜린지 따질 시간 없어. 빨리빨리." },
+            greedyLines = new[] {
+            "이 {0}, 어느 기사 나리 짐에서... 아니, 아무튼 귀한 거야. 비싸.",
+            "목숨 걸고 가져온 {0}인데, 헐값엔 못 넘기지.",
+            "다른 가게에선 두 배 준댔어. 진짜야. 아마도." } },
+        new UnawareDef { name = "자작 오스카", chance = 0.25f, lines = new[] {
+            "흠흠, 집안 창고에서 굴러다니던 {0}일세. 내 눈엔 고철이네만.",
+            "이런 잡동사니 값을 내가 알 리 있나. 적당히 쳐 주게.",
+            "아버님 물건인데... 뭐, 다 거기서 거기 아닌가?" },
+            greedyLines = new[] {
+            "우리 가문 대대로 내려온 {0}일세. 값을 감히 깎을 생각은 말게.",
+            "왕실 대장장이 손을 거친 {0}일세. 그에 맞는 값을 기대하지.",
+            "흠, 이 정도 물건이면 금화 몇 닢으론 어림없지 않겠나?" } },
+    };
+
+    static int RollUnawareLevel() { float r = Random.value; return r < 0.25f ? 0 : r < 0.65f ? Random.Range(1, 3) : r < 0.95f ? Random.Range(3, 5) : 5; }
+
+    // 이 손님이 값을 모르는 손님 인물이면 확률로 그렇게 설정 (설정했으면 true). 모험가는 이름 앞 실력을 떼고 비교
+    static bool TryUnaware(Customer c, string type, GameManager gm)
+    {
+        string name = c.displayName ?? "";
+        foreach (var r in Ranks) if (name.StartsWith(r + " ")) name = name.Substring(r.Length + 1);
+        var def = System.Array.Find(Unaware, u => u.name == name);
+        if (def == null || Random.value >= def.chance) return false;
+        if (type == "모험가") { c.rank = 0; c.displayName = name; } // 값을 모르니 초보 (이름엔 실력을 안 붙임)
+        var weapon = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], RollUnawareLevel()) { stolen = def.stolen };
+        bool greedy = Random.value < UnawareGreedyChance;
+        if (greedy) { UnawareSeller(c, weapon, 1.5f, 2.5f); c.walkOffBase = 0.2f; c.remark = "(귀한 물건인 줄 아는 눈치)"; }
+        else UnawareSeller(c, weapon);
+        var lines = greedy ? def.greedyLines : def.lines;
+        c.pitch = string.Format(lines[Random.Range(0, lines.Length)], weapon.recipe.name);
+        return true;
+    }
+
     // 종류에 맞게 손님 설정. rank: 모험가 실력을 정할 때 (-1이면 무작위)
     public static void Setup(Customer c, string type, GameManager gm, int rank = -1)
     {
         c.typeName = type;
+        c.pitch = null; c.unaware = false;
+        if (rank < 0 && gm.day >= 2 && TryUnaware(c, type, gm)) return; // 둘째 날부터(튜토리얼 중에도) 값을 모르는 손님 인물이면 확률로 강화 단계 모르는 무기를 팖
         switch (type)
         {
+            // 겨울(11월~)엔 모험가·농부·도적 일부가 겨울 물건을 사러 옴 (Season)
+            case "모험가" or "농부" or "도적" when Season.IsWinter(gm.day) && rank < 0 && Random.value < Season.WinterBuyerChance:
+                if (type == "모험가") { string n = c.displayName ?? ""; foreach (var r in Ranks) if (n.StartsWith(r + " ")) n = n.Substring(r.Length + 1); c.rank = n.StartsWith("모험가") ? RollRank() : 1; c.displayName = n; }
+                WinterBuyer(c, gm);
+                break;
+
             case "모험가":
             {
-                // 이름 앞의 실력을 떼고 다시 붙임 (같은 손님을 다시 설정할 때 겹치지 않게). 인물(루나)은 숙련처럼 거래
+                // 이름 앞에 예전 실력 칭호가 남아 있으면 뗌 (옛 저장 기록). 인물(루나)은 숙련처럼 거래
                 string name = c.displayName ?? "";
                 foreach (var r in Ranks) if (name.StartsWith(r + " ")) name = name.Substring(r.Length + 1);
                 bool plain = name.StartsWith("모험가");
                 c.rank = rank >= 0 ? rank : plain ? RollRank() : 1;
-                c.displayName = plain ? $"{Ranks[c.rank]} {name}" : name;
+                c.displayName = name; // 실력(초보·숙련·베테랑)은 이름에 안 붙임. 나중에 겉모습(그래픽)으로 알아보게 할 예정
                 if (c.rank == 0) Novice(c, gm);
                 else if (c.rank == 1) Skilled(c, gm);
                 else Veteran(c, gm);
@@ -167,7 +237,7 @@ public static class CustomerTypes
         Seller(c, item, 0.5f, 0.9f, 0.6f, 0.85f, 0.1f, 0.15f);
     }
 
-    // 숙련 모험가: 검·활·창 중 하나나 마법북을 사 가거나 (가끔 예약 주문), 무기·마법북·가끔 보물을 제값 근처에 팖
+    // 숙련 모험가: 무기 하나(검·단검·활·화살통·방패)나 마법북을 사 가거나 (가끔 예약 주문), 무기·마법북·가끔 보물을 제값 근처에 팖
     static void Skilled(Customer c, GameManager gm)
     {
         if (Random.value < 0.5f)
@@ -200,7 +270,7 @@ public static class CustomerTypes
         Seller(c, item, 0.85f, 1.05f, 0.85f, 0.97f, 0.3f, 0.3f);
     }
 
-    // 베테랑 모험가: 검·활·창 중 하나를 비싸게 사 가거나, 보물·높은 무기를 팖. 흥정하면 쉽게 떠남
+    // 베테랑 모험가: 무기 하나(검·단검·활·화살통·방패)를 비싸게 사 가거나, 보물·높은 무기를 팖. 흥정하면 쉽게 떠남
     static void Veteran(Customer c, GameManager gm)
     {
         if (Random.value < 0.6f)
@@ -215,6 +285,29 @@ public static class CustomerTypes
     }
 
 
+
+    // 겨울 물건을 사러 온 손님: 시세보다 비싸게 사 감
+    static void WinterBuyer(Customer c, GameManager gm)
+    {
+        var r = GoodsNamed(gm, Season.WinterGoods).recipe;
+        Buyer(c, r.name, i => i.recipe == r, Season.WinterPayMin, Season.WinterPayMax, 1.1f, 1.25f, 0.15f, 0.15f);
+        c.remark = "(겨울 채비 중)";
+    }
+
+    // 값을 모르고 싸게 파는 손님 (틀만 있음): 무기의 강화 단계를 몰라서 +0 값 기준으로 부름. 물건은 '+?'로 보임
+    // 누가 이렇게 파는지는 위의 Unaware (직업마다 한 명)
+    public static void UnawareSeller(Customer c, Item weapon, float askMin = 0.7f, float askMax = 1.0f)
+    {
+        c.role = CustomerRole.Seller;
+        c.offer = weapon;
+        c.unaware = true;
+        weapon.hiddenLevel = true;
+        int baseValue = Mathf.Max(1, weapon.recipe.sellPrice * weapon.count); // 손님이 아는 값 (+0)
+        c.askPrice = Mathf.Max(1, Mathf.RoundToInt(baseValue * Random.Range(askMin, askMax)));
+        c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * Random.Range(0.75f, 0.9f)));
+        c.walkOffBase = 0.1f; c.walkOffStep = 0.1f;
+        c.remark = "(값을 잘 모르는 눈치)";
+    }
 
     static void Seller(Customer c, Item item, float askMin, float askMax, float minMin, float minMax, float walkBase, float walkStep)
     {
