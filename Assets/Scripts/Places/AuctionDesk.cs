@@ -43,10 +43,8 @@ public class AuctionDesk : PanelStation
         {
             Item it;
             float r = Random.value;
-            // 영웅 전리품 35%, 전설 전리품 10%, 석상·사치품 25%, +3~6 무기 30%
-            if (r < 0.35f) it = MonsterLoot.Pick(gm, 3, 3);
-            else if (r < 0.45f) it = MonsterLoot.Pick(gm, 4, 4);
-            else if (r < 0.7f) it = new Item(gm.treasures[Random.Range(0, gm.treasures.Count)]);
+            // 석상·사치품 45%, +3~6 무기 55% (몬스터 전리품은 없어짐)
+            if (r < 0.45f) it = new Item(gm.treasures[Random.Range(0, gm.treasures.Count)]);
             else it = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Random.Range(3, 7));
             int value = it.SellPrice;
             lots.Add(new Lot
@@ -197,9 +195,6 @@ public class AuctionDesk : PanelStation
         var info = WeaponEvolution.InfoOf(it.recipe);
         if (info == null) return 1f;
         float d = info.stage >= 3 ? 1.35f : info.stage == 2 ? 1.15f : 1f;
-        if (info.combo) d += 0.15f;
-        if (info.pure && info.stage >= 3) d += 0.25f; // 순혈은 3차에서만
-        if (info.signature) d += 0.35f;
         if (info.mutant) d += 0.3f;
         return d;
     }
@@ -260,7 +255,7 @@ public class AuctionDesk : PanelStation
         }
 
         var mine = gm.bag.FindAll(Evolved);
-        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "인벤토리에 합성 무기가 없어요.\n<size=15>모루에서 무기에 합성 재료를 넣어 합성해요.</size>", Label(18)); return; }
+        if (mine.Count == 0) { GUI.Label(new Rect(x, y, w, 60), "인벤토리에 합성 무기가 없어요.\n<size=15>합성은 아직 정해지지 않아 지금은 만들 수 없어요.</size>", Label(18)); return; }
 
         var view = new Rect(x, y, w, 330);
         consignScroll = GUI.BeginScrollView(view, consignScroll, new Rect(0, 0, w - 20, mine.Count * 70));
@@ -272,7 +267,7 @@ public class AuctionDesk : PanelStation
             GUI.color = Color.white;
             float dm = Demand(it);
             int lo = Mathf.RoundToInt(it.SellPrice * MinMul(dm)), hi = Mathf.RoundToInt(it.SellPrice * MaxMul(dm));
-            GUI.Label(new Rect(10, sy + 4, w - 220, 30), $"<b>{it.Name}</b>  <size=15>{WeaponEvolution.Category(it.recipe)}</size>", Label(18));
+            GUI.Label(new Rect(10, sy + 4, w - 220, 30), $"<b>{it.Name}</b>", Label(18));
             GUI.Label(new Rect(10, sy + 34, w - 220, 26), $"시세 {it.SellPrice} G · 예상 낙찰 {lo}~{hi} G (수수료 빼기 전)", Label(15));
             if (GUI.Button(new Rect(w - 200, sy + 12, 170, 42), "출품", Button(19))) { Consign(it); break; }
             sy += 70;

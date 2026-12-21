@@ -21,7 +21,7 @@ public class InventoryWindow : MonoBehaviour
     public static Rect ShelfRect { get; private set; } // 마지막으로 그린 가판대 창 영역 (안 그렸으면 비어 있음)
     public static bool Over(Vector2 gui) => PanelRect.Contains(gui) || ShelfRect.Contains(gui);
 
-    // 고르기: 진열대·합성대·상점·도매처럼 물건 하나를 골라 쓰는 곳에서 부름. 인벤토리가 열리고, 클릭한 물건으로 그 일을 함
+    // 고르기: 진열대·상점·도매처럼 물건 하나를 골라 쓰는 곳에서 부름. 인벤토리가 열리고, 클릭한 물건으로 그 일을 함
     // (손에 드는 기능은 없음. 고를 수 없는 물건은 흐리게)
     public static string PickTitle { get; private set; }
     static System.Predicate<Item> pickFilter;

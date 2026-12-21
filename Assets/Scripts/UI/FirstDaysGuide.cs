@@ -5,10 +5,10 @@ using UnityEngine.InputSystem;
 // 튜토리얼: 드워프의 조수가 한 단계씩 알려 줌
 // - 새 단계가 되면 화면 아래 대화 상자에 조수의 말이 나오고, 다 읽을 때까지 게임이 멈춤 (클릭·Space·Enter·E로 넘김)
 // - 다 읽으면 게임이 다시 움직이고, 지금 할 일 한 줄과 눌러야 할 곳을 가리키는 화살표가 남음 (그리기는 TutorialOverlay)
-// 손님부터 만남: 가게 열기 → 검 팔기(기사가 "강화한 검이면 두 배" 귀띔) → 사기 → 밤에 모루 강화 → 잠
+// 손님부터 만남: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화 → 잠
 // → 둘째 날 첫 손님이 강화 무기를 사 감, 다음 손님은 전당 손님 (CustomerManager.FirstDayType) → 셋째 날 만들기·일반 상점
 // 진행 단계는 gm.tutorialStep (저장됨). 날이 바뀌면 그날 단계로 건너뜀 (둘째 날은 5, 셋째 날부터는 7)
-// 평판·업적·진화 안내서 키와 가짜 조심은 처음 그 일이 생길 때 따로 알려 줌 (Hints). 거래·강화 결과엔 조수가 한마디 (React)
+// 평판·업적 키와 가짜 조심은 처음 그 일이 생길 때 따로 알려 줌 (Hints). 거래·강화 결과엔 조수가 한마디 (React)
 // 만들기·상점 단계는 끝낼 때까지 날짜와 상관없이 이어지고, 마지막에 조수가 마무리 말을 함
 // Say로 넣은 조수의 말은 튜토리얼이 끝난 뒤에도 대화 상자로 나옴 (예: 첫 임대료 전날 알림)
 // 기본 안내가 끝나야(BasicsOver: 튜토리얼 끝 또는 3일차 지남) 도적·사기꾼(4일차~), 수집가·용사·귀족(6일차~)이 옴 (CustomerManager.Weight)
@@ -69,11 +69,11 @@ public static class FirstDaysGuide
 
     // 첫날: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화(돌려받기까지) → 잠
     // 둘째 날: 강화 무기 팔기 → 전당 / 셋째 날: 만들기 → 일반 상점 (셋째 날 목표가 '무기를 만들어 팔기')
-    // C(평판)·J(업적)·G(진화 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
+    // C(평판)·J(업적)·G(제작 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
     static readonly Step[] Steps =
     {
         new Step { // 0
-            talk = new[] { "여기가 우리 가게예요!\n모험가 시절 쓰던 물건은 인벤토리(Tab/I)에 그대로 있어요.", "어! 손님이 벌써 와 있어요!\n카운터에서 E를 눌러 가게 문을 열어요." }, // 시작 검·활이 어디서 났는지. 첫 손님(기사)은 오프닝 뒤 이미 카운터 앞에 와 있음 (OpeningCutscene.StartFirstDay)
+            talk = new[] { "여기가 우리 가게예요!\n모험가 시절 쓰던 물건은 인벤토리(Tab/I)에 그대로 있어요.", "어! 손님이 벌써 와 있어요!\n카운터에서 E를 눌러 가게 문을 열어요." }, // 시작 검·활이 어디서 났는지. 첫 손님(숙련 모험가)은 오프닝 뒤 이미 카운터 앞에 와 있음 (OpeningCutscene.StartFirstDay)
             goal = g => "카운터로 가서 E를 눌러 가게 열기",
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
@@ -92,7 +92,7 @@ public static class FirstDaysGuide
             target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 },
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지)
-            talk = new[] { "아까 기사님 말 들으셨죠? 강화한 무기는 훨씬 비싸게 팔려요.", "검은 팔았으니, 오늘 장사가 끝나면 모루에서 E를 누르고\n인벤토리에 있는 활을 +1로 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)", "다 만들면 인벤토리로 돌려받으세요.\n내일 강화 무기를 찾는 손님이 올 거예요.\n(손님을 다 안 받아도 돼요. '영업 종료'로 일찍 닫을 수 있어요)" },
+            talk = new[] { "강화한 무기는 훨씬 비싸게 팔 수 있어요.\n손님은 강화한 걸 미리 모르지만,\n강화 무기를 내밀면 알아보고 강화한 만큼 값을 쳐 줘요.", "검은 팔았으니, 오늘 장사가 끝나면 모루에서 E를 누르고\n인벤토리에 있는 활을 +1로 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)", "다 만들면 인벤토리로 돌려받으세요.\n내일 무기를 찾는 손님이 올 거예요.\n(손님을 다 안 받아도 돼요. '영업 종료'로 일찍 닫을 수 있어요)" },
             goal = g => g.stats.maxEnhance > 0 ? "잘하셨어요! 강화한 무기를 모루에서 인벤토리로 돌려받기"
                       : TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화 (일찍 닫아도 돼요)"
                       : NoWeaponToEnhance(g) ? "작업대에서 무기를 만들어 모루에서 강화하기"
@@ -105,8 +105,8 @@ public static class FirstDaysGuide
             target = g => InShop ? World<Bed>() : NearestDoor(),
             done = g => g.day > 1 },
         new Step { // 5 (DayTwoStep)
-            talk = new[] { "오늘은 강화 무기를 찾는 손님이 와요.\n강화한 무기를 팔아 보세요. 강화한 만큼 비싸게 팔려요!" },
-            goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : "'거래한다'를 누르거나 강화 무기를 손님에게 끌어다 놓아 팔기",
+            talk = new[] { "오늘은 무기를 찾는 손님이 와요.\n어젯밤 강화한 무기를 내밀어서\n강화한 만큼 받아 내 보세요!" },
+            goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : "강화한 무기를 내밀어 팔기",
             target = g => !TradePanel.IsOpen ? World<SellCounter>() : Ui("trade"),
             item = IsEnhanced,
             done = g => g.stats.soldEnhanced || g.firstDayStep >= 5 || g.day > 2 }, // 강화 무기 손님이 그냥 갔으면 전당 손님이 올 때 넘어감
@@ -124,8 +124,8 @@ public static class FirstDaysGuide
             ready = g => g.day >= 3 && !TradePanel.IsOpen,
             done = g => talkedStep == MakeStep && g.stats.crafted > craftAtTalk },
         new Step { // 8
-            talk = new[] { "재료는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
-            goal = g => "문으로 나가 일반 상점에서 재료 사기",
+            talk = new[] { "생필품이나 무기는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
+            goal = g => "문으로 나가 일반 상점에서 물건 사기",
             target = StoreTarget,
             ready = g => !TradePanel.IsOpen,
             done = g => g.stats.storeBuys > 0 },
@@ -155,11 +155,6 @@ public static class FirstDaysGuide
         {
             s.hintAch = true;
             Say("업적을 달성하셨네요!\nJ를 누르면 업적을 볼 수 있어요.");
-        }
-        if (!s.hintEvo && s.maxEnhance >= 3)
-        {
-            s.hintEvo = true;
-            Say("+3까지 올리셨네요!\n마법북·스크롤·보물·몬스터 전리품을 모루의 무기에 합성하면\n더 비싼 무기가 돼요. G를 누르면 합성 안내서를 볼 수 있어요.");
         }
         var c = AtCounter;
         if (!s.hintFake && gm.tutorialStep > PawnStep && c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn)
@@ -350,7 +345,7 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 합성 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 제작 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절/회수) · F 흥정 · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";

@@ -47,7 +47,7 @@ public static class GuildQuests
     {
         float r = Random.value;
         var q = new Quest { dueDay = gm.day + Random.Range(3, 7) };
-        if (r < 0.4f)
+        if (r < 0.4f || gm.loot.Count == 0 || gm.materialTypes.Count == 0) // 전리품·재료가 없으면 무기 의뢰만 (없는 물건 의뢰가 나오지 않게)
         {
             // 무기: 날이 갈수록 높은 단계를 찾음 (처음 2주는 +2까지)
             var w = gm.weapons[Random.Range(0, gm.weapons.Count)];

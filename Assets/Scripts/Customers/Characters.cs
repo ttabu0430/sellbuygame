@@ -29,8 +29,8 @@ public static class Characters
     {
         new Def
         {
-            id = "루나", displayName = "마법사 루나", customerType = "마법사", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
-            perks = new[] { "아침에 마법사 손님 귀띔", "가짜 마법북 감별", "마법북을 싸게" },
+            id = "루나", displayName = "마법사 루나", customerType = "모험가", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
+            perks = new[] { "아침에 마법북 손님 귀띔", "가짜 마법북 감별", "마법북을 싸게" },
             epilogue = new[] { "루나는 가끔 가게에 들러 새로 나온 마법북 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
             smallTalk = new[]
             {
@@ -86,7 +86,7 @@ public static class Characters
         },
         new Def
         {
-            id = "왕녀", displayName = "수상한 여행자", customerType = "정체를 숨긴 왕족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
+            id = "왕녀", displayName = "수상한 여행자", customerType = "귀족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
             perks = new[] { "왕족 사례금 1.5배", "주간 세금 10% 할인", "압류를 한 번 막아 줌" },
             epilogue = new[] { "수상한 여행자는 가끔 편지를 보낸다. 봉투에는 왕실 문장이 찍혀 있다.", "왕녀는 진짜 모습으로 가게를 찾아와, 약속대로 똑같이 대해 달라며 웃었다.", null },
             smallTalk = new[]
@@ -204,7 +204,7 @@ public static class Characters
         return s != null && !s.gone && s.stage >= stage;
     }
 
-    // 루나 1단계: 아침에 오늘 마법사 손님이 찾을 책을 알려 줌
+    // 루나 1단계: 아침에 오늘 모험가 손님이 찾을 책을 알려 줌
     public static ItemRecipe tipBook;
     public static int tipDay = -1;
 
@@ -214,22 +214,22 @@ public static class Characters
         if (!Has(gm, "루나", 1) || gm.books.Count == 0) return;
         tipBook = gm.books[Random.Range(0, gm.books.Count)];
         tipDay = gm.day;
-        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipBook.name}을(를) 찾는 마법사가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
+        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipBook.name}을(를) 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
     }
 
     // 손님 등장 빈도 배수
     public static int WeightMul(GameManager gm, string type)
     {
         if (type == "귀족" && Has(gm, "클라라", 2)) return 2;                           // 클라라 2단계
-        if (type == "마법사" && tipBook != null && tipDay == gm.day) return 3;          // 루나의 귀띔이 맞도록
+        if (type == "모험가" && tipBook != null && tipDay == gm.day) return 3;          // 루나의 귀띔이 맞도록
         return 1;
     }
 
     // 손님이 정해진 뒤 효과 적용
     public static void ApplyPerks(Customer c, GameManager gm)
     {
-        // 루나 1단계: 귀띔한 책을 찾는 마법사 (그날 한 명)
-        if (c.typeName == "마법사" && c.role == CustomerRole.Buyer && c.display == null && tipBook != null && tipDay == gm.day)
+        // 루나 1단계: 귀띔한 책을 찾는 모험가 (그날 한 명, 인물 말고)
+        if (c.typeName == "모험가" && string.IsNullOrEmpty(c.character) && c.role == CustomerRole.Buyer && c.display == null && tipBook != null && tipDay == gm.day)
         {
             var book = tipBook;
             c.wantText = book.name;

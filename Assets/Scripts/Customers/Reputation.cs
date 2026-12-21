@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 //         30에서 시작
 // - 명성: 모험가·귀족 사이에서 이름이 알려진 정도. 좋은 손님에게 좋은 물건을 팔수록 오름
 // - 뒷골목: 암흑가에서의 평판. 장물·뇌물 같은 뒷거래로 오름 (높을수록 떳떳하지 못한 가게)
-// 평판이 손님에 주는 효과: 신뢰 → 전당 손님·초보 모험가, 명성 → 용사·수집가·귀족, 뒷골목 → 도적·경비병이 자주 옴 (CustomerMul)
+// 평판이 손님에 주는 효과: 신뢰 → 모험가·농부, 명성 → 귀족, 뒷골목 → 도적이 자주 옴 (CustomerMul)
 // 엔딩 판정에도 쓰임
 public class Reputation : MonoBehaviour
 {
@@ -19,9 +19,9 @@ public class Reputation : MonoBehaviour
     public static readonly string[] KindNames = { "신뢰", "명성", "뒷골목" };
     static readonly string[] KindDesc =
     {
-        "마을 사람들이 믿는 정도 · 높을수록 전당 손님·초보 모험가가 자주 와요",
-        "모험가·귀족 사이에 알려진 정도 · 높을수록 용사·수집가·귀족이 자주 와요",
-        "암흑가에서의 평판 · 높을수록 도적과 경비병이 자주 와요 · 한 주 동안 손 씻으면 내려가요",
+        "마을 사람들이 믿는 정도 · 높을수록 모험가·농부가 자주 와요",
+        "모험가·귀족 사이에 알려진 정도 · 높을수록 귀족이 자주 와요",
+        "암흑가에서의 평판 · 높을수록 도적이 자주 와요 · 한 주 동안 손 씻으면 내려가요",
     };
     static readonly string[][] Ranks =
     {
@@ -46,8 +46,8 @@ public class Reputation : MonoBehaviour
         if (gm == null) return 1f;
         switch (type)
         {
-            case "전당 손님": case "초보 모험가": return 0.5f + gm.trust / 50f;
-            case "용사": case "수집가": case "귀족": return 0.5f + gm.fame / 40f;
+            case "모험가": case "농부": return 0.5f + gm.trust / 50f;
+            case "귀족": return 0.5f + gm.fame / 40f;
             case "도적": return 0.5f + gm.shady / 40f;
             case "경비병": return 1f + gm.shady / 100f;
         }

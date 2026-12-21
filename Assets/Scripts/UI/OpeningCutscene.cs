@@ -90,7 +90,7 @@ public class OpeningCutscene : MonoBehaviour
         if (finished) StartFirstDay(); // 장면을 닫거나 플레이를 멈출 때는 아님
     }
 
-    // 오프닝이 끝나면: 가게 안에서 조수의 안내(FirstDaysGuide 0단계)로 이어지고, 그동안 첫 손님(기사)이 이미 카운터 앞에 와서 기다림
+    // 오프닝이 끝나면: 가게 안에서 조수의 안내(FirstDaysGuide 0단계)로 이어지고, 그동안 첫 손님(숙련 모험가)이 이미 카운터 앞에 와서 기다림
     // 안내 끝에 조수가 "어! 손님이 와 있어요!" → 카운터에서 E로 가게를 열면 바로 그 손님과 거래
     static void StartFirstDay()
     {

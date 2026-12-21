@@ -1,33 +1,8 @@
-// 몬스터 전리품 10종: 몬스터 분류마다 대표 1개 (예전 423종에서 핵심만 남김. 전체 목록은 Docs/monsters_by_tier.md)
-// 등급: 0 일반, 1 고급, 2 희귀, 3 영웅, 4 전설. (전리품, 몬스터, 분류)
+// 몬스터 전리품: 지금은 없음 (중세 생필품으로 바꾸면서 뺐음. 예전 목록은 Docs/monsters_by_tier.md)
+// 등급 칸 5개(0 일반 ~ 4 전설)는 비워서 남겨 둠: 등급 번호를 쓰는 코드가 깨지지 않게. (전리품, 몬스터, 분류)
 public static class MonsterLootData
 {
-    public static readonly (string loot, string monster, string kind)[][] Tiers =
-    {
-        new[] // 일반
-        {
-            ("늑대 가죽", "회색 늑대", "야수"),
-            ("독주머니", "거대 거미", "벌레·갑각"),
-            ("고블린 귀", "고블린", "인간형·거인"),
-        },
-        new[] // 고급
-        {
-            ("맨드레이크 뿌리", "맨드레이크", "식물·구조물"),
-            ("해골 지팡이", "해골 마법사", "언데드"),
-            ("전기 주머니", "전기 뱀장어", "물·바다"),
-        },
-        new[] // 희귀
-        {
-            ("레프리콘 금화 단지", "레프리콘", "요정·정령"),
-            ("지옥불 송곳니", "지옥견", "악마·요괴"),
-        },
-        new[] // 영웅
-        {
-            ("그리핀 깃털", "그리핀", "하늘"),
-        },
-        new[] // 전설
-        {
-            ("괴물들의 어머니 비늘", "에키드나", "파충류·용"),
-        },
-    };
+    static readonly (string loot, string monster, string kind)[] None = new (string, string, string)[0];
+
+    public static readonly (string loot, string monster, string kind)[][] Tiers = { None, None, None, None, None };
 }

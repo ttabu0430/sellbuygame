@@ -70,7 +70,7 @@ public static class DayEvents
     // 손님 종류 고르는 무게 (CustomerManager.Weight): 상단 도착 날엔 물건을 팔러 오는 모험가가 두 배로 자주 옴
     public const float CaravanSellerMul = 2f;
     public static float WeightMul(GameManager gm, string type) =>
-        IsCaravan(gm) && (type == "초보 모험가" || type == "베테랑 모험가") ? CaravanSellerMul : 1f;
+        IsCaravan(gm) && type == "모험가" ? CaravanSellerMul : 1f;
 
     // 손님이 들어올 때 (CustomerManager.Spawn)
     public static void ApplyToCustomer(Customer c, GameManager gm)

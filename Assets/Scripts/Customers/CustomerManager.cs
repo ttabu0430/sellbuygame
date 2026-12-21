@@ -35,7 +35,7 @@ public class CustomerManager : MonoBehaviour
         new PlaceRumor { place = "도박장", fromDay = 3, typeName = "소문 손님", displayName = "수상한 도박꾼", color = new Color(0.45f, 0.2f, 0.5f),
             text = "이봐 주인장, 밤에 뒷골목으로 가 본 적 있어?\n운만 좋으면 하룻밤에 큰돈을 버는 도박장이 있다네" },
         new PlaceRumor { place = "경매장", fromDay = 5, typeName = "소문 손님", displayName = "경매 중개인", color = new Color(0.75f, 0.6f, 0.2f),
-            text = "좋은 물건을 다루시는군요. 귀한 물건은 경매장에서 거래됩니다\n영웅·전설급 전리품도 가끔 나오지요. 한번 들러 보세요" },
+            text = "좋은 물건을 다루시는군요. 귀한 물건은 경매장에서 거래됩니다\n귀한 보물과 많이 강화한 무기도 가끔 나오지요. 한번 들러 보세요" },
     };
 
     public Customer Current { get; private set; }
@@ -188,16 +188,17 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
-        // 2) 주문한 날이 된 마법북 주문: 그 마법사가 책을 사러 옴
+        // 2) 주문한 날이 된 마법북 주문: 그 모험가가 책을 사러 옴
         var order = due == null ? orders.Find(o => o.dueDay <= gm.day) : null;
 
         Customer c;
         var rumor = rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
         if (order != null)
         {
-            var def = CustomerTypes.All.Find(d => d.type == "마법사");
+            var def = CustomerTypes.All.Find(d => d.type == "모험가");
             c = CreateBody(def.color);
-            c.typeName = "마법사";
+            c.typeName = "모험가";
+            c.rank = 1; // 예약 주문은 숙련 모험가가 함
             c.displayName = order.owner;
             c.role = CustomerRole.Buyer;
             c.wantText = $"주문한 {order.book}";
@@ -238,7 +239,7 @@ public class CustomerManager : MonoBehaviour
                 var def = CustomerTypes.All.Find(d => d.type == first);
                 c = CreateBody(def.color);
                 c.displayName = PickName(def);
-                CustomerTypes.Setup(c, def.type, gm);
+                CustomerTypes.Setup(c, def.type, gm, gm.firstDayStep == 0 ? 1 : 0); // 첫 손님은 숙련, 나머지는 초보 모험가
                 lastType = def.type;
                 SetupFirstDay(c, gm);
             }
@@ -249,6 +250,7 @@ public class CustomerManager : MonoBehaviour
                 c.displayName = who.displayName;
                 CustomerTypes.Setup(c, who.customerType, gm);
                 c.character = who.id;
+                if (who.id == "왕녀") c.royal = true; // 왕녀는 귀족처럼 거래하지만 변장한 왕족 (흥정 없이 팔면 사례)
                 lastType = who.customerType;
                 Characters.MarkVisit(gm, who);
                 Characters.ApplyPerks(c, gm);
@@ -293,7 +295,7 @@ public class CustomerManager : MonoBehaviour
         if (arriveNow) { arriveNow = false; c.ArriveNow(); }
     }
 
-    // ---- 첫날 손님 순서: ① 기사가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
+    // ---- 첫날 손님 순서: ① 숙련 모험가가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
     // 시작 물건(검)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
     static bool IsBase(Item i, string name) => i != null && (i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
     // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
@@ -309,9 +311,7 @@ public class CustomerManager : MonoBehaviour
     public static bool Unlocked(GameManager gm, string type)
     {
         // 전당 손님은 둘째 날 조수가 전당을 알려 준 뒤부터 (그 전엔 설명 없이 와서 전당 안내 단계가 건너뛰어졌음)
-        if (type == "전당 손님" && !FirstDaysGuide.BasicsOver(gm) && gm.tutorialStep <= FirstDaysGuide.PawnStep) return false;
-        int from = type == "도적" || type == "사기꾼" ? ShadyFromDay
-                 : type == "수집가" || type == "용사" || type == "귀족" ? RichFromDay : 0;
+        int from = type == "도적" ? ShadyFromDay : type == "귀족" ? RichFromDay : 0;
         return from == 0 || (FirstDaysGuide.BasicsOver(gm) && gm.day >= from);
     }
 
@@ -324,17 +324,17 @@ public class CustomerManager : MonoBehaviour
         if (gm.day == 2 && gm.firstDayStep <= 3)
         {
             // 둘째 날 첫 손님: 강화 무기를 사러 오는 초보 모험가 (어젯밤 강화한 무기를 팔 곳). 강화 무기가 없으면 건너뜀
-            if (gm.AnyOwned(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "초보 모험가"; }
+            if (gm.AnyOwned(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "모험가"; }
             gm.firstDayStep = 4;
         }
-        // 둘째 날 다음 손님: 전당 손님 (조수가 전당을 알려 줌)
-        if (gm.day == 2 && gm.firstDayStep == 4) return "전당 손님";
+        // 둘째 날 다음 손님이던 전당 손님은 지금 안 나옴 (Docs/todo.md 24번): 전당 단계는 건너뜀
+        if (gm.day == 2 && gm.firstDayStep == 4) gm.firstDayStep = 5;
         if (gm.day != 1) return null;
         while (gm.firstDayStep < 3)
         {
             int s = gm.firstDayStep;
-            if (s == 0 && HasBase(gm, "검")) return "기사";
-            if (s == 1) return "초보 모험가";
+            if (s == 0 && HasBase(gm, "검")) return "모험가";
+            if (s == 1) return "모험가";
             gm.firstDayStep++; // 가진 게 없으면 건너뜀
         }
         return null;
@@ -357,8 +357,8 @@ public class CustomerManager : MonoBehaviour
         {
             c.role = CustomerRole.Buyer;
             c.offer = null;
-            c.wantText = "아무 무기 +1 이상";
-            c.wants = i => i.recipe.type == ItemType.Weapon && i.level >= 1;
+            c.wantText = "아무 무기"; // 손님은 강화를 미리 모름. 어젯밤 강화한 무기를 내밀면 손님이 알아보고 강화 값을 쳐 주는 걸 배움
+            c.wants = i => i.recipe.type == ItemType.Weapon;
             c.preferBag = true; // 아무 +1 무기나 사지만, 어젯밤 강화해 인벤토리로 돌려받은 무기를 가판대의 창+1보다 먼저 사 감
             c.priceFactor = Random.Range(1.1f, 1.25f);
             c.maxFactor = c.priceFactor * 1.15f;
@@ -369,7 +369,7 @@ public class CustomerManager : MonoBehaviour
         if (s == 1)
         {
             // 초보 모험가는 물건을 싸게 팔러 옴 (가끔 무기를 사러 오는 경우는 첫날엔 빼기)
-            for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.remark = ""; CustomerTypes.Setup(c, "초보 모험가", gm); }
+            for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.remark = ""; CustomerTypes.Setup(c, "모험가", gm, 0); }
             return;
         }
         const string want = "검";

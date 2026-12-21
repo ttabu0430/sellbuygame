@@ -240,7 +240,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98a2b8ec8986374438885fc2c2b28bd9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TitleScreen
-  gameTitle: "\uC804\uB2F9\uD3EC"
+  gameTitle: "\uC81C\uBAA9 \uBBF8\uC815"
   subtitle: "\uBAA8\uD5D8\uAC00\uB4E4\uC758 \uC804\uB9AC\uD488\uC774 \uBAA8\uC774\uB294
     \uACF3"
   gameScene: Game

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 길드 해체 장인: 일반·고급 몬스터 전리품을 분해해 재료로 바꿔 줌
+// 길드 해체 장인: 지금은 빈 자리 (Idle). 예전엔 일반·고급 몬스터 전리품을 분해해 재료로 바꿔 줬음
 // - 나오는 재료는 몬스터 분류로 정해짐 (야수 → 가죽, 식물 → 나무, 요정·악마 → 마력석 ...)
 // - 개수: 일반 2개, 고급 5개 (마력석은 일반 1개, 고급 2개)
 // - 수수료: 일반 2 G, 고급 5 G. 한 번에 10분
@@ -9,7 +9,7 @@ using UnityEngine;
 public class GuildDismantler : PanelStation
 {
     public override string Title => "모험가 길드 · 해체 장인";
-    public override string GetPrompt() => "[E] 해체 장인에게 전리품 맡기기";
+    public override string GetPrompt() => "[E] 해체 장인에게 말 걸기";
 
     public const int Minutes = 10;
     static readonly int[] Fee = { 2, 5 };
@@ -21,8 +21,8 @@ public class GuildDismantler : PanelStation
     {
         { "야수", "가죽" }, { "하늘", "가죽" }, { "파충류·용", "가죽" }, { "물·바다", "가죽" },
         { "식물·구조물", "나무" },
-        { "인간형·거인", "철광석" }, { "벌레·갑각", "철광석" }, { "언데드", "철광석" },
-        { "요정·정령", "마력석" }, { "악마·요괴", "마력석" },
+        { "인간형·거인", "철광석" }, { "벌레·갑각", "철광석" },
+        { "언데드", "마력석" }, { "요정·정령", "마력석" }, { "악마·요괴", "마력석" }, // 언데드(해골 지팡이): 분해할 수 있는 것 중 마력석이 나오는 유일한 전리품
     };
 
     static Dictionary<string, string> lootKind; // 전리품 이름 → 몬스터 분류
@@ -49,9 +49,13 @@ public class GuildDismantler : PanelStation
 
     Vector2 scroll;
 
+    // 빈 자리: 몬스터 전리품과 재료가 없어져 할 일이 없음 (역할은 나중에 정함). 아래 분해 코드는 그대로 남겨 둠
+    public const bool Idle = true;
+
     protected override void DrawBody(float x, float y, float w)
     {
         var gm = GameManager.Instance;
+        if (Idle) { GUI.Label(new Rect(x, y, w, 80), "<i>\"지금은 할 일이 없어요. 나중에 다시 와 보게.\"</i>", Label(18)); return; }
         GUI.Label(new Rect(x, y, w, 50),
             $"<i>\"가죽이든 뼈든, 쓸 만한 건 다 발라내 주지.\"</i>\n<size=16>일반·고급 전리품만 · 수수료 일반 {FeeOf(0)} G, 고급 {FeeOf(1)} G · 한 번에 {Minutes}분</size>", Label(18));
         y += 60;

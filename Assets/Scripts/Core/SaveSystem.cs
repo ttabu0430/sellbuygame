@@ -27,7 +27,6 @@ public static class SaveSystem
         public ItemType type;
         public int level, count = 1, x, y;
         public bool stolen, fake, rotated, appraised, certified;
-        public string trait;
         public int cost = -1; // 들인 돈 (모르면 -1)
     }
 
@@ -347,7 +346,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, trait = it.trait, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost,
+        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -355,7 +354,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, trait = d.trait, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost };
         if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
         return it;
     }

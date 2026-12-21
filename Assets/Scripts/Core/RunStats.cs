@@ -11,7 +11,7 @@ public class RunStats
     public int royalHonest;      // 변장한 왕족에게 흥정 없이 판 횟수
     public int soldPlus5;        // +5 이상 무기를 판 횟수
     public int contrabandSold;   // 유통 금지 물건을 판 횟수
-    public int contrabandCaught; // 유통 금지 물건으로 경비병에게 적발된 횟수
+    public int contrabandCaught; // 경비병에게 적발된 횟수 (장물·유통 금지 물건. 이름은 예전 그대로)
     public int crafted;          // 작업대에서 만든 무기 수
     public int maxEnhance;       // 가장 높게 강화한 단계
     public int casinoProfit;     // 도박장에서 딴 돈 - 잃은 돈 (도박장 게임이 생기면 채움)
@@ -28,7 +28,7 @@ public class RunStats
     public int storeBuys;        // 일반 상점에서 산 횟수
     public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼)
     public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
-    public bool hintRep, hintAch, hintEvo, hintFake; // 조수가 평판(C)·업적(J)·진화 안내서(G)·가짜 조심을 알려 줬는가 (처음 한 번만)
+    public bool hintRep, hintAch, hintEvo, hintFake; // 조수가 평판(C)·업적(J)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심을 알려 줬는가 (처음 한 번만)
     public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수
 
     // 진화·강화 기록 (업적)

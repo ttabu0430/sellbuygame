@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 // 환경설정은 아직 빈 화면 (항목을 정하면 여기에 넣음)
 public class TitleScreen : MonoBehaviour
 {
-    public string gameTitle = "전당포";
+    public string gameTitle = "제목 미정";
     public string subtitle = "모험가들의 전리품이 모이는 곳";
     public string gameScene = "Game";
 

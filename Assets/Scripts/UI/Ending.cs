@@ -24,7 +24,7 @@ public class Ending : MonoBehaviour
     {
         new Def { title = "감옥행", bad = true,
             when = g => g.stats.contrabandCaught >= 3,
-            text = "유통 금지 물건이 세 번째로 적발되던 날,\n경비대장 하겐이 직접 수갑을 채웠다.\n\n내 가게 문에는 경비대의 봉인이 붙었다." },
+            text = "장물이 세 번째로 적발되던 날,\n경비대장 하겐이 직접 수갑을 채웠다.\n\n내 가게 문에는 경비대의 봉인이 붙었다." },
         new Def { title = "불타 버린 가게", bad = true,
             when = g => g.stats.betrayedThieves && g.shady >= 60,
             text = "도적들을 경비대에 넘긴 지 사흘째 밤,\n가게 창문 너머로 붉은빛이 번졌다.\n\n그들은 배신을 잊지 않았다." },

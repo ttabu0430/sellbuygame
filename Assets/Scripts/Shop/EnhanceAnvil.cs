@@ -10,7 +10,7 @@ public class EnhanceAnvil : Interactable
     public GameObject Visual => visual;
 
     // 망치질 결과 (화면에 "깡!" 같은 글자를 띄울 때 씀)
-    public enum StrikeResult { Success, Fail, Drop, Destroy, Fake, Evolve, Mutate, EvolveFail, Great }
+    public enum StrikeResult { Success, Fail, Drop, Destroy, Fake }
     public event System.Action<StrikeResult> OnStrike;
 
     AudioSource audioSource;
@@ -40,13 +40,11 @@ public class EnhanceAnvil : Interactable
 
     // +0→+1 90%, 단계마다 12%씩 감소, 최저 10% (78 · 66 · 54 · 42 · 30 · 18 · 10%)
     // 평균 망치질: +3 약 4번, +5 약 10번, +7 약 64번 (옛 규칙은 3 · 6.5 · 14번)
-    // 무기 특성(가벼운·행운의·불안정한 …)이 있으면 더하거나 뺌
-    public int Chance => Mathf.Clamp(Mathf.Max(10, 90 - slot.level * 12) + (WeaponEvolution.TraitOf(slot)?.strike ?? 0) + Achievements.StrikeBonus, 5, 95);
+    public int Chance => Mathf.Clamp(Mathf.Max(10, 90 - slot.level * 12), 5, 95);
 
     // 실패했을 때 파괴/하락될 확률 (실패 중에서의 비율)
     int DestroyOnFail => slot.level >= destroyStartLevel
-        ? Mathf.Min(100, Mathf.RoundToInt((destroyChanceBase + (slot.level - destroyStartLevel) * destroyChancePerLevel)
-                                           * (WeaponEvolution.TraitOf(slot)?.destroy ?? 1f))) : 0;
+        ? Mathf.Min(100, Mathf.RoundToInt((destroyChanceBase + (slot.level - destroyStartLevel) * destroyChancePerLevel))) : 0;
     int DropOnFail => slot.level >= dropStartLevel ? dropChanceOnFail : 0;
 
     // 화면에 보여줄 전체 확률
@@ -83,24 +81,10 @@ public class EnhanceAnvil : Interactable
         if (AnvilPanel.Instance != null && !AnvilPanel.IsOpen) AnvilPanel.Instance.Open(this);
     }
 
-    // 합성 재료(촉매): 가방에 그대로 두고 가리키기만 함 (합성할 때 가방에서 빠짐)
-    public Item Catalyst => catalyst != null && GameManager.Instance.Owns(catalyst) ? catalyst : null;
-    Item catalyst;
-
     // 인벤토리에서 끌어 온 아이템을 모루에 올림 (무기만, 모루가 비어 있을 때만)
     public bool Place(Item item)
     {
         var gm = GameManager.Instance;
-        // 무기가 올라가 있으면, 끌어 온 합성 재료를 고름 (강화 단계와 상관없이)
-        if (slot != null && item != slot && item.recipe.type != ItemType.Weapon)
-        {
-            if (WeaponEvolution.FamilyOf(item) == null) { gm.ShowMessage("합성 재료로 쓸 수 없어요 (마법북·스크롤·보물·몬스터 전리품)"); return false; }
-            if (!WeaponEvolution.CanSynth(slot)) { gm.ShowMessage("이 무기는 더 합성할 수 없어요"); return false; }
-            catalyst = item;
-            var to = WeaponEvolution.Result(slot, item);
-            gm.ShowMessage($"합성 재료: {item.Name} → {(to != null ? to.name : "?")}");
-            return false; // 가방에 그대로 둠
-        }
         if (item.recipe.type != ItemType.Weapon) { gm.ShowMessage("무기만 올릴 수 있어요"); return false; }
         if (slot != null) { gm.ShowMessage("모루에 이미 무기가 있어요. 먼저 회수하세요"); return false; }
         if (swinging) return false;
@@ -127,91 +111,6 @@ public class EnhanceAnvil : Interactable
         StartCoroutine(Strike());
     }
 
-    // 합성 확률 (화면 표시용). 재료가 없으면 빈 문자열
-    public string EvolveOdds()
-    {
-        var c = Catalyst;
-        if (slot == null || c == null) return "";
-        int ok = WeaponEvolution.Chance(slot, c);
-        string s = $"합성 {ok}% (변이 {WeaponEvolution.MutateChance(slot)}% 포함)";
-        int omen = WeaponEvolution.OmenOf(c);
-        if (omen != 0) s += omen > 0 ? " · 오늘 길일!" : " · 오늘 흉일…";
-        return s + " · 실패하면 재료만 사라짐";
-    }
-
-    // 고른 재료를 무기에 합성 (아무 때나, 강화 단계 유지, 시간 안 듦)
-    public void Evolve()
-    {
-        var gm = GameManager.Instance;
-        if (swinging || slot == null) return;
-        if (!WeaponEvolution.CanSynth(slot)) { gm.ShowMessage("이 무기는 더 합성할 수 없어요"); return; }
-        var c = Catalyst;
-        if (c == null) { gm.ShowMessage("인벤토리에서 합성 재료(마법북·스크롤·보물·몬스터 전리품)를 끌어다 모루에 놓으세요"); return; }
-        gm.RemoveItem(c);
-        catalyst = null;
-        StartCoroutine(EvolveStrike(c));
-    }
-
-    IEnumerator EvolveStrike(Item c)
-    {
-        swinging = true;
-        yield return Rotate(RestAngle, 5f, 0.1f);
-
-        var gm = GameManager.Instance;
-        var fam = WeaponEvolution.FamilyOf(c);
-        StrikeResult result;
-        if (slot.fake)
-        {
-            gm.ShowMessage($"와장창! {slot.Name}은(는) 가짜였어요... 재료도 날아갔어요");
-            Shatter(visual.transform.position, slot.recipe.color);
-            slot = null;
-            Refresh();
-            result = StrikeResult.Fake;
-        }
-        else if (!c.fake && Random.Range(0, 100) < WeaponEvolution.Chance(slot, c))
-        {
-            bool mutate = Random.Range(0, 100) < WeaponEvolution.MutateChance(slot);
-            bool great = Random.Range(0, 100) < WeaponEvolution.GreatChance;
-            var to = mutate ? WeaponEvolution.RandomMutant(slot) : WeaponEvolution.Result(slot, c);
-            string from = slot.Name;
-            int lv = great ? Mathf.Min(maxLevel, slot.level + 1) : slot.level;
-            slot = new Item(to, lv) { stolen = slot.stolen, appraised = slot.appraised, trait = slot.trait, cost = GameManager.AddCost(slot.cost, c.cost) }; // 재료값도 들인 돈
-            // 특성: 가끔 붙거나 바뀜 (좋을 수도 나쁠 수도)
-            string traitNote = "";
-            if (Random.Range(0, 100) < WeaponEvolution.TraitChance)
-            {
-                var t = WeaponEvolution.RollTrait();
-                traitNote = string.IsNullOrEmpty(slot.trait) ? $" · 특성 [{t.name}] 붙음" : t.name == slot.trait ? "" : $" · 특성 [{slot.trait}] → [{t.name}]";
-                slot.trait = t.name;
-            }
-            gm.stats.evolved++;
-            if (mutate) gm.stats.mutated++;
-            if (WeaponEvolution.StageOf(to) >= 3) gm.stats.evolved3++;
-            bool isNew = !gm.evolveSeen.Contains(to.name);
-            WeaponEvolution.Discover(gm, to);
-            gm.stats.maxEnhance = Mathf.Max(gm.stats.maxEnhance, slot.level);
-            gm.ShowMessage((mutate ? $"번쩍!! 변이! {from} → {slot.Name}" : $"번쩍! 합성 성공 → {slot.Name}")
-                           + (great ? " · 대성공! +1단계" : "") + traitNote + (isNew ? " · 도감 등록!" : "")
-                           + (gm.stats.evolved == 1 ? "\n합성 무기는 경매장에 출품하거나 암시장에 팔 수 있어요 (G 안내서)" : ""), gm.stats.evolved == 1 ? 6f : 4f);
-            Refresh();
-            StartCoroutine(Punch(visual.transform));
-            result = mutate ? StrikeResult.Mutate : great ? StrikeResult.Great : StrikeResult.Evolve;
-        }
-        else
-        {
-            gm.ShowMessage(c.fake ? $"치익... {c.recipe.name}은(는) 가짜 재료였어요" : $"치익... 합성 실패. {c.recipe.name}이(가) 타 버렸어요 (무기는 그대로)");
-            result = StrikeResult.EvolveFail;
-        }
-
-        audioSource.pitch = Random.Range(0.93f, 1.07f);
-        audioSource.PlayOneShot(result == StrikeResult.Evolve || result == StrikeResult.Mutate || result == StrikeResult.Great ? clang
-                              : result == StrikeResult.Destroy || result == StrikeResult.Fake ? crash : tink);
-        OnStrike?.Invoke(result);
-
-        yield return Rotate(5f, RestAngle, 0.25f);
-        swinging = false;
-    }
-
     // 모루 위 무기를 인벤토리로 회수
     public void Retrieve()
     {
@@ -220,7 +119,6 @@ public class EnhanceAnvil : Interactable
         if (!gm.AddItem(slot)) { gm.ShowMessage("인벤토리에 자리가 없어요"); return; }
         gm.ShowMessage($"{slot.Name}을(를) 회수했어요");
         slot = null;
-        catalyst = null;
         Refresh();
     }
 

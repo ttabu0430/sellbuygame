@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 암시장 노점 (주말 밤에만 열림)
 // - 사기: 유통 금지 전리품을 팔았으나, 아이템을 줄이면서 유통 금지 물건이 없어져 지금은 파는 물건이 없음
-// - 팔기: 장물은 시세의 80%, 내가 만든 합성 무기는 시세 그대로 (악마·언데드·변이는 1.6배, 하루 3개까지). 가짜는 안 받음
+// - 팔기: 장물은 시세의 80%, 내가 만든 합성 무기는 시세 그대로 (변이 무기는 1.6배, 하루 3개까지). 가짜는 안 받음
 // - 거래할 때마다 뒷골목 평판이 오름. 산 물건은 경비병 검사에 걸리면 압수 + 큰 벌금
 public class BlackMarketStall : PanelStation
 {
@@ -42,19 +42,15 @@ public class BlackMarketStall : PanelStation
         }
     }
 
-    // 합성 무기: 시세 그대로, 악마·언데드 계열과 변이 무기는 1.6배 (뒷골목 손님들이 탐냄)
+    // 합성 무기: 시세 그대로, 변이 무기는 1.6배 (뒷골목 손님들이 탐냄. 예전 악마·언데드 계열은 전리품과 함께 없어짐)
     const float SellEvolvedMul = 1.0f, SellDarkEvolvedMul = 1.6f;
-    static readonly string[] DarkFamilies = { "악마·요괴", "언데드" };
 
     static bool Evolved(Item i) => i.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(i.recipe) != null;
     static bool DarkEvolved(Item i)
     {
         var info = WeaponEvolution.InfoOf(i.recipe);
         if (info == null) return false;
-        if (info.mutant) return true;
-        foreach (var n in DarkFamilies)
-            if ((info.family != null && info.family.name == n) || (info.first != null && info.first.name == n)) return true;
-        return false;
+        return info.mutant;
     }
 
     public const int EvolvedPerDay = 3; // 진화 무기는 하루 3개까지만 사 감
@@ -103,7 +99,7 @@ public class BlackMarketStall : PanelStation
         var view = new Rect(rx, y + 32, colW, 360);
         if (mine.Count == 0)
         {
-            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>장물은 80%에 사 줘요.\n합성 무기는 시세 그대로, 하루 3개\n(악마·언데드·변이는 1.6배).</size>", Label(17));
+            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>장물은 80%에 사 줘요.\n합성 무기는 시세 그대로, 하루 3개\n(변이 무기는 1.6배).</size>", Label(17));
             return;
         }
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, colW - 20, mine.Count * 64));

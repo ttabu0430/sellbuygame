@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 일반 상점 주인: Q로 상품 고르기, E로 구매, F → 인벤토리에서 물건을 클릭해 팔기 (시세의 60%)
-// 재료는 묶음(5개)으로 싸게, 무기·마법북은 완제품이라 시세보다 비싸게 팜
+// 생필품·무기·마법북을 시세보다 비싸게 팜 (재료 묶음은 재료가 없어져서 안 나옴)
 public class GeneralStore : Interactable
 {
     public int bundleSize = 5;
@@ -23,10 +23,10 @@ public class GeneralStore : Interactable
         foreach (var m in gm.materialTypes)
             goods.Add(new Goods { recipe = m, count = bundleSize, price = Mathf.CeilToInt(m.sellPrice * bundleSize * bundleDiscount) });
         goods.Add(new Goods { isLock = true, count = 1, price = LockPrice });
+        foreach (var g in gm.goods)
+            goods.Add(new Goods { recipe = g, count = 1, price = Mathf.CeilToInt(g.sellPrice * productMarkup) });
         foreach (var w in gm.weapons)
             goods.Add(new Goods { recipe = w, count = 1, price = Mathf.CeilToInt(w.sellPrice * productMarkup) });
-        foreach (var s in gm.scrolls)
-            goods.Add(new Goods { recipe = s, count = 1, price = Mathf.CeilToInt(s.sellPrice * productMarkup) });
         foreach (var b in gm.books.FindAll(b => b.tier == 0))
             goods.Add(new Goods { recipe = b, count = 1, price = Mathf.CeilToInt(b.sellPrice * productMarkup) });
     }
