@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 무기 합성: 모루의 무기에 특별한 재료(마법북·스크롤·보물·몬스터 전리품)를 합성해 다른 무기로 바꿈. 강화 단계와 상관없이 아무 때나, 강화 단계는 그대로
 // (예전엔 "진화"였고 +3·+6·+9에서 안 하면 강화가 막혔음. 이제 강화는 막히지 않음. 코드 이름은 Evolution 그대로)
-// - 합성 재료(코드에선 촉매)가 계열을 정함: 마법북·스크롤(속성), 몬스터 전리품(몬스터 분류), 보물(장식), 유통 금지 물건(저주) → 16계열
+// - 합성 재료(코드에선 촉매)가 계열을 정함: 마법북·스크롤(속성), 몬스터 전리품(몬스터 분류), 보물(장식) → 15계열 (예전 저주 계열은 유통 금지 물건과 함께 뺐음)
 // - 1차: 기본 무기 → 계열 무기 (예: 검 + 화염 마법북 → 화염검)
 // - 2차: 같은 계열 → 상위 무기(업화검), 다른 계열 → 혼합 무기(얼어붙은 화염검)
 // - 3차: 촉매 계열의 전설 무기. 처음부터 끝까지 한 계열이면 '순혈' (더 비쌈)
@@ -20,7 +20,7 @@ public static class WeaponEvolution
         public Color color;
         public float value;       // 값 배율
         public string[][] names;  // [무기 0 검, 1 활, 2 창][1차, 2차, 3차]
-        public bool contraband;   // 저주 계열: 유통 금지 (암시장에서만)
+        public bool contraband;   // 유통 금지 계열 (지금은 없음. 예전 저주 계열)
     }
 
     static readonly string[] Bases = { "검", "활", "창" };
@@ -57,8 +57,6 @@ public static class WeaponEvolution
           new[] { "마검", "흑마검", "마왕의 검" }, new[] { "마궁", "흑마궁", "마왕의 활" }, new[] { "마창", "흑마창", "마왕의 창" }),
         F("장식", "보석 박힌", new Color(1f, 0.8f, 0.25f), 1.4f,
           new[] { "황금 의장검", "보석 의장검", "왕관의 검" }, new[] { "황금 의장궁", "보석 의장궁", "왕실 사냥 활" }, new[] { "황금 의장창", "보석 의장창", "근위대장의 창" }),
-        F("저주", "저주 서린", new Color(0.35f, 0.05f, 0.1f), 1.8f,
-          new[] { "저주받은 검", "피를 마시는 검", "파멸의 검" }, new[] { "저주받은 활", "피를 마시는 활", "파멸의 활" }, new[] { "저주받은 창", "피를 마시는 창", "파멸의 창" }, true),
     };
 
     // 변이 무기 (무기 종류별 5개)
@@ -86,11 +84,10 @@ public static class WeaponEvolution
         ("벌레·갑각", "식물·구조물", "독초"), ("야수", "벌레·갑각", "독아"), ("야수", "하늘", "그리핀"),
         ("파충류·용", "하늘", "비룡"), ("인간형·거인", "파충류·용", "거룡"), ("인간형·거인", "장식", "제왕"),
         ("요정·정령", "장식", "별빛"), ("요정·정령", "식물·구조물", "신록"), ("언데드", "악마·요괴", "명마"),
-        ("저주", "언데드", "사령"), ("저주", "악마·요괴", "타락"), ("저주", "치유", "배교"),
     };
     static readonly string[] ComboNoun = { "검", "궁", "창" };
 
-    // 전설 고유 무기: 3차 합성에 전설 전리품을 넣으면 그 몬스터의 이름이 붙은 무기 (57마리 × 3)
+    // 전설 고유 무기: 3차 합성에 전설 전리품을 넣으면 그 몬스터의 이름이 붙은 무기 (전설 전리품마다 검·활·창 3개)
     static readonly string[] SignatureNoun = { "비검", "비궁", "비창" };
 
     // 안내서(EvolutionGuide)에서 보여 줄 목록
@@ -277,7 +274,6 @@ public static class WeaponEvolution
             case ItemType.Scroll: return Find(r.group, true);
             case ItemType.Treasure: return Find("장식", true);
             case ItemType.Loot:
-                if (r.contraband) return Find("저주", true);
                 if (lootKind == null)
                 {
                     lootKind = new Dictionary<string, string>();
@@ -296,7 +292,7 @@ public static class WeaponEvolution
         var r = c.recipe;
         switch (r.type)
         {
-            case ItemType.Book: return r.tier * 12;          // 0 · 12 · 24
+            case ItemType.Book: return r.tier * 12;          // 마법북은 단계가 없어 0
             case ItemType.Scroll: return -20;
             case ItemType.Treasure: return r.tier * 10;      // 0 · 10 · 20
             case ItemType.Loot: return r.tier * 7 + (r.contraband ? 5 : 0); // 0 ~ 28

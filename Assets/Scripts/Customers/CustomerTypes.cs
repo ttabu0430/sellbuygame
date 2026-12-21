@@ -8,8 +8,6 @@ public static class CustomerTypes
     public const float PawnFakeChance = 0.15f; // 전당 손님이 가짜를 맡길 확률 (가짜는 안 찾으러 옴)
     public const float WeaponBuyerChance = 0.35f; // 초보·베테랑 모험가가 강화 무기를 사러 올 확률 (만든 무기 팔 곳)
 
-    // 마법사: 날짜에 따라 찾는 마법북 단계 (10일까지 초급, 20일까지 중급까지, 그 뒤 상급까지)
-    public static int BookTierFor(int day) => day <= 10 ? 0 : day <= 20 ? 1 : 2;
     // 마법사 예약 주문
     public const float OrderChance = 0.25f;                   // 마법북을 찾는 마법사가 예약 주문을 할 확률
     public const int OrderDaysMin = 2, OrderDaysMax = 4;     // 며칠 뒤 찾으러 오는지
@@ -51,7 +49,7 @@ public static class CustomerTypes
         c.typeName = type;
         switch (type)
         {
-            case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·초급 마법북, 흔한 전리품을 싸게. 가끔 첫 장비로 쓸 강화 무기를 사러 옴
+            case "초보 모험가": // 흔한 재료, 낮은 무기, 스크롤·마법북, 흔한 전리품을 싸게. 가끔 첫 장비로 쓸 강화 무기를 사러 옴
             {
                 if (Random.value < WeaponBuyerChance)
                 {
@@ -68,7 +66,7 @@ public static class CustomerTypes
                 break;
             }
 
-            case "베테랑 모험가": // 마력석, 높은 무기, 중·상급 마법북, 귀한 전리품을 제값에. 가끔 장비를 바꾸러 옴
+            case "베테랑 모험가": // 마력석, 높은 무기, 마법북, 귀한 전리품을 제값에. 가끔 장비를 바꾸러 옴
             {
                 if (Random.value < WeaponBuyerChance)
                 {
@@ -90,15 +88,14 @@ public static class CustomerTypes
             {
                 float r = Random.value;
                 var item = r < 0.35f ? Treasure(gm, "사치품", 0, 2) : r < 0.6f ? Weapon(gm, 0, 3)
-                         : r < 0.8f ? Book(gm, 0, 1)
-                         : Random.value < 0.4f ? MonsterLoot.Pick(gm, 1, 3, true) : MonsterLoot.Pick(gm, 0, 2); // 가끔 불길한 유통 금지 물건
+                         : r < 0.8f ? Book(gm, 0, 1) : MonsterLoot.Pick(gm, 0, 2);
                 item.stolen = true;
                 Seller(c, item, 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
                 c.remark = "(쉿, 출처는 묻지 마쇼)";
                 break;
             }
 
-            case "사기꾼": // 귀한 석상·보석, 비싼 무기, 상급 마법북처럼 보이는 가짜
+            case "사기꾼": // 귀한 석상·보석, 비싼 무기, 마법북처럼 보이는 가짜
             {
                 float r = Random.value;
                 var item = r < 0.3f ? Treasure(gm, null, 1, 2) : r < 0.55f ? Weapon(gm, 2, 4)
@@ -120,7 +117,7 @@ public static class CustomerTypes
                 }
                 if (Random.value < 0.2f) // 토벌 준비로 물약을 사 감
                 {
-                    int pt = Random.Range(0, 3);
+                    int pt = Random.Range(0, gm.potions.Count);
                     Buyer(c, pt == 0 ? "물약" : $"{gm.potions[pt].name} 이상", i => i.recipe.type == ItemType.Potion && i.recipe.tier >= pt, 1.3f, 1.7f, 1.1f, 1.3f, 0.3f, 0.25f);
                     break;
                 }
@@ -137,7 +134,7 @@ public static class CustomerTypes
                 break;
             }
 
-            case "마법사": // 특정 속성 스크롤, 마법 재료로 쓸 몬스터 전리품, 또는 특정 속성 마법북 일정 단계 이상
+            case "마법사": // 특정 속성 스크롤, 마법 재료로 쓸 몬스터 전리품, 또는 특정 속성 마법북
             {
                 if (Random.value < 0.2f)
                 {
@@ -150,9 +147,7 @@ public static class CustomerTypes
                     Buyer(c, s.name, i => i.recipe == s, 1.45f, 1.9f, 1.1f, 1.5f, 0.1f, 0.2f); // 돈 균형: 1.2~1.6배에서 올림
                     break;
                 }
-                int maxTier = BookTierFor(gm.day); // 초반엔 낮은 단계만 찾음
-                var pool = gm.books.FindAll(x => x.tier <= maxTier);
-                var b = pool[Random.Range(0, pool.Count)];
+                var b = gm.books[Random.Range(0, gm.books.Count)];
                 var cm = CustomerManager.Instance;
                 if (cm != null && cm.orders.Count < CustomerManager.MaxOrders && Random.value < OrderChance)
                 {
@@ -166,10 +161,7 @@ public static class CustomerTypes
                     };
                     break;
                 }
-                string el = b.group;
-                int tier = b.tier;
-                string text = tier == 0 ? $"{el} 마법북" : tier == 2 ? b.name : $"{el} 마법북({GameManager.TierName(tier)} 이상)";
-                Buyer(c, text, i => i.recipe.type == ItemType.Book && i.recipe.group == el && i.recipe.tier >= tier, 1.45f, 1.9f, 1.1f, 1.5f, 0.1f, 0.2f); // 돈 균형: 1.2~1.6배에서 올림
+                Buyer(c, b.name, i => i.recipe == b, 1.45f, 1.9f, 1.1f, 1.5f, 0.1f, 0.2f); // 돈 균형: 1.2~1.6배에서 올림
                 break;
             }
 
@@ -177,8 +169,7 @@ public static class CustomerTypes
             {
                 if (Random.value < 0.5f)
                 {
-                    float r = Random.value;
-                    var herb = gm.herbs[r < 0.6f ? 0 : r < 0.9f ? 1 : 2];
+                    var herb = gm.herbs[Random.Range(0, gm.herbs.Count)];
                     Seller(c, new Item(herb), 0.5f, 0.8f, 0.7f, 0.9f, 0.1f, 0.2f);
                     break;
                 }
@@ -193,14 +184,13 @@ public static class CustomerTypes
                 if (Random.value < 0.5f)
                 {
                     float r = Random.value;
-                    var potion = gm.potions[r < 0.6f ? 0 : r < 0.9f ? 1 : 2];
+                    var potion = gm.potions[r < 0.7f ? 0 : gm.potions.Count - 1]; // 회복 물약이 흔함
                     Seller(c, new Item(potion), 0.8f, 1.1f, 0.85f, 0.97f, 0.3f, 0.3f);
                     break;
                 }
                 if (Random.value < 0.4f)
                 {
-                    int tier = Random.value < 0.6f ? 0 : 1;
-                    Buyer(c, tier == 0 ? "약초" : "약초 (은빛 이끼 이상)", i => i.recipe.type == ItemType.Herb && i.recipe.tier >= tier, 1.4f, 1.8f, 1.1f, 1.4f, 0.1f, 0.2f);
+                    Buyer(c, "약초", i => i.recipe.type == ItemType.Herb, 1.4f, 1.8f, 1.1f, 1.4f, 0.1f, 0.2f);
                     break;
                 }
                 Buyer(c, "연금 재료 전리품 (언데드·악마·정령·바다, 희귀까지)",
@@ -209,21 +199,15 @@ public static class CustomerTypes
                 break;
             }
 
-            case "수집가": // 귀한 몬스터 전리품, 석상, 상급 마법북, 고강화 무기를 아주 비싸게
+            case "수집가": // 귀한 몬스터 전리품, 석상, 고강화 무기를 아주 비싸게
             {
                 float r = Random.value;
                 if (r < 0.3f)
                     Buyer(c, "몬스터 전리품 (희귀 이상)", i => i.recipe.type == ItemType.Loot && i.recipe.tier >= 2 && !i.Contraband, 1.4f, 1.9f, 1.1f, 1.4f, 0.05f, 0.15f);
-                else if (r < 0.55f)
+                else if (r < 0.65f)
                 {
                     var statues = gm.treasures.FindAll(x => x.group == "석상");
                     var want = statues[Random.Range(0, statues.Count)];
-                    Buyer(c, want.name, i => i.recipe == want, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
-                }
-                else if (r < 0.8f)
-                {
-                    var tops = gm.books.FindAll(x => x.tier == 2);
-                    var want = tops[Random.Range(0, tops.Count)];
                     Buyer(c, want.name, i => i.recipe == want, 1.5f, 2.0f, 1.1f, 1.4f, 0.05f, 0.15f);
                 }
                 else
@@ -246,12 +230,11 @@ public static class CustomerTypes
                 Buyer(c, "아무 물건 (강화 무기 말고)", i => !i.Contraband && (i.recipe.type != ItemType.Weapon || i.level == 0), 0.75f, 1.0f, 1.3f, 1.6f, 0.05f, 0.1f); // 유통 금지 물건은 암시장에서만. 강화 무기는 안 삼 (만든 무기를 끝없이 넘기는 길을 막음)
                 break;
 
-            case "정체를 숨긴 왕족": // 소박한 물건(무기, 초급 마법북)을 원함. 흥정 없이 팔면 정체를 밝히고 큰 사례
+            case "정체를 숨긴 왕족": // 소박한 물건(무기, 마법북, 스크롤)을 원함. 흥정 없이 팔면 정체를 밝히고 큰 사례
             {
                 var pool = new List<ItemRecipe>(gm.weapons);
-                pool.AddRange(gm.books.FindAll(x => x.tier == 0));
+                pool.AddRange(gm.books);
                 pool.AddRange(gm.scrolls);
-                pool.AddRange(gm.treasures.FindAll(x => x.tier == 0)); // 은 술잔, 작은 석상
                 var want = pool[Random.Range(0, pool.Count)];
                 Buyer(c, want.name, i => i.recipe == want, 0.8f, 1.0f, 1.1f, 1.3f, 0.2f, 0.25f);
                 c.royal = true;
@@ -318,15 +301,12 @@ public static class CustomerTypes
     static Item Treasure(GameManager gm, string group, int minTier, int maxTier)
     {
         var pool = gm.treasures.FindAll(t => (group == null || t.group == group) && t.tier >= minTier && t.tier <= maxTier);
+        if (pool.Count == 0) pool = gm.treasures.FindAll(t => group == null || t.group == group); // 그 희귀도가 없으면 등급은 따지지 않음
         return new Item(pool[Random.Range(0, pool.Count)]);
     }
 
     static Item Scroll(GameManager gm) => new Item(gm.scrolls[Random.Range(0, gm.scrolls.Count)]);
 
-    // 마법북: 속성은 무작위, 단계는 minTier~maxTier
-    static Item Book(GameManager gm, int minTier, int maxTier)
-    {
-        var pool = gm.books.FindAll(b => b.tier >= minTier && b.tier <= maxTier);
-        return new Item(pool[Random.Range(0, pool.Count)]);
-    }
+    // 마법북: 속성은 무작위 (단계가 없어서 minTier·maxTier는 안 씀)
+    static Item Book(GameManager gm, int minTier, int maxTier) => new Item(gm.books[Random.Range(0, gm.books.Count)]);
 }

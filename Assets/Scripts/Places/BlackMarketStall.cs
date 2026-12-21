@@ -2,9 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 암시장 노점 (주말 밤에만 열림)
-// - 사기: 매일 불길한 유통 금지 전리품 4점 (시세의 130%)
-// - 팔기: 유통 금지 물건은 시세 그대로 (밀수왕 엔딩 기록), 장물은 시세의 80%, 내가 만든 진화 무기는 시세 그대로 (저주·악마·언데드·변이는 1.6배, 하루 3개까지). 가짜는 안 받음
-//   (유통 금지 물건은 도적에게 싸게 사서 여기 넘기면 남음)
+// - 사기: 유통 금지 전리품을 팔았으나, 아이템을 줄이면서 유통 금지 물건이 없어져 지금은 파는 물건이 없음
+// - 팔기: 장물은 시세의 80%, 내가 만든 합성 무기는 시세 그대로 (악마·언데드·변이는 1.6배, 하루 3개까지). 가짜는 안 받음
 // - 거래할 때마다 뒷골목 평판이 오름. 산 물건은 경비병 검사에 걸리면 압수 + 큰 벌금
 public class BlackMarketStall : PanelStation
 {
@@ -43,9 +42,9 @@ public class BlackMarketStall : PanelStation
         }
     }
 
-    // 진화 무기: 시세 그대로, 저주·악마·언데드 계열과 변이 무기는 1.6배 (뒷골목 손님들이 탐냄)
+    // 합성 무기: 시세 그대로, 악마·언데드 계열과 변이 무기는 1.6배 (뒷골목 손님들이 탐냄)
     const float SellEvolvedMul = 1.0f, SellDarkEvolvedMul = 1.6f;
-    static readonly string[] DarkFamilies = { "저주", "악마·요괴", "언데드" };
+    static readonly string[] DarkFamilies = { "악마·요괴", "언데드" };
 
     static bool Evolved(Item i) => i.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(i.recipe) != null;
     static bool DarkEvolved(Item i)
@@ -68,7 +67,7 @@ public class BlackMarketStall : PanelStation
     protected override void DrawBody(float x, float y, float w)
     {
         var gm = GameManager.Instance;
-        GUI.Label(new Rect(x, y, w, 50), $"<i>{line}</i>\n<size=16>여기서 산 물건은 [유통 금지]예요. 경비병에게 걸리면 압수와 큰 벌금이에요.</size>", Label(18));
+        GUI.Label(new Rect(x, y, w, 50), offers.Count == 0 ? $"<i>{line}</i>" : $"<i>{line}</i>\n<size=16>여기서 산 물건은 [유통 금지]예요. 경비병에게 걸리면 압수와 큰 벌금이에요.</size>", Label(18));
         y += 62;
 
         float colW = (w - 20) / 2;
@@ -77,6 +76,7 @@ public class BlackMarketStall : PanelStation
         // 사기
         GUI.Label(new Rect(lx, y, colW, 28), "<b>오늘의 물건</b>", Label(20));
         float ly = y + 32;
+        if (offers.Count == 0) GUI.Label(new Rect(lx, ly, colW, 30), "<size=15>지금은 파는 물건이 없어요.</size>", Label(17));
         foreach (var o in offers)
         {
             GUI.color = new Color(0.6f, 0.1f, 0.15f, 0.25f);
@@ -103,7 +103,7 @@ public class BlackMarketStall : PanelStation
         var view = new Rect(rx, y + 32, colW, 360);
         if (mine.Count == 0)
         {
-            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>유통 금지 물건은 시세 그대로,\n장물은 80%에 사 줘요.\n합성 무기는 시세 그대로, 하루 3개\n(저주·악마·언데드·변이는 1.6배).</size>", Label(17));
+            GUI.Label(view, "팔 만한 물건이 없어요.\n<size=15>장물은 80%에 사 줘요.\n합성 무기는 시세 그대로, 하루 3개\n(악마·언데드·변이는 1.6배).</size>", Label(17));
             return;
         }
         scroll = GUI.BeginScrollView(view, scroll, new Rect(0, 0, colW - 20, mine.Count * 64));

@@ -179,7 +179,7 @@ public class AnvilPanel : MonoBehaviour
                 int next = WeaponEvolution.StageOf(slot.recipe) + 1;
                 if (c == null)
                 {
-                    GUI.Label(new Rect(x, y, w, 100), $"{next}차 합성: 인벤토리에서 합성 재료를 끌어다 놓으세요 (강화 단계는 그대로)\n마법북·스크롤 → 속성 / 몬스터 전리품 → 몬스터 계열\n보물 → 장식 / 유통 금지 물건 → 저주", new GUIStyle(body) { fontSize = 15 });
+                    GUI.Label(new Rect(x, y, w, 100), $"{next}차 합성: 인벤토리에서 합성 재료를 끌어다 놓으세요 (강화 단계는 그대로)\n마법북·스크롤 → 속성 / 몬스터 전리품 → 몬스터 계열\n보물 → 장식", new GUIStyle(body) { fontSize = 15 });
                     y += 84;
                 }
                 else

@@ -30,7 +30,7 @@ public static class Characters
         new Def
         {
             id = "루나", displayName = "마법사 루나", customerType = "마법사", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
-            perks = new[] { "아침에 마법사 손님 귀띔", "가짜 마법북 감별", "상급 마법북을 싸게" },
+            perks = new[] { "아침에 마법사 손님 귀띔", "가짜 마법북 감별", "마법북을 싸게" },
             epilogue = new[] { "루나는 가끔 가게에 들러 새로 나온 마법북 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
             smallTalk = new[]
             {
@@ -244,10 +244,10 @@ public static class Characters
         if (c.role == CustomerRole.Seller && c.offer != null && c.offer.fake && c.offer.recipe.type == ItemType.Book && Has(gm, "루나", 2))
             c.remark = "(루나에게 배운 눈: 가짜 마법북이에요!)";
 
-        // 루나 3단계: 루나가 가끔 상급 마법북을 싸게 넘겨줌
+        // 루나 3단계: 루나가 가끔 마법북을 싸게 넘겨줌
         if (c.character == "루나" && Has(gm, "루나", 3) && Random.value < 0.4f)
         {
-            var tops = gm.books.FindAll(b => b.tier == 2);
+            var tops = gm.books;
             if (tops.Count > 0)
             {
                 var item = new Item(tops[Random.Range(0, tops.Count)]);

@@ -26,7 +26,7 @@ public class PawnTicket
 // 마법북 예약 주문: 정한 날 그 책을 비싸게 사러 옴
 public class BookOrder
 {
-    public string book;      // 책 이름 (예: 치유 마법북(상급))
+    public string book;      // 책 이름 (예: 치유 마법북)
     public string owner;     // 주문한 손님 이름
     public int dueDay;       // 찾으러 오는 날
     public float priceFactor; // 시세 대비 쳐 주는 비율

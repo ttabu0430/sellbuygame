@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 물건 분류: 무기 / 재료 / 마법북 / 전리품(석상·사치품, 되팔기 전용) / 스크롤(합성하면 초급 마법북) / 몬스터 전리품(MonsterLoot)
+// 물건 분류: 무기 / 재료 / 마법북 / 보물(석상·사치품, 되팔기 전용) / 스크롤(합성하면 마법북) / 몬스터 전리품(MonsterLoot)
 public enum ItemType { Weapon, Material, Book, Treasure, Scroll, Loot, Herb, Potion } // 뒤에만 덧붙일 것 (저장 기록이 번호로 기억함)
 
 // 제작에 드는 재료 (재료 이름, 개수)
@@ -22,13 +22,13 @@ public class ItemRecipe
     public int sellPrice;       // 시세 (재료는 1개 값)
     public Cost[] cost;         // 제작에 드는 재료
     public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품). 약초·물약은 비어 있음
-    public int tier;            // 마법북 단계 (0 초급, 1 중급, 2 상급), 전리품·약초·물약 희귀도 (0 흔함 ~ 2 귀함)
+    public int tier;            // 희귀도 (몬스터 전리품 0 일반 ~ 4 전설, 보물·물약 0~1). 마법북은 0 (예전 단계 흔적)
     public PrimitiveType shape;
     public Color color;
     [UnityEngine.Serialization.FormerlySerializedAs("heldScale")] public Vector3 modelScale = Vector3.one * 0.15f;   // 진열대·모루 위에 올렸을 때 모양 크기
     [UnityEngine.Serialization.FormerlySerializedAs("heldRotation")] public Vector3 modelRotation;
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
-    public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 불길한 몬스터 전리품 22개 (MonsterLoot.Contraband)
+    public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 지금은 없음 (MonsterLoot.Contraband가 비어 있음)
 
     // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 창 4칸, 마법북 2×2
     public Vector2Int Size
@@ -43,8 +43,6 @@ public class ItemRecipe
                 case ItemType.Scroll: return new Vector2Int(1, 2);
                 case ItemType.Treasure:
                     return name == "여신 석상" ? new Vector2Int(2, 3)
-                         : name == "고대 왕의 흉상" ? new Vector2Int(2, 2)
-                         : name == "작은 석상" ? new Vector2Int(1, 2)
                          : new Vector2Int(1, 1);
                 default: return new Vector2Int(1, 1);
             }
@@ -396,32 +394,20 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.45f, 0.3f, 0.15f), modelScale = new Vector3(0.03f, 0.4f, 0.03f), modelRotation = new Vector3(90, 0, 0) },
     };
 
-    // 전리품: 모험가가 던전에서 가져오는 석상과 사치품. 만들 수 없고 사고팔기만 함
-    public List<ItemRecipe> treasures = new List<ItemRecipe>
+    // 보물: 모험가가 던전에서 가져오는 석상과 사치품 (각 1개). 만들 수 없고 사고팔기만 함. 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
+    [System.NonSerialized] public List<ItemRecipe> treasures = new List<ItemRecipe>
     {
-        new ItemRecipe { name = "은 술잔",        type = ItemType.Treasure, group = "사치품", tier = 0, sellPrice = 25,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.85f), modelScale = new Vector3(0.08f, 0.08f, 0.08f) },
         new ItemRecipe { name = "금 목걸이",      type = ItemType.Treasure, group = "사치품", tier = 1, sellPrice = 60,
                          shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), modelScale = new Vector3(0.12f, 0.03f, 0.12f) },
-        new ItemRecipe { name = "보석 반지",      type = ItemType.Treasure, group = "사치품", tier = 2, sellPrice = 95,
-                         shape = PrimitiveType.Sphere, color = new Color(0.85f, 0.15f, 0.3f), modelScale = Vector3.one * 0.06f },
-        new ItemRecipe { name = "작은 석상",      type = ItemType.Treasure, group = "석상", tier = 0, sellPrice = 35,
-                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.6f, 0.58f), modelScale = new Vector3(0.1f, 0.12f, 0.1f) },
         new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 110,
                          shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), modelScale = new Vector3(0.12f, 0.2f, 0.12f) },
-        new ItemRecipe { name = "고대 왕의 흉상", type = ItemType.Treasure, group = "석상", tier = 2, sellPrice = 220,
-                         shape = PrimitiveType.Cube, color = new Color(0.5f, 0.5f, 0.45f), modelScale = new Vector3(0.18f, 0.2f, 0.14f) },
     };
 
-    // 약초: 약초꾼이 캐 와서 팔고, 연금술사가 사 감 (tier 0 흔함 ~ 2 귀함)
+    // 약초: 약초꾼이 캐 와서 팔고, 연금술사가 사 감
     [System.NonSerialized] public List<ItemRecipe> herbs = new List<ItemRecipe>
     {
         new ItemRecipe { name = "들꽃 약초", type = ItemType.Herb, tier = 0, sellPrice = 8,
                          shape = PrimitiveType.Capsule, color = new Color(0.45f, 0.75f, 0.3f), modelScale = new Vector3(0.05f, 0.1f, 0.05f) },
-        new ItemRecipe { name = "은빛 이끼", type = ItemType.Herb, tier = 1, sellPrice = 20,
-                         shape = PrimitiveType.Sphere, color = new Color(0.7f, 0.8f, 0.75f), modelScale = new Vector3(0.08f, 0.04f, 0.08f) },
-        new ItemRecipe { name = "달빛 버섯", type = ItemType.Herb, tier = 2, sellPrice = 45,
-                         shape = PrimitiveType.Capsule, color = new Color(0.6f, 0.55f, 0.9f), modelScale = new Vector3(0.07f, 0.08f, 0.07f) },
     };
 
     // 물약: 연금술사가 만들어 팔고, 용사가 가끔 사 감
@@ -431,17 +417,15 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.9f, 0.2f, 0.25f), modelScale = new Vector3(0.05f, 0.07f, 0.05f) },
         new ItemRecipe { name = "마나 물약", type = ItemType.Potion, tier = 1, sellPrice = 50,
                          shape = PrimitiveType.Cylinder, color = new Color(0.25f, 0.4f, 0.95f), modelScale = new Vector3(0.05f, 0.07f, 0.05f) },
-        new ItemRecipe { name = "엘릭서", type = ItemType.Potion, tier = 2, sellPrice = 120,
-                         shape = PrimitiveType.Cylinder, color = new Color(1f, 0.85f, 0.3f), modelScale = new Vector3(0.05f, 0.08f, 0.05f) },
     };
 
-    // 속성별 마법북 (초급 → 중급 → 상급). 같은 속성·단계 2권을 합성하면 다음 단계 1권
-    public List<ItemRecipe> books = MakeBooks();
+    // 속성별 마법북 (속성마다 1권, 단계 없음). 코드에서 정함 (씬에 저장된 옛 12권 목록은 안 씀)
+    [System.NonSerialized] public List<ItemRecipe> books = MakeBooks();
 
-    // 속성별 스크롤. 같은 속성 스크롤 2장을 합성하면 초급 마법북 1권
+    // 속성별 스크롤. 같은 속성 스크롤 2장을 합성하면 마법북 1권
     public List<ItemRecipe> scrolls = MakeScrolls();
 
-    // 몬스터 전리품 423종 (코드에서 만듦, 씬에 저장하지 않음)
+    // 몬스터 전리품 10종 (코드에서 만듦, 씬에 저장하지 않음)
     [System.NonSerialized] public List<ItemRecipe> loot = MonsterLoot.Make();
 
     static readonly string[] TierNames = { "초급", "중급", "상급" };
@@ -479,16 +463,15 @@ public class GameManager : MonoBehaviour
     {
         var list = new List<ItemRecipe>();
         foreach (var e in Elements)
-            for (int t = 0; t < TierNames.Length; t++)
+            for (int t = 0; t < 1; t++) // 단계는 하나만 (예전엔 초급·중급·상급)
                 list.Add(new ItemRecipe
                 {
-                    name = $"{e.name} 마법북({TierNames[t]})",
+                    name = $"{e.name} 마법북",
                     type = ItemType.Book,
                     group = e.name,
                     tier = t,
                     sellPrice = TierPrices[t],
-                    // 초급 마법북만 연금술 항아리에서 직접 만들 수 있음
-                    cost = t == 0 ? new[] { new Cost("가죽", 1), new Cost("마력석", 1) } : new Cost[0],
+                    cost = new[] { new Cost("가죽", 1), new Cost("마력석", 1) }, // 연금술 항아리에서 만들 수 있음
                     shape = PrimitiveType.Cube,
                     color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
                     modelScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),
@@ -601,11 +584,9 @@ public class GameManager : MonoBehaviour
         foreach (var c in cost) AddStock(c.material, -c.count);
     }
 
-    // 합성 결과: 스크롤 → 초급 마법북 → 중급 → 상급 (같은 속성. 최고 단계면 null)
+    // 합성 결과: 스크롤 2장 → 같은 속성 마법북 (마법북은 더 합성 못 함 → null)
     public ItemRecipe NextBook(ItemRecipe book) =>
-        book.type == ItemType.Scroll
-            ? books.Find(b => b.group == book.group && b.tier == 0)
-            : books.Find(b => b.group == book.group && b.tier == book.tier + 1);
+        book.type == ItemType.Scroll ? books.Find(b => b.group == book.group) : null;
 
     // 지금 보이는 메시지 (사라졌으면 빈 문자열)
     public string Message => Time.time < messageTime ? message : "";

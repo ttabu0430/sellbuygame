@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 일반 상점 주인: Q로 상품 고르기, E로 구매, F → 인벤토리에서 물건을 클릭해 팔기 (시세의 60%)
-// 재료는 묶음(5개)으로 싸게, 무기·초급 마법북은 완제품이라 시세보다 비싸게 팜
+// 재료는 묶음(5개)으로 싸게, 무기·마법북은 완제품이라 시세보다 비싸게 팜
 public class GeneralStore : Interactable
 {
     public int bundleSize = 5;

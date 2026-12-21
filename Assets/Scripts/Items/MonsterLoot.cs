@@ -1,27 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 몬스터 전리품 (MonsterLootData의 423종 → 아이템 설계도)
+// 몬스터 전리품 (MonsterLootData의 10종 → 아이템 설계도)
 // - 등급: 0 일반, 1 고급, 2 희귀, 3 영웅, 4 전설
 // - 값·크기·모양·색은 이름으로 정해짐 (매번 같음)
 // - 얻는 곳: 일반·고급·희귀는 손님이 팔러 옴, 영웅은 경매장, 전설은 경매장 + 가끔 용사가 팔러 옴
-// - 불길한 물건 22개는 유통 금지: 암시장에서 사고팔고, 도적이 가끔 싸게 가져옴. 일반 손님은 안 삼. 경비병에게 걸리면 압수 + 큰 벌금
+// - 유통 금지(불길한 물건)는 아이템을 줄이면서 모두 뺐음. 표시만 남겨 둠 (Contraband가 비어 있음)
 public static class MonsterLoot
 {
     public static readonly string[] TierNames = { "일반", "고급", "희귀", "영웅", "전설" };
 
-    // 유통 금지 (불길한 물건)
-    public static readonly HashSet<string> Contraband = new HashSet<string>
-    {
-        // 고급
-        "저주받은 인형", "사교 경전", "역병 고름", "마녀의 손톱",
-        // 희귀
-        "응고된 마혈", "그림자 정수", "이단 성배", "꿰맨 살가죽", "밴시의 눈물", "저승 사슬", "아스왕의 혀", "호문쿨루스 플라스크", "저주 지팡이",
-        // 영웅
-        "사령 마도서", "뱀파이어의 눈물", "피 성배", "저주받은 금화", "흡혈 검 조각",
-        // 전설
-        "피로 쓴 계약서", "영혼 그릇", "사신의 낫 조각", "바포메트 뿔",
-    };
+    // 유통 금지 (불길한 물건): 지금은 없음
+    public static readonly HashSet<string> Contraband = new HashSet<string>();
 
     static readonly Vector2Int[] PriceRange = { new(6, 14), new(18, 40), new(45, 100), new(130, 300), new(450, 1000) };
     static readonly Vector2Int[][] Sizes =

@@ -43,11 +43,10 @@ public class AuctionDesk : PanelStation
         {
             Item it;
             float r = Random.value;
-            // 영웅 전리품 35%, 전설 전리품 10%, 귀한 석상·사치품 20%, 상급 마법북 15%, +3~6 무기 20%
+            // 영웅 전리품 35%, 전설 전리품 10%, 석상·사치품 25%, +3~6 무기 30%
             if (r < 0.35f) it = MonsterLoot.Pick(gm, 3, 3);
             else if (r < 0.45f) it = MonsterLoot.Pick(gm, 4, 4);
-            else if (r < 0.65f) { var pool = gm.treasures.FindAll(t => t.tier >= 1); it = new Item(pool[Random.Range(0, pool.Count)]); }
-            else if (r < 0.8f) { var pool = gm.books.FindAll(b => b.tier == 2); it = new Item(pool[Random.Range(0, pool.Count)]); }
+            else if (r < 0.7f) it = new Item(gm.treasures[Random.Range(0, gm.treasures.Count)]);
             else it = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Random.Range(3, 7));
             int value = it.SellPrice;
             lots.Add(new Lot
@@ -205,7 +204,7 @@ public class AuctionDesk : PanelStation
         return d;
     }
 
-    // 유통 금지(저주 계열)는 경매장이 안 받음 → 암시장으로
+    // 유통 금지 무기는 경매장이 안 받음 (지금은 없음)
     static bool Evolved(Item it) => it.recipe.type == ItemType.Weapon && WeaponEvolution.InfoOf(it.recipe) != null && !it.Contraband;
 
     // 출품 연출: 경쟁자들이 하나씩 값을 부르는 모습 (돈은 연출이 끝날 때 들어옴)
@@ -251,7 +250,7 @@ public class AuctionDesk : PanelStation
     void DrawConsign(float x, float y, float w)
     {
         var gm = GameManager.Instance;
-        GUI.Label(new Rect(x, y, w, 56), "내가 합성한 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분 · 유통 금지(저주 계열) 무기는 암시장으로", Label(17));
+        GUI.Label(new Rect(x, y, w, 56), "내가 합성한 무기를 맡기면 경쟁자들이 입찰해요. 드문 무기일수록 비싸게 팔려요.\n하루 1점 · 수수료 10% · 5분", Label(17));
         y += 60;
         if (gm.consignDay == gm.day)
         {

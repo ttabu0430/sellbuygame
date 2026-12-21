@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 // 합성 안내서: G 키(또는 모루 화면의 '합성 안내서' 버튼)로 여는 창
 //  - 합성 루트: 무기 종류와 계열을 골라 1차 → 2차 → 3차로 무엇이 되는지, 어떤 촉매가 그 계열인지, 확률 규칙, 특성
-//  - 도감: 합성 무기 1,026종을 분류별로. 만들어 본 무기는 밝게(✓), 아직 못 만든 무기는 흐리게
+//  - 도감: 합성 무기 765종을 분류별로. 만들어 본 무기는 밝게(✓), 아직 못 만든 무기는 흐리게
 //  - 제작법: 작업대·연금술 항아리 제작, 합성대 합성, 합성 특수 조합 24쌍
 public class EvolutionGuide : MonoBehaviour
 {
@@ -162,18 +162,16 @@ public class EvolutionGuide : MonoBehaviour
         switch (f.name)
         {
             case "화염": case "얼음": case "번개": case "치유":
-                return $"{f.name} 마법북 (초급 +0% · 중급 +12% · 상급 +24%), {f.name} 스크롤 (-20%)";
+                return $"{f.name} 마법북 (+0%), {f.name} 스크롤 (-20%)";
             case "장식":
-                return "보물: 은 술잔·금 목걸이·보석 반지·석상 등 (등급마다 +10%)";
-            case "저주":
-                return "유통 금지 물건 (불길한 전리품 22종, +5% + 등급마다 +7%) · 저주 무기는 암시장에서만 팔림";
+                return "보물: 금 목걸이·여신 석상 (+10%)";
         }
-        // 몬스터 분류: 예시 전리품 3개
+        // 몬스터 분류: 그 분류의 전리품 (분류마다 1개)
         var ex = new List<string>();
         foreach (var tier in MonsterLootData.Tiers)
             foreach (var (loot, _, kind) in tier)
-                if (kind == f.name && ex.Count < 3 && !MonsterLoot.Contraband.Contains(loot)) { ex.Add(loot); break; }
-        return $"{f.name} 몬스터 전리품 (예: {string.Join(", ", ex)} …) · 일반 +0% ~ 전설 +28%";
+                if (kind == f.name && !MonsterLoot.Contraband.Contains(loot)) { ex.Add(loot); break; }
+        return $"{f.name} 몬스터 전리품: {string.Join(", ", ex)} (등급마다 +7%)";
     }
 
     float DrawRoute(float x, float y, float w)
@@ -185,7 +183,6 @@ public class EvolutionGuide : MonoBehaviour
 
         y = Header(x, y, w, $"{baseName} · {f.name} 계열 루트");
         y = Line(x, y, w, $"합성 재료: {CatalystText(f)}", 17);
-        if (f.contraband) y = Line(x, y, w, "<color=#ff8080>저주 계열 무기는 유통 금지예요. 경비병에게 걸리면 압수돼요.</color>", 16);
 
         y = Header(x, y, w, "1차 합성  (기본 60%, 아무 때나 · 강화 단계 유지)");
         y = Line(x + 20, y, w - 20, $"{baseName} + {Fam(f)} 재료 → {Wpn(n[0])}");
@@ -233,8 +230,7 @@ public class EvolutionGuide : MonoBehaviour
         y = Line(x + 20, y, w - 20,
             "· <b>손님</b>: 용사·기사 손님이 시세보다 비싸게 사 가요\n" +
             "· <b>경매장 (마을)</b>: '내 합성 무기 출품' 탭. 하루 1점, 수수료 10%. 1차도 시세의 약 1.5배, 3차·순혈·전설 고유·변이는 최대 2배\n" +
-            $"· <b>암시장 (주말 밤)</b>: 시세 그대로, 저주·악마·언데드·변이 무기는 1.6배. 하루 {BlackMarketStall.EvolvedPerDay}개까지\n" +
-            "· <color=#ff8080>저주 계열 무기는 유통 금지라 경매장에 못 내요. 암시장에만 팔 수 있어요</color>", 17);
+            $"· <b>암시장 (주말 밤)</b>: 시세 그대로, 악마·언데드·변이 무기는 1.6배. 하루 {BlackMarketStall.EvolvedPerDay}개까지\n", 17);
         return y;
     }
 
@@ -297,11 +293,11 @@ public class EvolutionGuide : MonoBehaviour
         y = Header(x, y, w, $"작업대 — 무기 제작 ({GameManager.CraftMinutes}분)");
         foreach (var r in gm.weapons) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}  <size=15>(시세 {r.sellPrice} G)</size>");
 
-        y = Header(x, y, w, $"연금술 항아리 — 스크롤·초급 마법북 ({GameManager.BookMinutes}분)");
+        y = Header(x, y, w, $"연금술 항아리 — 스크롤·마법북 ({GameManager.BookMinutes}분)");
         foreach (var r in gm.scrolls) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
-        foreach (var r in gm.books.FindAll(b => b.tier == 0)) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
+        foreach (var r in gm.books) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
 
-        y = Header(x, y, w, $"합성대 — 같은 것 2개 → 다음 단계 ({GameManager.SynthMinutes}분, 같은 속성끼리)");
+        y = Header(x, y, w, $"합성대 — 같은 속성 스크롤 2장 → 마법북 ({GameManager.SynthMinutes}분)");
         foreach (var s in gm.scrolls)
         {
             var chain = new List<string> { s.name };

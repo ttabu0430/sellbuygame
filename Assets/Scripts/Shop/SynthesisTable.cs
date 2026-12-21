@@ -1,23 +1,23 @@
-// 합성대: 같은 것 2개 → 다음 단계 (스크롤 → 초급 마법북 → 중급 → 상급, 같은 속성끼리)
-// E: 인벤토리가 열리고, 짝이 있는 스크롤·책을 클릭하면 바로 합성 (짝이 없는 물건은 흐리게)
+// 합성대: 같은 속성 스크롤 2장 → 그 속성 마법북 1권 (마법북은 단계가 없어 더 합성 못 함)
+// E: 인벤토리가 열리고, 짝이 있는 스크롤을 클릭하면 바로 합성 (짝이 없는 물건은 흐리게)
 public class SynthesisTable : Interactable
 {
-    static bool Synthesizable(Item i) => i.recipe.type == ItemType.Book || i.recipe.type == ItemType.Scroll;
+    static bool Synthesizable(Item i) => i.recipe.type == ItemType.Scroll;
 
-    // 합성할 수 있는 물건: 스크롤·책이고, 다음 단계가 있고, 같은 것이 하나 더 있음
+    // 합성할 수 있는 물건: 스크롤이고, 같은 것이 하나 더 있음
     static bool CanSynth(Item i)
     {
         var gm = GameManager.Instance;
         return Synthesizable(i) && gm.NextBook(i.recipe) != null && gm.FindOther(i) != null;
     }
 
-    public override string GetPrompt() => "[E] 합성대 (같은 스크롤·책 2개 → 상위 책)";
+    public override string GetPrompt() => "[E] 합성대 (같은 스크롤 2장 → 마법북)";
 
     public override void Interact()
     {
         var gm = GameManager.Instance;
-        if (!gm.AnyOwned(CanSynth)) { gm.ShowMessage("같은 스크롤이나 마법북이 2개 있어야 합성할 수 있어요"); return; }
-        InventoryWindow.Pick("합성할 스크롤·마법북을 클릭하세요 (같은 것 2개 → 상위 책)", CanSynth, Synthesize);
+        if (!gm.AnyOwned(CanSynth)) { gm.ShowMessage("같은 스크롤이 2장 있어야 합성할 수 있어요"); return; }
+        InventoryWindow.Pick("합성할 스크롤을 클릭하세요 (같은 것 2장 → 마법북)", CanSynth, Synthesize);
     }
 
     void Synthesize(Item item)
