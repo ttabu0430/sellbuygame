@@ -94,16 +94,22 @@ public static class FirstDaysGuide
             target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 || ClosedToday(g) }, // 안 사고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지) 장사를 마치면 조수가 말을 꺼내며 모루로 이끎
-            talk = new[] { "오늘 장사 수고하셨어요, 사장님!\n첫날치고 아주 훌륭했어요.", "참, 가방에 남은 그 활 말인데요...\n그대로 팔기엔 좀 아깝지 않아요?\n저기 모루에서 두드리면 강화할 수 있어요!", "강화한 무기는 훨씬 비싸게 팔려요.\n손님은 미리 모르지만, 내밀면 알아보고\n강화한 만큼 값을 쳐 줘요.", "모루로 가서 E를 누르고 활을 올려 +1로 만들어 보세요.\n(+2까지는 실패해도 부서지지 않아요)\n다 되면 인벤토리로 꼭 돌려받으시고요!" },
+            // 모루 화면에서는 할 때마다 조수가 이어서 설명함: 모루를 열면 → 활을 올리면 → 첫 망치질 결과 (AnvilLesson·Struck)
+            talk = new[] { "오늘 장사 수고하셨어요, 사장님!\n첫날치고 아주 훌륭했어요.", "참, 가방에 남은 그 활 말인데요...\n그대로 팔기엔 좀 아깝지 않아요?", "무기는 모루에서 두드려 강화할 수 있어요.\n강화한 무기는 훨씬 비싸게 팔려요!", "제가 옆에서 알려 드릴게요.\n저기 모루로 가서 E를 눌러 보세요." },
             ready = g => !TradePanel.IsOpen,
-            goal = g => g.stats.maxEnhance > 0 ? "잘하셨어요! 강화한 무기를 모루에서 인벤토리로 돌려받기"
-                      : TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화 (일찍 닫아도 돼요)"
+            item = i => i.recipe.name == "활" && i.level == 0 && !i.fake,
+            goal = g => TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화 (일찍 닫아도 돼요)"
+                      : g.stats.maxEnhance > 0 ? (AnvilPanel.IsOpen ? "'무기 회수'를 눌러 활을 인벤토리로 돌려받기" : "모루에서 E를 눌러 강화한 무기 돌려받기")
                       : NoWeaponToEnhance(g) ? "작업대에서 무기를 만들어 모루에서 강화하기"
-                      : "모루에서 E를 눌러 활을 +1로 강화하기",
-            target = g => TradePanel.IsOpen ? default : NoWeaponToEnhance(g) ? World<Workbench>() : World<EnhanceAnvil>(),
+                      : !AnvilPanel.IsOpen ? "모루로 가서 E를 눌러 모루 쓰기"
+                      : OnAnvil() == null ? "인벤토리의 활을 끌어다 모루 위에 놓기"
+                      : "모루를 클릭하거나 '망치로 내려치기'를 눌러 +1로 강화하기",
+            target = g => TradePanel.IsOpen ? default
+                        : AnvilPanel.IsOpen ? Ui(OnAnvil() == null ? "item" : g.stats.maxEnhance > 0 ? "retrieve" : "hit")
+                        : NoWeaponToEnhance(g) ? World<Workbench>() : World<EnhanceAnvil>(),
             done = g => g.stats.maxEnhance > 0 && OnAnvil() == null && g.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0) },
         new Step { // 4
-            talk = new[] { "첫날 수고 많으셨어요, 사장님!\n저도 앞으로 여기서 같이 지내요. 잘 부탁드려요!", "오늘은 여기까지예요. 밤 12시 전에 침대에서 주무세요.\n자고 나면 하루 정산을 볼 수 있어요." },
+            talk = new[] { "잘하셨어요! 내일 무기를 찾는 손님이 오면\n그 활을 내밀어 보세요. 값을 더 쳐 줄 거예요.", "저도 앞으로 여기서 같이 지내요.\n잘 부탁드려요, 사장님!", "오늘은 여기까지예요. 밤 12시 전에 침대에서 주무세요.\n자고 나면 하루 정산을 볼 수 있어요." },
             goal = g => "침대에서 자기",
             target = g => InShop ? World<Bed>() : NearestDoor(),
             done = g => g.day > 1 },
@@ -175,6 +181,53 @@ public static class FirstDaysGuide
         }
     }
 
+    // ---- 첫날 밤 강화 수업 (3단계, 모루 화면에서): 할 때마다 조수가 이어서 설명
+    // 모루를 열면 → 활 올리기 / 활을 올리면 → 확률·망치질 값 / 첫 실패 → 괜찮다고 / 첫 성공 → 오른 값·위험(하락·부서짐)·멈출 때 → 회수
+    const int EnhanceStep = 3;
+    static int lesson; // 한 말 (비트: 1 모루 열기, 2 올리기, 4 실패, 8 성공)
+    static bool AnvilLessonOn(GameManager gm) => gm.tutorialStep == EnhanceStep && talkedStep == EnhanceStep && AnvilPanel.IsOpen;
+    static void AnvilLesson(GameManager gm)
+    {
+        if (gm.tutorialStep != EnhanceStep) { lesson = 0; return; }
+        if (!AnvilLessonOn(gm) || gm.stats.maxEnhance > 0) return;
+        var slot = OnAnvil();
+        if (slot == null && (lesson & 1) == 0 && !NoWeaponToEnhance(gm))
+        {
+            lesson |= 1;
+            Say("여기가 강화 모루예요!\n드워프님이 매일 두드리던 모루죠.");
+            SayAt("item", "먼저 인벤토리에서 활을 끌어다\n모루 위에 올려놓으세요.");
+        }
+        else if (slot != null && (lesson & 2) == 0)
+        {
+            lesson |= 3;
+            SayAt("anvilInfo", $"왼쪽 창을 보세요.\n지금 성공 확률은 {Anvil.Chance}%,\n망치질 한 번에 {EnhanceAnvil.GoldFor(slot)} G가 들어요.",
+                  "단계가 오를수록 성공 확률은 내려가고\n망치질 값은 올라가요.\n대신 그만큼 비싸게 팔 수 있죠!");
+            SayAt("hit", "자, 모루를 클릭하거나\n'망치로 내려치기'를 눌러 깡! 내려쳐 보세요.");
+        }
+    }
+
+    // 망치질 결과 (EnhanceAnvil이 부름). 강화 수업 중 첫 실패·첫 성공에 설명을 이어 감
+    public static void Struck(EnhanceAnvil.StrikeResult r, Item slot)
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || !AnvilLessonOn(gm) || slot == null) return;
+        if (r == EnhanceAnvil.StrikeResult.Fail && (lesson & 12) == 0)
+        {
+            lesson |= 4;
+            Say("앗, 실패했네요.\n그래도 +0~+2에서는 실패해도\n망치질 값만 들고 무기는 그대로예요.");
+            SayAt("hit", "한 번 더 내려쳐 보세요!");
+        }
+        else if (r == EnhanceAnvil.StrikeResult.Success && (lesson & 8) == 0)
+        {
+            lesson |= 8;
+            int before = new Item(slot.recipe, slot.level - 1).SellPrice;
+            SayAt("anvilInfo", $"깡! {slot.Name} 성공이에요!\n활 시세가 {before} G에서 {slot.SellPrice} G로 올랐어요.");
+            Say("그런데 강화엔 위험도 있어요.\n+3부터는 실패하면 단계가 내려갈 수 있고,\n+5부터는 아예 부서질 수도 있어요.",
+                "그래서 어디서 멈출지가 제일 중요해요.\n들인 돈보다 비싸게 팔 수 있을 때까지만요!");
+            SayAt("retrieve", "오늘은 +1이면 충분해요.\n'무기 회수'를 눌러 활을 돌려받으세요.");
+        }
+    }
+
     // ---- 조수의 한마디 (게임을 멈추지 않고 잠깐 떴다 사라짐. 거래·강화 결과에 반응)
     public static string ReactText { get; private set; }
     public static float ReactUntil { get; private set; }
@@ -183,6 +236,7 @@ public static class FirstDaysGuide
     public static void React(bool always, params string[] lines)
     {
         if (Talking || lines.Length == 0 || OpeningCutscene.Playing) return;
+        if (GameManager.Instance != null && AnvilLessonOn(GameManager.Instance)) return; // 강화 수업 중엔 대화 상자로 설명함
         if (!always && (Time.unscaledTime < reactNext || Random.value > 0.6f)) return;
         ReactText = lines[Random.Range(0, lines.Length)];
         ReactUntil = Time.unscaledTime + 3.5f;
@@ -219,6 +273,7 @@ public static class FirstDaysGuide
 
     // ---- 대화 (읽는 동안 게임 멈춤)
     public static bool Talking { get; private set; }
+    public static int EndedFrame { get; private set; } = -10; // 대화가 끝난 프레임 (넘기려고 누른 키·클릭이 바로 다른 데 쓰이지 않게)
     static int talkedStep = -1, page;
     static int craftAtTalk; // 만들기 단계 말을 꺼낼 때의 제작 수 (둘째 날 미리 만들어 둬도 셋째 날 안내를 듣고 한 번 만들어야 넘어감)
     static float talkStart;
@@ -266,6 +321,7 @@ public static class FirstDaysGuide
 
         if (OtherWindow) return;
         Hints(gm);
+        AnvilLesson(gm);
         // 따로 할 말이 있으면 먼저 (튜토리얼이 끝난 뒤에도)
         if (extra.Count > 0)
         {
@@ -310,6 +366,7 @@ public static class FirstDaysGuide
     static void EndTalk()
     {
         Talking = false;
+        EndedFrame = Time.frameCount;
         if (!PauseMenu.IsOpen && !Ending.IsOpen) Time.timeScale = 1f;
         Cursor.lockState = prevLock; Cursor.visible = prevVisible;
     }

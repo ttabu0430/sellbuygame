@@ -188,6 +188,7 @@ public class EnhanceAnvil : Interactable
         audioSource.PlayOneShot(result == StrikeResult.Success ? clang
                               : result == StrikeResult.Destroy || result == StrikeResult.Fake ? crash : tink);
         OnStrike?.Invoke(result);
+        FirstDaysGuide.Struck(result, slot); // 첫날 밤 강화 수업: 첫 실패·성공에 조수가 설명
 
         // 다시 들어 올리기
         yield return Rotate(5f, RestAngle, 0.25f);
