@@ -28,7 +28,7 @@ public static class CustomerTypes
         new Def { type = "농부",   weight = 5, color = new Color(0.4f, 0.55f, 0.25f), names = new[] { "농부 리네", "농부 바질", "농부 할멈 모라" } },
         new Def { type = "도적",   weight = 3, color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 칼", "도적 쥐눈이" } },
         new Def { type = "귀족",   weight = 4, color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "자작 오스카" } },
-        // 기사: 무기를 사러 오는 손님. 일반 기사 손님은 아직 안 나옴 (weight 0). 인물 세실리아가 이 종류로 옴
+        // 기사: 무기·원정 채비를 사거나 헌 무기·전리품·훈장을 파는 손님. 일반 기사 손님은 아직 안 나옴 (weight 0). 인물 세실리아가 이 종류로 옴
         new Def { type = "기사",   weight = 0, color = new Color(0.55f, 0.6f, 0.7f),  names = new[] { "기사 (이름 미정)" } },
         // 지금은 안 나옴 (weight 0): 다시 넣을지 고민 중 (Docs/todo.md 24번). 코드는 남겨 둠
         // 사기꾼은 평범한 모험가처럼 보이는 이름과 색을 씀
