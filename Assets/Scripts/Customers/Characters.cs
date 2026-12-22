@@ -287,7 +287,7 @@ public static class Characters
         if (c.typeName == "귀족" && Has(gm, "클라라", 1)) { c.walkOffBase *= 0.5f; c.walkOffStep *= 0.5f; }
 
         // 세실리아 1단계: 기사 손님이 무기를 10% 비싸게 사 감
-        if (c.typeName == "기사" && c.role == CustomerRole.Buyer && Has(gm, "세실리아", 1))
+        if (c.typeName == "기사" && c.role == CustomerRole.Buyer && gm.weapons.Exists(w => w.name == c.wantText) && Has(gm, "세실리아", 1))
         { c.priceFactor *= 1.1f; c.maxFactor *= 1.1f; }
 
         // 세실리아 3단계: 도적이 장물 값을 올려 부르지 못함 (처음부터 가장 낮은 값)

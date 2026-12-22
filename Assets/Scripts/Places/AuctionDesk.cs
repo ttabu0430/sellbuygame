@@ -44,7 +44,7 @@ public class AuctionDesk : PanelStation
             Item it;
             float r = Random.value;
             // 석상·사치품 45%, +3~6 무기 55% (몬스터 전리품은 없어짐)
-            if (r < 0.45f) it = new Item(gm.treasures[Random.Range(0, gm.treasures.Count)]);
+            if (r < 0.45f) { var tp = gm.treasures.FindAll(t => t.group != "훈장"); it = new Item(tp[Random.Range(0, tp.Count)]); } // 훈장은 경매에 안 나옴
             else it = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Random.Range(3, 7));
             int value = it.SellPrice;
             lots.Add(new Lot

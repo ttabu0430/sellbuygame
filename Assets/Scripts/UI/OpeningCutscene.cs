@@ -350,22 +350,56 @@ public class OpeningCutscene : MonoBehaviour
     {
         var kb = Keyboard.current; var mouse = Mouse.current;
         if (kb != null && kb.escapeKey.wasPressedThisFrame) { Finish(); return; } // 건너뛰기 (일시정지 메뉴는 오프닝 동안 안 열림)
+        bool pressed = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame))
+            || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+        if (letter != null && LetterOpen < 1f) { if (pressed) lineStart = Time.unscaledTime - LetterUnroll - 1f; return; } // 펼쳐지는 중에 누르면 바로 다 펼침 (넘기진 않음)
         if ((line == null && letter == null) || Time.unscaledTime - lineStart < 0.25f) return;
-        if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame))
-            || (mouse != null && mouse.leftButton.wasPressedThisFrame)) next = true;
+        if (pressed) next = true;
     }
 
     // 편지지: 화면 가운데 종이 한 장 (글은 진한 갈색)
+    // 두루마리: 가운데에 말린 채로 나타나, 위아래 막대가 벌어지며 종이가 풀려 펼쳐짐 (LetterUnroll초)
+    const float LetterUnroll = 1.1f;
+    float LetterOpen => Mathf.SmoothStep(0, 1, Mathf.Clamp01((Time.unscaledTime - lineStart - 0.15f) / LetterUnroll));
+
     void DrawLetter()
     {
         float w = 620, h = 520, x = (UIScale.W - w) / 2, y = (UIScale.H - h) / 2 - 20;
-        GUI.color = new Color(0.93f, 0.87f, 0.72f); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
+        float p = LetterOpen;
+        float showH = Mathf.Max(2f, h * p), top = y + (h - showH) / 2;
+
+        // 펼쳐진 만큼만 보이는 종이 (글은 제자리에 있고 가려졌던 부분이 드러남)
+        GUI.BeginGroup(new Rect(x, top, w, showH));
+        float oy = y - top;
+        GUI.color = new Color(0.93f, 0.87f, 0.72f); GUI.DrawTexture(new Rect(0, 0, w, showH), Texture2D.whiteTexture);
+        GUI.color = new Color(0.8f, 0.7f, 0.52f); // 양옆 가장자리를 조금 어둡게 (낡은 양피지)
+        GUI.DrawTexture(new Rect(0, 0, 10, showH), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(w - 10, 0, 10, showH), Texture2D.whiteTexture);
+        GUI.color = Color.white;
         var title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, normal = { textColor = new Color(0.35f, 0.22f, 0.12f) } };
-        GUI.Label(new Rect(x, y + 26, w, 34), "드워프에게서 온 편지", title);
+        GUI.Label(new Rect(0, oy + 36, w, 34), "드워프에게서 온 편지", title);
         var body = new GUIStyle(GUI.skin.label) { fontSize = 23, wordWrap = true, normal = { textColor = new Color(0.2f, 0.13f, 0.08f) } };
-        GUI.Label(new Rect(x + 50, y + 80, w - 100, h - 130), letter, body);
-        var hint = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.LowerRight, normal = { textColor = new Color(0.35f, 0.22f, 0.12f, 0.7f) } };
-        GUI.Label(new Rect(x, y, w - 24, h - 16), "클릭·Space로 넘기기", hint);
+        GUI.Label(new Rect(50, oy + 90, w - 100, h - 140), letter, body);
+        if (p >= 1f)
+        {
+            var hint = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.LowerRight, normal = { textColor = new Color(0.35f, 0.22f, 0.12f, 0.7f) } };
+            GUI.Label(new Rect(0, oy, w - 24, h - 26), "클릭·Space로 넘기기", hint);
+        }
+        GUI.EndGroup();
+
+        // 위아래 말린 종이 (가는 나무 막대에 감긴 수수한 두루마리)
+        DrawRod(x, top, w);
+        DrawRod(x, top + showH, w);
+    }
+
+    static void DrawRod(float x, float cy, float w)
+    {
+        const float r = 11; // 감긴 종이 굵기의 절반 (가늘고 수수하게)
+        GUI.color = new Color(0.74f, 0.65f, 0.48f); GUI.DrawTexture(new Rect(x - 4, cy - r, w + 8, r * 2), Texture2D.whiteTexture); // 감긴 종이 (무늬 없이 한 색)
+        GUI.color = new Color(0.62f, 0.53f, 0.38f); GUI.DrawTexture(new Rect(x - 4, cy + r - 3, w + 8, 3), Texture2D.whiteTexture); // 아래 그늘 한 줄
+        GUI.color = new Color(0.42f, 0.33f, 0.24f); // 양끝: 짧고 거친 나무 막대 끝 (장식 없음)
+        GUI.DrawTexture(new Rect(x - 14, cy - 6, 10, 12), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(x + w + 4, cy - 6, 10, 12), Texture2D.whiteTexture);
+        GUI.color = Color.white;
     }
 
     void OnGUI()

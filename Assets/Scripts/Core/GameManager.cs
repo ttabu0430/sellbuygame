@@ -91,7 +91,7 @@ public class Item
     public bool Contraband => recipe.contraband;
 
     // 화면에 보여 줄 시세: 강화 단계를 모르면 +0 값 (진짜 시세가 새지 않게)
-    public int ShownPrice => hiddenLevel ? Mathf.Max(1, recipe.sellPrice * count) : SellPrice;
+    public int ShownPrice => hiddenLevel ? Mathf.Max(1, Mathf.RoundToInt(recipe.sellPrice * count * Season.PriceMul(recipe))) : SellPrice;
 
     // 강화 단계에 따른 값 배율: 1 + 0.4n + 0.4n² (+1 1.8배, +2 3.4배, +3 5.8배, +5 13배, +7 23.4배, +10 45배)
     // 예전 1 + n²은 높은 단계 값이 너무 빨리 올라 강화만 하면 돈이 너무 남았음 (2026-12-14 시뮬레이션으로 바꿈)
@@ -99,9 +99,10 @@ public class Item
     public static float LevelFactor(int n) => 1 + 0.4f * n + 0.4f * n * n;
 
     // 시세. 무기는 강화할수록 오름 (LevelFactor)
+    // 겨울엔 옷감·음식·양초·기름·장작 시세가 오름 (Season.PriceMul)
     // 감정서가 붙으면 +10%
     public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * LevelFactor(level) * count
-        * (certified ? GuildAppraiser.CertBonus : 1f));
+        * (certified ? GuildAppraiser.CertBonus : 1f) * Season.PriceMul(recipe));
 }
 
 // 게임 상태: 골드, 재료 창고, 칸 인벤토리, 물건 목록
@@ -214,7 +215,7 @@ public class GameManager : MonoBehaviour
         GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
-        string season = Season.OnMorning(this); // 11월 1일: 초겨울 알림
+        string season = Season.OnMorning(this); // 11월 21일: 겨울 알림
         if (season != null) pendingNote = pendingNote != null ? pendingNote + "\n\n" + season : season;
         if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 본편 마지막 날(1월 1일)이 지났으면 본편 엔딩
         StartDayLog(); // 오늘 하루 기록 새로 시작
@@ -404,9 +405,14 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), modelScale = new Vector3(0.12f, 0.03f, 0.12f) },
         new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 110,
                          shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), modelScale = new Vector3(0.12f, 0.2f, 0.12f) },
+        // 기사가 가끔 파는 훈장 (group 훈장: 보통 손님·경매에는 안 나옴, 귀족이 비싸게 삼)
+        new ItemRecipe { name = "기사단 문장",    type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 35,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.75f, 0.2f, 0.2f), modelScale = new Vector3(0.12f, 0.01f, 0.12f) },
+        new ItemRecipe { name = "은 훈장",        type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 70,
+                         shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
     };
 
-    // 생필품 16종 (group: 음식 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
+    // 생필품 21종 (group: 음식 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
     {
         G("호밀빵",      "음식",     3,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
@@ -425,6 +431,12 @@ public class GameManager : MonoBehaviour
         G("낫",          "도구",     10, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
         G("바늘과 실",   "도구",     4,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
         G("부싯돌",      "도구",     5,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
+        // 2026-12-22 추가: 겨울 물건 (겨울 시세가 오름)
+        G("기름",        "생활용품", 8,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
+        G("장작 묶음",   "생활용품", 6,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
+        G("털가죽",      "옷·천",    18, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
+        G("훈제 고기",   "음식",     10, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
+        G("말린 생선",   "음식",     7,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
     };
     public static readonly string[] GoodsGroups = { "음식", "생활용품", "옷·천", "도구" };
 
