@@ -4,7 +4,7 @@ using UnityEngine;
 // 주간 정산: 매주 월요일 아침(잠에서 깬 직후) 가게 임대료 + 세금을 한 번에 냄
 // - 임대료: 첫 납부 50 G(세금 절반), 16일 150 G부터 매주 50 G씩 올라 최대 400 G (RentFor)
 // - 세금: 지난주(월~일) 가게 카운터 매출의 일정 비율. 암시장·일반 상점에서 판 돈은 매출에 안 들어감
-// - 첫 납부는 FirstPayDay(9월 9일 월요일)부터. 그 전 월요일(9월 2일)에는 안내만 함
+// - 첫 납부는 FirstPayDay(10월 9일 월요일)부터. 그 전 월요일(10월 2일)에는 안내만 함
 // - 못 낸 돈은 빚으로 쌓이고 매주 이자가 붙음. seizeAfter주 연속 못 내면 가방·진열대의 가장 비싼 물건을 압류
 public class WeeklyBill : MonoBehaviour
 {
@@ -15,7 +15,7 @@ public class WeeklyBill : MonoBehaviour
     public const float FirstWeekTaxMul = 0.5f;    // 첫 납부만 세금 절반
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율
     [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (매주)
-    public const int FirstPayDay = 9;             // 첫 납부일 (9일차 = 9월 9일 월요일)
+    public const int FirstPayDay = 9;             // 첫 납부일 (9일차 = 10월 9일 월요일)
     public int seizeAfter = 2;                    // 몇 주 연속 못 내면 압류하는지
     public const float GraceRatio = 0.2f;         // 못 낸 돈이 이번 주 청구액(임대료+세금)의 이 비율 이하면 밀린 주로 안 셈
 
@@ -50,7 +50,7 @@ public class WeeklyBill : MonoBehaviour
             if (gm.day + 7 >= FirstPayDay && !FirstDaysGuide.Done(gm))
                 // 튜토리얼 동안(둘째 날)은 알림 창 대신 조수가 대화 상자로 알려 줌
                 FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
-                    $"참, 드워프님 말씀대로 9월 {FirstPayDay}일부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
+                    $"참, 드워프님 말씀대로 {Calendar.StartMonth}월 {FirstPayDay}일부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
                     $"첫 주는 할인이라 임대료 {FirstWeekRent} G에, 세금은 절반(지난주 매출의 {Mathf.RoundToInt(taxRate * 50)}%)만 내면 돼요.\n그다음 주부터는 {RentFor(FirstPayDay + 7)} G에서 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
             else if (gm.day + 7 >= FirstPayDay)
                 Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(FirstPayDay)})부터\n" +

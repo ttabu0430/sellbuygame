@@ -41,7 +41,7 @@ public static class UIScale
         {
             try
             {
-                if (pushed) { pop.Invoke(null, null); pushed = false; }
+                if (pushed) { try { pop.Invoke(null, null); } catch { } pushed = false; } // 다른 창이 오류로 Reset을 못 했어도 계속 씀
                 else before = (float)ppp.GetValue(null);
                 float s = S;
                 ppp.SetValue(null, s * before);

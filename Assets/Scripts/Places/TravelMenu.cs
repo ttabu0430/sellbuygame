@@ -16,7 +16,7 @@ public class TravelMenu : MonoBehaviour
         public bool weekendOnly; // 토·일에만 갈 수 있음 (암시장)
     }
 
-    // 주말에만 여는 곳(암시장)은 첫 주말(9월 7일 토)부터. 1일이 일요일이라 첫날 밤에 바로 열리지 않게
+    // 주말에만 여는 곳(암시장)은 첫 주말(10월 7일 토)부터. 1일이 일요일이라 첫날 밤에 바로 열리지 않게
     public const int WeekendFromDay = 7;
 
     public static TravelMenu Instance { get; private set; }

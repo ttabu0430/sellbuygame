@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 새 게임 오프닝: 모험에 지친 주인공이 가게를 내놓는다는 드워프의 편지를 받고, 도시 골목을 돌고 돌아 지도를 보며 가게를 찾아오고, 옛 동료 드워프가 가게 앞에서 맞아 가게를 넘겨주고 떠남
+// 새 게임 오프닝: (검은 화면) 드워프의 편지를 읽고 왜 찾아가는지 짧게 혼잣말 → 골목이 밝아짐. 모험에 지친 주인공이 가게를 내놓는다는 드워프의 편지를 받고, 도시 골목을 돌고 돌아 지도를 보며 가게를 찾아오고, 옛 동료 드워프가 가게 앞에서 맞아 가게를 넘겨주고 떠남
 // 인물이 움직이고, 말은 아래 대화 상자(TutorialOverlay.TalkBox)로 한 줄씩 (클릭·Space·Enter·E로 넘김)
 // 끝나면 주인공은 가게 안으로 들어가고, 조수의 튜토리얼이 이어짐 (FirstDaysGuide)
 // GameManager가 새 게임일 때(pendingIntro) 붙임. 도는 동안 플레이어 조작·튜토리얼은 멈춤
@@ -58,6 +58,7 @@ public class OpeningCutscene : MonoBehaviour
     bool lookSet;
     float eyeHeight;
     float fade;             // 마지막 말에서 화면이 어두워짐 (0~1)
+    string letter;          // 화면 가운데 편지 (null이면 안 보임)
 
     public static void Begin()
     {
@@ -102,6 +103,13 @@ public class OpeningCutscene : MonoBehaviour
 
     IEnumerator Run()
     {
+        // 0) 검은 화면에 드워프의 편지 (가게를 내놓으면 연락하라던 약속) → 모험 대신 가게를 하고 싶어 인수하러 간다는 혼잣말 → 골목이 밝아지며 걷기 시작
+        Look(Alley[0], Alley[1] + Vector3.up * eyeHeight); // 뒤에서 골목 첫 자리에 서 있게
+        fade = 1f;
+        yield return ShowLetter($"자네, 잘 지내는가.\n\n나는 이제 고향으로 돌아가려 하네.\n예전에 자네가, 내가 가게를 내놓을 땐\n꼭 연락하라고 했었지?\n\n도시 골목의 내 전당포를 이제 내놓네.\n생각이 있으면 들르게.\n\n— {Dwarf}");
+        yield return Say(Me, "지긋지긋한 모험은 이제 끝이다.\n드디어 내 가게를 꾸려 볼 수 있겠어.");
+        StartCoroutine(FadeIn(1f));
+
         // 1) 가게들이 늘어선 도시의 골목을 돌고 돌아 걸어옴
         yield return WalkPath(Alley, false, -1);
         // 골목 끝에서 지도를 펼쳐 봄
@@ -131,7 +139,7 @@ public class OpeningCutscene : MonoBehaviour
         yield return Say(Helper, $"안녕하세요, 사장님! 저는 {FirstDaysGuide.AssistantName}예요.\n모르는 게 있으면 제가 다 가르쳐 드릴게요!");
         yield return Say(Dwarf, "이 녀석 보게, 벌써부터 신이 났구먼.");
         yield return Say(Helper, "드워프님, 고향 가시면 술 좀 줄이세요!");
-        yield return Say(Dwarf, $"끝까지 잔소리구먼.\n임대료는 9월 {WeeklyBill.FirstPayDay}일부터 매주 월요일 아침에 내면 되네.");
+        yield return Say(Dwarf, $"끝까지 잔소리구먼.\n임대료는 {Calendar.StartMonth}월 {WeeklyBill.FirstPayDay}일부터 매주 월요일 아침에 내면 되네.");
         yield return Say(Dwarf, "자, 열쇠 받게. 어디 보자...\n어느 게 창고 열쇠였더라...");
         yield return Say(Helper, "그거 제가 다 표시해 뒀어요.");
         yield return Say(Dwarf, "허허, 그럼 됐구먼.\n잘 지내게. 언젠간 한 번 들를지도 모르겄네.");
@@ -148,7 +156,7 @@ public class OpeningCutscene : MonoBehaviour
         yield return Say(Helper, "자, 사장님! 이제 가게로 들어가요!");
 
         StartCoroutine(FadeOut(1.2f)); // 마지막 말 동안 화면이 어두워지고, 가게 안에서 다시 밝아짐
-        yield return Say("", "그렇게 9월 1일, 당신의 전당포가 문을 열었어요.");
+        yield return Say("", $"그렇게 {Calendar.StartMonth}월 1일, 당신의 전당포가 문을 열었어요.");
 
         Finish();
     }
@@ -306,6 +314,12 @@ public class OpeningCutscene : MonoBehaviour
     }
     void Apply() => player.StandAndLook(standAt, standAt + Vector3.up * eyeHeight + lookDir * 5f);
 
+    IEnumerator FadeIn(float dur)
+    {
+        for (float t = 0; t < dur; t += Time.deltaTime) { fade = 1f - Mathf.Clamp01(t / dur); yield return null; }
+        fade = 0;
+    }
+
     IEnumerator FadeOut(float dur)
     {
         for (float t = 0; t < dur; t += Time.deltaTime) { fade = Mathf.Clamp01(t / dur) * 0.85f; yield return null; }
@@ -320,17 +334,38 @@ public class OpeningCutscene : MonoBehaviour
         line = null;
     }
 
+    // 화면 가운데 편지를 띄우고 넘길 때까지 기다림
+    IEnumerator ShowLetter(string text)
+    {
+        letter = text; next = false; lineStart = Time.unscaledTime;
+        while (!next) yield return null;
+        letter = null;
+    }
+
     // 지금 말을 넘김 (시험용으로도 씀)
     public static void Skip() { var c = FindAnyObjectByType<OpeningCutscene>(); if (c != null) c.Finish(); } // Esc와 같음 (시험용으로도 씀)
-    public static void NextLine() { var c = FindAnyObjectByType<OpeningCutscene>(); if (c != null && c.line != null) c.next = true; }
+    public static void NextLine() { var c = FindAnyObjectByType<OpeningCutscene>(); if (c != null && (c.line != null || c.letter != null)) c.next = true; }
 
     void Update()
     {
         var kb = Keyboard.current; var mouse = Mouse.current;
         if (kb != null && kb.escapeKey.wasPressedThisFrame) { Finish(); return; } // 건너뛰기 (일시정지 메뉴는 오프닝 동안 안 열림)
-        if (line == null || Time.unscaledTime - lineStart < 0.25f) return;
+        if ((line == null && letter == null) || Time.unscaledTime - lineStart < 0.25f) return;
         if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame))
             || (mouse != null && mouse.leftButton.wasPressedThisFrame)) next = true;
+    }
+
+    // 편지지: 화면 가운데 종이 한 장 (글은 진한 갈색)
+    void DrawLetter()
+    {
+        float w = 620, h = 520, x = (UIScale.W - w) / 2, y = (UIScale.H - h) / 2 - 20;
+        GUI.color = new Color(0.93f, 0.87f, 0.72f); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = Color.white;
+        var title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, normal = { textColor = new Color(0.35f, 0.22f, 0.12f) } };
+        GUI.Label(new Rect(x, y + 26, w, 34), "드워프에게서 온 편지", title);
+        var body = new GUIStyle(GUI.skin.label) { fontSize = 23, wordWrap = true, normal = { textColor = new Color(0.2f, 0.13f, 0.08f) } };
+        GUI.Label(new Rect(x + 50, y + 80, w - 100, h - 130), letter, body);
+        var hint = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.LowerRight, normal = { textColor = new Color(0.35f, 0.22f, 0.12f, 0.7f) } };
+        GUI.Label(new Rect(x, y, w - 24, h - 16), "클릭·Space로 넘기기", hint);
     }
 
     void OnGUI()
@@ -340,6 +375,7 @@ public class OpeningCutscene : MonoBehaviour
         UIScale.Apply();
         var skip = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
         GUI.Label(new Rect(0, 24, UIScale.W - 32, 30), "Esc 건너뛰기", skip);
+        if (letter != null) DrawLetter();
         if (line != null) TutorialOverlay.TalkBox(speaker, line, 0, 0, UIScale.W, UIScale.H);
         UIScale.Reset();
     }

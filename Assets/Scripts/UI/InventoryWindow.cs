@@ -190,8 +190,10 @@ public class InventoryWindow : MonoBehaviour
 
         var title = new GUIStyle(GUI.skin.label) { fontSize = interactive ? 24 : 16, fontStyle = FontStyle.Bold };
         int used = 0; foreach (var it in v.list) used += it.W * it.H;
+        int cap = g.x * g.y; // 칸 수는 거의 찼을 때(80% 이상)만 주황으로
+        title.richText = true;
         GUI.Label(new Rect(v.panel.x + v.grid.x - v.panel.x, v.panel.y + 6, v.panel.width, 44),
-            $"{(isShelf ? "가판대" : "인벤토리")}  {used}/{g.x * g.y}칸", title);
+            (isShelf ? "가판대" : "인벤토리") + (used >= cap * 0.8f ? $"  <color=#ffb060>거의 참 {used}/{cap}칸</color>" : ""), title);
         if (isShelf && want != null)
         {
             var sub = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = WantColor } };
@@ -218,7 +220,7 @@ public class InventoryWindow : MonoBehaviour
 
     static GUIStyle NameStyle(float cell) => new GUIStyle(GUI.skin.label)
     {
-        fontSize = (int)Mathf.Clamp(cell * 0.3f, 8, 15), wordWrap = true, alignment = TextAnchor.MiddleCenter,
+        fontSize = (int)Mathf.Clamp(cell * 0.55f, 12, 28), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, // 칸엔 강화 단계·개수만 크게 (이름·시세는 마우스를 올리면 아래에)
         normal = { textColor = Color.white }
     };
 
@@ -339,9 +341,9 @@ public class InventoryWindow : MonoBehaviour
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 8, gw, 24), line, info);
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 34, gw, 24),
             Picking ? "클릭해서 고르기 · Esc 취소"
-            : AnvilPanel.IsOpen ? "무기를 끌어서 모루 위에 놓기 · 끌어서 옮기기 · 우클릭 메뉴(정리·돌리기) · 끄는 중 R 돌리기"
-            : TradePanel.IsOpen ? "손님에게 끌어 놓기=판매 · 끌어서 옮기기 · 우클릭 메뉴(정리·돌리기) · 끄는 중 R 돌리기"
-                                : "끌어서 옮기기 · 우클릭 메뉴(정리·돌리기) · 끄는 중 R 돌리기 · Tab 닫기", info);
+            : AnvilPanel.IsOpen ? "모루 위에 끌어 놓기=강화 · 우클릭=정리 · R 돌리기"
+            : TradePanel.IsOpen ? "손님에게 끌어 놓기=판매 · 우클릭=정리 · R 돌리기"
+                                : "끌어서 옮기기 · 우클릭=정리 · R 돌리기 · Tab 닫기", info); // 창 너비에 들어가게 짧게
     }
 
     // 오른쪽 클릭 팝업: [위로 정리] 큰 것부터·작은 것부터 / [아래로 정리] 큰 것부터·작은 것부터 (+ 물건 위였으면 돌리기). 메뉴 밖을 누르면 닫힘
@@ -424,6 +426,7 @@ public class InventoryWindow : MonoBehaviour
         GUI.color = c;
         GUI.DrawTexture(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), it.Name, style);
+        string mark = it.hiddenLevel ? "+?" : it.level > 0 ? $"+{it.level}" : it.recipe.type == ItemType.Material && it.count > 1 ? $"×{it.count}" : "";
+        if (mark != "") GUI.Label(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), mark, style);
     }
 }

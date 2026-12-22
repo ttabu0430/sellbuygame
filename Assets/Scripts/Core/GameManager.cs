@@ -216,7 +216,7 @@ public class GameManager : MonoBehaviour
         if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
         string season = Season.OnMorning(this); // 11월 1일: 초겨울 알림
         if (season != null) pendingNote = pendingNote != null ? pendingNote + "\n\n" + season : season;
-        if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 11월 30일이 지났으면 본편 엔딩
+        if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 본편 마지막 날(1월 1일)이 지났으면 본편 엔딩
         StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
     }

@@ -131,6 +131,9 @@ public class EnhanceAnvil : Interactable
 
         var gm = GameManager.Instance;
         StrikeResult result;
+        bool success = !slot.fake && Random.Range(0, 100) < Chance;
+        bool destroy = !slot.fake && !success && Random.Range(0, 100) < DestroyOnFail;
+        bool drop = !slot.fake && !success && !destroy && Random.Range(0, 100) < DropOnFail;
         if (slot.fake)
         {
             gm.ShowMessage($"와장창! {slot.Name}은(는) 가짜였어요...");
@@ -139,7 +142,7 @@ public class EnhanceAnvil : Interactable
             Refresh();
             result = StrikeResult.Fake;
         }
-        else if (Random.Range(0, 100) < Chance)
+        else if (success)
         {
             slot.level++;
             slot.certified = false; // 단계가 바뀌면 감정서는 무효
@@ -150,7 +153,12 @@ public class EnhanceAnvil : Interactable
             StartCoroutine(Punch(visual.transform));
             result = StrikeResult.Success;
         }
-        else if (Random.Range(0, 100) < DestroyOnFail)
+        else if ((destroy || drop) && Characters.CeciliaGuards(gm)) // 세실리아 2단계: 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)
+        {
+            gm.ShowMessage("팅... 강화 실패. 세실리아가 가르쳐 준 대로 망치를 멈춰서 무기는 그대로예요");
+            result = StrikeResult.Fail;
+        }
+        else if (destroy)
         {
             gm.ShowMessage($"와장창! {slot.Name}이(가) 부서졌어요...");
             FirstDaysGuide.React(true, "앗... 괜찮아요. 드워프님도 처음엔 자주 부수셨대요.");
@@ -160,7 +168,7 @@ public class EnhanceAnvil : Interactable
             gm.stats.shattered++;
             result = StrikeResult.Destroy;
         }
-        else if (Random.Range(0, 100) < DropOnFail)
+        else if (drop)
         {
             slot.level--;
             slot.certified = false;

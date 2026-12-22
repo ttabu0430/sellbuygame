@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 다시 찾아오는 인물 4명과 호감도
-// - 인물은 평범한 손님 종류(마법사·귀족·도적·정체를 숨긴 왕족)의 거래를 하면서, 이름과 대사가 정해져 있음
+// 다시 찾아오는 인물 5명과 호감도
+// - 인물은 평범한 손님 종류(마법사·귀족·도적·정체를 숨긴 왕족·기사)의 거래를 하면서, 이름과 대사가 정해져 있음
 // - 하루에 인물은 한 명까지만 옴. 손님이 올 때마다 일정 확률로 인물이 대신 옴 (오래 안 온 인물일수록 잘 옴)
 // - 호감도 0~100: 거래하면 +5, 정직한 값이면 +3 더, 바가지 -5, 화나서 떠나면 -8, 돌려보내면 -2, 하루 첫 대화 +2
 // - 호감도 20 / 50 / 80을 넘으면 다음 대화에서 그 단계의 이야기를 들려줌
@@ -67,6 +67,7 @@ public static class Characters
         },
         new Def
         {
+            // 레이븐: 여자 도적 (2026-12-22 정함. 대사는 성별 표현이 없어 그대로)
             id = "레이븐", displayName = "도적 레이븐", customerType = "도적", color = new Color(0.15f, 0.15f, 0.2f), fromDay = 3,
             perks = new[] { "도적의 장물을 20% 싸게", "경비병 검사 때 장물을 숨겨 줌 (주 1번)", "뇌물이 반드시 통함" },
             epilogue = new[] { "레이븐은 여전히 밤이면 뒷문을 두드린다. 이번엔 빵 한 조각만 달라며.", "레이븐은 결국 손을 씻고, 가게 뒷문을 지키는 사람이 되었다.", "뒷골목 어딘가에서 레이븐이 이 가게 이름을 저주하고 있다고 한다." },
@@ -103,6 +104,26 @@ public static class Characters
                 "할아버지께서 이 마을에 정직한 전당포가 있다고 하셨대요. 그 이야기를 듣고 찾아온 거예요.",
             },
         },
+        new Def
+        {
+            // 세실리아: 여자 기사 (2026-12-22). 기사 손님처럼 무기를 사러 옴
+            id = "세실리아", displayName = "기사 세실리아", customerType = "기사", color = new Color(0.55f, 0.6f, 0.7f), fromDay = 5,
+            perks = new[] { "기사 손님에게 무기를 10% 비싸게 팔기", "강화에서 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)", "도적 손님이 장물 값을 올려 부르지 못함" },
+            epilogue = new[] { "세실리아는 기사단장이 되어, 취임식 날 이 가게의 검을 찼다.", "세실리아는 갑옷을 벗고 가게 앞 벤치에 앉아 있는 날이 많아졌다.", "세실리아는 더 이상 이 가게에 오지 않는다." },
+            smallTalk = new[]
+            {
+                "검 손질용 기름 있나? …아니, 그냥 둘러보는 거다.",
+                "이 가게는 값을 속이지 않는다고 들었다. 확인하러 왔지.",
+                "순찰 끝나고 들르는 게 습관이 됐군.",
+                "갑옷 벗고 올 수 있는 곳은 여기뿐이다.",
+            },
+            stageEvents = new[]
+            {
+                "기사단에선 여자라고 무딘 검만 준다. 그래서 내 검은 내가 산다.",
+                "언젠가 기사단장이 될 거다. 그때 첫 검은 이 가게에서 사겠다.",
+                "…네 앞에서는 기사가 아니어도 될 것 같다.",
+            },
+        },
     };
 
     // 인물 상태 (저장됨)
@@ -118,6 +139,7 @@ public static class Characters
         public bool met;
         public int perkDay = -99; // 레이븐: 마지막으로 장물을 숨겨 준 날
         public bool perkUsed;     // 왕녀: 압류를 막아 줌
+        public int guardDay = -99;   // 세실리아: 마지막으로 강화를 막아 준 날
     }
 
     public static Def Find(string id) => All.Find(d => d.id == id);
@@ -264,6 +286,14 @@ public static class Characters
         // 클라라 1단계: 귀족 손님이 흥정에 덜 떠남
         if (c.typeName == "귀족" && Has(gm, "클라라", 1)) { c.walkOffBase *= 0.5f; c.walkOffStep *= 0.5f; }
 
+        // 세실리아 1단계: 기사 손님이 무기를 10% 비싸게 사 감
+        if (c.typeName == "기사" && c.role == CustomerRole.Buyer && Has(gm, "세실리아", 1))
+        { c.priceFactor *= 1.1f; c.maxFactor *= 1.1f; }
+
+        // 세실리아 3단계: 도적이 장물 값을 올려 부르지 못함 (처음부터 가장 낮은 값)
+        if (c.typeName == "도적" && c.role == CustomerRole.Seller && Has(gm, "세실리아", 3))
+            c.askPrice = Mathf.Max(1, c.minPrice);
+
         // 레이븐 1단계: 도적의 장물을 20% 싸게
         if (c.typeName == "도적" && c.role == CustomerRole.Seller && Has(gm, "레이븐", 1))
         {
@@ -283,6 +313,16 @@ public static class Characters
         var s = Get(gm, "레이븐");
         if (gm.day - s.perkDay < 7) return false;
         s.perkDay = gm.day;
+        return true;
+    }
+
+    // 세실리아 2단계: 강화에서 부서지거나 단계가 내려갈 때 막아 줌 (7일에 한 번)
+    public static bool CeciliaGuards(GameManager gm)
+    {
+        if (!Has(gm, "세실리아", 2)) return false;
+        var s = Get(gm, "세실리아");
+        if (gm.day - s.guardDay < 7) return false;
+        s.guardDay = gm.day;
         return true;
     }
 

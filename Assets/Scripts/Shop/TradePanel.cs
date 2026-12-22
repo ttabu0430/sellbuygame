@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 가게 영업 화면: 카운터에서 E로 열면 손님 얼굴이 화면 가운데 위쪽에 오도록 시점을 고정하고,
 // 왼쪽에 거래 패널, 오른쪽 아래에 인벤토리를 띄움 (가운데는 손님 얼굴을 보도록 비워 둠)
-// 버튼: 거래한다(E, 초록) / 흥정(F, 주황) / 거절(Q, 빨강) / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
+// 버튼: 거래한다(E, 초록, ±로 부른 값이 반영됨) / 거절(Q, 빨강) / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
 // 가게 시계: 아침 9시 ~ 오후 5시 (GameManager.clock). 5시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
 // 카운터가 비면 잠시 뒤 다음 손님이 알아서 들어옴 (CustomerManager.AutoNextDelay). '다음 손님'은 바로 부르기
 // (영업 시작할 때 첫 손님은 바로 부름)
@@ -113,7 +113,7 @@ public class TradePanel : MonoBehaviour
         return screenPos.x >= x0 - m && screenPos.x <= x1 + m && screenPos.y >= y0 - m && screenPos.y <= y1 + m;
     }
 
-    // 단축키: E 거래한다 · F 흥정 · Q 거절 (버튼에 적혀 있음). 조수가 말하는 중·다른 창이 열려 있을 땐 안 먹음
+    // 단축키: E 거래한다 · Q 거절 (버튼에 적혀 있음). 조수가 말하는 중·다른 창이 열려 있을 땐 안 먹음
     int openFrame, talkFrame;
     void Update()
     {
@@ -124,12 +124,47 @@ public class TradePanel : MonoBehaviour
         if (kb == null || counter == null) return;
         var c = counter.Ready();
         if (c == null) return;
-        if (kb.eKey.wasPressedThisFrame) counter.Interact();
-        else if (kb.fKey.wasPressedThisFrame && c.CanHaggle && c.HaggleLeft) counter.Haggle();
+        if (kb.eKey.wasPressedThisFrame) Trade(c);
         else if (kb.qKey.wasPressedThisFrame && counter.RefuseLabel(c) != null) counter.AltInteract();
     }
 
-    // 색 버튼 (거래 초록 · 흥정 주황 · 거절 빨강): 단색 바탕이라 눈에 잘 띔
+    // ± 버튼으로 손님 값과 다른 값을 불러 둔 상태면 그 값 (아니면 null). '거래한다'가 이 값으로 바뀜
+    int? MyAsk(Customer c)
+    {
+        if (c == null || askFor != c || !counter.CanAsk(c)) return null;
+        var item = counter.OfferItem(c);
+        int offer = counter.CurrentOffer(c);
+        return askItem == item && askBase == offer && ask != offer ? ask : (int?)null;
+    }
+
+    // 손님이나 물건이 바뀌거나 손님이 값을 고쳐 부르면 손님 값으로 다시 시작 (강화 무기를 올리면 손님이 알아보고 강화 값을 부름)
+    void SyncAsk(Customer c)
+    {
+        var item = counter.OfferItem(c);
+        int offer = counter.CurrentOffer(c);
+        if (askFor != c || askItem != item || askBase != offer) { askFor = c; askItem = item; askBase = offer; ask = offer; }
+    }
+
+    // 거래한다: 값을 바꿔 불렀으면 그 값으로 제안 (손님이 받거나·되부르거나·떠남), 아니면 손님 값에 바로 거래
+    void Trade(Customer c)
+    {
+        int? my = MyAsk(c);
+        if (my != null) counter.AskPrice(my.Value); else counter.Interact();
+    }
+
+    string TradeLabel(Customer c)
+    {
+        int? my = MyAsk(c);
+        if (my == null) return counter.PrimaryLabel(c);
+        return c.role switch
+        {
+            CustomerRole.Buyer => $"거래한다 ({counter.OfferItem(c).Name} 판매 +{my} G)",
+            CustomerRole.Pawn => $"거래한다 (빌려주기 -{my} G)",
+            _ => $"거래한다 (구매 -{my} G)",
+        };
+    }
+
+    // 색 버튼 (거래 초록 · 거절 빨강): 단색 바탕이라 눈에 잘 띔
     static readonly System.Collections.Generic.Dictionary<Color, Texture2D> texCache = new System.Collections.Generic.Dictionary<Color, Texture2D>();
     static Texture2D Tex(Color c)
     {
@@ -169,9 +204,8 @@ public class TradePanel : MonoBehaviour
 
         GUI.enabled = !FirstDaysGuide.Talking; // 조수가 말하는 동안엔 버튼이 안 눌림
         UIScale.Apply();
-        Draw(gm, cm);
-        GUI.enabled = true;
-        UIScale.Reset();
+        try { Draw(gm, cm); }
+        finally { GUI.enabled = true; UIScale.Reset(); } // 그리다 오류가 나도 화면 배율을 되돌려 다른 창·조수 대화가 안 멈추게
     }
 
     void Draw(GameManager gm, CustomerManager cm)
@@ -217,21 +251,17 @@ public class TradePanel : MonoBehaviour
                 if (c.haggled) { GUI.Label(new Rect(x, y - 6, w, 20), "흥정 중 · 기다려 줘요", new GUIStyle(small) { fontSize = 13, normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 16; }
             }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
-            // 손님 기색 (성격): 처음부터 보임. 세게 불렀을 때 얼마나 쉽게 떠나는지
-            if (counter.CanAsk(c))
-            {
-                var tc = c.walkOffBase < 0.12f ? new Color(0.6f, 0.95f, 0.6f) : c.walkOffBase < 0.3f ? new Color(0.95f, 0.9f, 0.6f) : new Color(1f, 0.6f, 0.55f);
-                GUI.Label(new Rect(x, y, w, 24), "기색: " + c.Temper, new GUIStyle(small) { normal = { textColor = tc } });
-                y += 26;
-            }
-            if (c.Mood != "") { GUI.Label(new Rect(x, y, w, 24), c.Mood, new GUIStyle(small) { normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 26; } // 흥정 중 손님 기색 (머리 위엔 이름만)
-            GUI.Label(new Rect(x, y, w, 80), counter.Describe(c), body);
-            y += 90;
+            // 손님 성향(기색)·흥정 중 기색은 패널 아래쪽 빈곳에 크게 (DrawTemper)
+            string desc = counter.Describe(c).Replace(" · ", "\n"); // 무엇을 · 얼마에 를 두 줄로 (단어 중간에서 안 잘리게)
+            var descStyle = new GUIStyle(body) { richText = true, wordWrap = true, fontSize = 25, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } }; // 크게·또렷하게
+            float descH = descStyle.CalcHeight(new GUIContent(desc), w);
+            GUI.Label(new Rect(x, y, w, descH), desc, descStyle);
+            y += descH + 44; // 거래한다부터 조금 더 아래로
         }
         else
         {
             GUI.Label(new Rect(x, y, w, 60),
-                cm.Current != null ? "손님이 오는 중이에요..." : $"카운터가 비었어요.\n{Mathf.CeilToInt(cm.NextIn)}초 뒤 다음 손님이 와요. ('다음 손님'을 누르면 바로)", body);
+                cm.Current != null ? "손님이 오는 중이에요..." : $"카운터가 비었어요.\n{Mathf.CeilToInt(cm.NextIn)}초 뒤 다음 손님이 와요.", body);
             y += 90;
         }
 
@@ -241,17 +271,53 @@ public class TradePanel : MonoBehaviour
         if (cm.Current != null && InventoryWindow.Picking) InventoryWindow.CancelPick(); // 고르는 중에 손님이 오면 도매 고르기는 취소
         if (c != null)
         {
-            // 거래한다 (크게, 초록) → 바로 아래 흥정(주황)·거절(빨강). 단축키 E · F · Q
+            // 거래한다 (크게, 초록) → 바로 아래 거절(빨강). 단축키 E · Q. 값은 오른쪽 ▲ 값 ▼(휠)로 불러서 거래한다에 반영
             const float mainH = 68;
-            FirstDaysGuide.Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표
-            if (GUI.Button(new Rect(x, y, w, mainH), $"{counter.PrimaryLabel(c)}  <size=16>[E]</size>", ColorButton(TradeColor, 24))) counter.Interact();
-            y += mainH + gap;
+            // 오른쪽 옆 작은 ▲ 값 ▼: 화살표를 누르거나 그 위에서 마우스 휠을 굴리면 1 G씩 바뀜
+            bool canAsk = counter.CanAsk(c);
+            const float spinW = 72;
+            float tradeW = canAsk ? w - spinW - 6 : w;
+            if (canAsk)
+            {
+                SyncAsk(c);
+                var spin = new Rect(x + w - spinW, y, spinW, mainH);
+                var e = Event.current;
+                if (e.type == EventType.ScrollWheel && GUI.enabled && spin.Contains(e.mousePosition))
+                {
+                    ask = Mathf.Max(1, ask + (e.delta.y < 0 ? 1 : -1)); // 휠 위로 = 올림
+                    e.Use();
+                }
+                GUI.color = new Color(1, 1, 1, 0.12f);
+                GUI.DrawTexture(spin, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                var arrow = new GUIStyle(GUI.skin.button) { fontSize = 12, padding = new RectOffset(0, 0, 0, 0) };
+                if (GUI.Button(new Rect(spin.x, spin.y, spin.width, 20), "▲", arrow)) ask++;
+                var num = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = ask != askBase ? new Color(1f, 0.85f, 0.45f) : Color.white } };
+                GUI.Label(new Rect(spin.x, spin.y + 20, spin.width, mainH - 40), $"{ask}", num);
+                if (GUI.Button(new Rect(spin.x, spin.yMax - 20, spin.width, 20), "▼", arrow)) ask--;
+                ask = Mathf.Max(1, ask);
+            }
+            FirstDaysGuide.Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표 (▲값▼ 바깥을 가리키게 패널 너비로)
+            if (GUI.Button(new Rect(x, y, tradeW, mainH), $"{TradeLabel(c)}  <size=14>[E]</size>", ColorButton(TradeColor, canAsk ? 19 : 24))) Trade(c);
+            y += mainH + 4;
+            // 거래한다 바로 밑 작은 값 조정 버튼 (시세의 10%·50%씩)
+            if (canAsk && counter.CanAsk(c) && counter.OfferItem(c) != null) // 방금 거래한다로 팔렸으면 (같은 프레임) 다시 확인
+            {
+                const float smallH = 28;
+                float sw = (w - 6 * 3) / 4;
+                int step = Mathf.Max(1, counter.OfferItem(c).ShownPrice / 10);
+                var sb = new GUIStyle(btn) { fontSize = 14, padding = new RectOffset(0, 0, 0, 0) };
+                int[] deltas = { -step * 5, -step, step, step * 5 };
+                for (int i = 0; i < 4; i++)
+                    if (GUI.Button(new Rect(x + (sw + 6) * i, y, sw, smallH), deltas[i] > 0 ? $"+{deltas[i]}" : $"{deltas[i]}", sb)) ask += deltas[i];
+                ask = Mathf.Max(1, ask);
+                y += smallH;
+            }
+            y += gap;
 
-            GUI.enabled = !FirstDaysGuide.Talking && c.CanHaggle && c.HaggleLeft;
-            if (GUI.Button(new Rect(x, y, (w - gap) / 2, bh), (!c.CanHaggle || !counter.CanAsk(c) ? "흥정 불가" : c.HaggleLeft ? $"흥정 {(c.role == CustomerRole.Buyer ? "+" : "-")}{counter.HaggleStep(c)} G" : "흥정 끝") + "  <size=15>[F]</size>", ColorButton(HaggleColor, 21))) counter.Haggle();
             string refuse = counter.RefuseLabel(c);
             GUI.enabled = !FirstDaysGuide.Talking && refuse != null;
-            if (GUI.Button(new Rect(x + (w + gap) / 2, y, (w - gap) / 2, bh), (refuse ?? "거절 불가") + "  <size=15>[Q]</size>", ColorButton(RefuseColor, 21))) counter.AltInteract();
+            if (GUI.Button(new Rect(x, y, w, bh), (refuse ?? "거절 불가") + "  <size=15>[Q]</size>", ColorButton(RefuseColor, 21))) counter.AltInteract();
             GUI.enabled = !FirstDaysGuide.Talking;
             y += bh + gap * 2;
 
@@ -259,26 +325,12 @@ public class TradePanel : MonoBehaviour
             if (counter.CanAsk(c))
             {
                 var item = counter.OfferItem(c);
-                int offer = counter.CurrentOffer(c);
                 bool selling = c.role == CustomerRole.Buyer; // 내가 파는 쪽
-                // 손님이나 물건이 바뀌거나 손님이 값을 고쳐 부르면 손님 값으로 다시 시작 (강화 무기를 올리면 손님이 알아보고 강화 값을 부름)
-                if (askFor != c || askItem != item || askBase != offer) { askFor = c; askItem = item; askBase = offer; ask = offer; }
-                var rich = new GUIStyle(body) { richText = true };
-                GUI.Label(new Rect(x, y, w, 26), $"손님 값 {offer} G  →  내가 부르는 값 <b>{ask} G</b>", rich);
-                y += 28;
+                SyncAsk(c);
+                var rich = new GUIStyle(body) { richText = true }; // 값은 위 거래한다·▲값▼에만 (손님 값은 위 한 줄 설명에)
                 GUI.Label(new Rect(x, y, w, 24), ProfitText(c, item, ask, selling), new GUIStyle(rich) { fontSize = 16 });
                 y += 28;
-                float sw = (w - gap * 3) / 4;
-                int step = Mathf.Max(1, item.ShownPrice / 10);
-                if (GUI.Button(new Rect(x, y, sw, 40), $"-{step * 5}", btn)) ask -= step * 5;
-                if (GUI.Button(new Rect(x + (sw + gap), y, sw, 40), $"-{step}", btn)) ask -= step;
-                if (GUI.Button(new Rect(x + (sw + gap) * 2, y, sw, 40), $"+{step}", btn)) ask += step;
-                if (GUI.Button(new Rect(x + (sw + gap) * 3, y, sw, 40), $"+{step * 5}", btn)) ask += step * 5;
-                ask = Mathf.Max(1, ask);
-                y += 40 + gap;
-                string verb = selling ? "팔겠다고" : c.role == CustomerRole.Pawn ? "빌려주겠다고" : "사겠다고";
-                if (GUI.Button(new Rect(x, y, w, bh), $"{ask} G에 {verb} 하기", btn)) counter.AskPrice(ask);
-                y += bh + gap;
+                y += gap;
             }
 
             // 다시 찾아오는 인물: 이야기 나누기
@@ -325,20 +377,46 @@ public class TradePanel : MonoBehaviour
             y += bh + gap;
         }
 
-        // 메시지 (거래 버튼들 아래 빈 곳)
+        // 메시지 (거래 버튼들 아래 빈 곳) · 그 아래 손님 성향 카드
         float nextY = panel.yMax - (bh + 16) - (bh + gap);
+        float msgBottom = nextY;
+        if (c != null && counter.CanAsk(c)) { msgBottom = nextY + bh - TemperH; DrawTemper(c, x, msgBottom, w); }
         if (!string.IsNullOrEmpty(gm.Message))
-            GUI.Label(new Rect(x, y, w, Mathf.Min(150, nextY - y - gap)), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
+            GUI.Label(new Rect(x, y, w, Mathf.Min(150, msgBottom - y - gap)), gm.Message, new GUIStyle(body) { normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
 
         // 다음 손님: 손님이 4초 뒤 알아서 오므로 자주 누르지 않음 → 거래 버튼과 떨어진 아래쪽, '영업 종료' 바로 위
         // 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름
-        bool canNext = cm.Current == null || (c != null && counter.RefuseLabel(c) != null && c.role != CustomerRole.Guard);
-        GUI.enabled = !FirstDaysGuide.Talking && canNext;
-        FirstDaysGuide.Mark("next", new Rect(x, nextY, w, bh));
-        if (GUI.Button(new Rect(x, nextY, w, bh), c != null ? "다음 손님 (지금 손님은 돌려보냄)" : "다음 손님", btn)) NextCustomer();
-        GUI.enabled = !FirstDaysGuide.Talking;
+        // 손님이 카운터에 있으면 '돌려보내기'와 같은 일이라 숨김 (손님이 없거나 걸어오는 중일 때만)
+        if (c == null)
+        {
+            GUI.enabled = !FirstDaysGuide.Talking && cm.Current == null;
+            FirstDaysGuide.Mark("next", new Rect(x, nextY, w, bh));
+            if (GUI.Button(new Rect(x, nextY, w, bh), "다음 손님", btn)) NextCustomer();
+            GUI.enabled = !FirstDaysGuide.Talking;
+        }
 
         if (GUI.Button(new Rect(x, panel.yMax - bh - 16, w, bh), "영업 종료", btn)) Close();
+    }
+
+    // 손님 성향 카드: 패널 아래쪽 빈곳에 크게. 성격(처음부터 보임) + 흥정 중 기색
+    const float TemperH = 118;
+    void DrawTemper(Customer c, float x, float y, float w)
+    {
+        var tc = c.walkOffBase < 0.12f ? new Color(0.6f, 0.95f, 0.6f) : c.walkOffBase < 0.3f ? new Color(0.95f, 0.9f, 0.6f) : new Color(1f, 0.6f, 0.55f);
+        var box = new Rect(x, y, w, TemperH);
+        GUI.color = new Color(tc.r, tc.g, tc.b, 0.12f);
+        GUI.DrawTexture(box, Texture2D.whiteTexture);
+        GUI.color = tc;
+        GUI.DrawTexture(new Rect(box.x, box.y, 4, box.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        string[] parts = c.Temper.Split(new[] { " · " }, 2, System.StringSplitOptions.None);
+        var head = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
+        var big = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, normal = { textColor = tc } };
+        var sub = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, normal = { textColor = tc } };
+        GUI.Label(new Rect(x + 16, y + 8, w - 24, 20), "손님 성향", head);
+        GUI.Label(new Rect(x + 16, y + 28, w - 24, 38), parts[0], big);
+        if (parts.Length > 1) GUI.Label(new Rect(x + 16, y + 66, w - 24, 24), parts[1], sub);
+        if (c.Mood != "") GUI.Label(new Rect(x + 16, y + 90, w - 24, 24), c.Mood, new GUIStyle(sub) { normal = { textColor = new Color(0.7f, 0.85f, 1f) } });
     }
 
     // 거래 전 이윤 미리 보기: 팔 때는 들인 돈 대비 남는 돈, 살 때는 시세보다 얼마나 싼지

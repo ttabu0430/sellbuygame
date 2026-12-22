@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 카운터: E로 가게를 열면 TradePanel 버튼으로 거래. 버튼은 아래 함수를 부름
 //  - Interact(거래한다): 판매 손님 구매 / 구매 손님에게 판매 / 전당 빌려주기·돌려주기 / 경비병 검사 / 거지 돈 주기
-//  - Haggle(흥정): 판매·전당 손님은 깎기, 구매 손님은 올리기
+//  - 값 부르기(AskPrice): 거래 패널의 ± 버튼으로 부른 값을 거래한다로 제안 (흥정 버튼은 없앰)
 //  - AltInteract(거절): 거절·돌려보내기 / 경비병 뇌물 / 거지 쫓아내기
 //  - 손님이 없을 때: 고른 물건을 도매상에 헐값(시세 50%) 처분 (WholesaleItem)
 public class SellCounter : Interactable
@@ -59,24 +59,27 @@ public class SellCounter : Interactable
     public override string GetPrompt() => GM.night ? "카운터 (밤에는 영업하지 않아요)" : "[E] 가게 열기 (영업 시작)";
 
     // 손님 설명 (거래 패널에 표시)
+    // 거래 패널 맨 위 한 줄 (아이템 이름은 눈에 띄는 색)
+    static string N(string name) => $"<color=#ffd75e><b>{name}</b></color>";
     public string Describe(Customer c)
     {
         var held = SaleItem(c);
         switch (c.role)
         {
             case CustomerRole.Seller:
-                return $"{c.offer.Name}을(를) 팔러 왔어요\n부르는 값: {c.askPrice} G " + (c.offer.hiddenLevel ? "(시세: 강화 단계를 몰라요. 살펴보거나 조수에게 감정을 부탁하세요)" : $"(시세 {c.offer.SellPrice} G)");
+                return $"{N(c.offer.Name)}을(를) 팔러 왔어요 · {c.askPrice} G 불러요"; // 시세·싸게 사는지는 아래 이윤 줄에
             case CustomerRole.Buyer:
                 if (c.display != null)
-                    return $"진열대의 {c.display.item.Name}을(를) 보고 왔어요\n{c.PayFor(c.display.item)} G에 사겠대요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)";
-                return $"{c.wantText}을(를) 구해요 (시세의 {Mathf.RoundToInt(c.priceFactor * 100)}%)\n"
-                     + (c.Accepts(held) ? $"팔 물건: {held.Name} ({(GM.shelf.Contains(held) ? "가판대" : "인벤토리")}) · {c.PayFor(held)} G에 사겠대요"
+                    return $"진열대의 {N(c.display.item.Name)}을(를) 찾아요 · {c.PayFor(c.display.item)} G에 사겠대요";
+                // 한 줄: 무엇을 찾는지 · 얼마에 사는지 (팔 물건은 가판대·인벤토리에 초록 테두리)
+                return $"{N(c.wantText)}을(를) 찾아요 · "
+                     + (c.Accepts(held) ? $"{c.PayFor(held)} G에 사겠대요"
                           + (held.level > 0 && held.recipe.type == ItemType.Weapon ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {held.SellPrice} G)</color>" : "")
-                                        : "원하는 물건이 가판대·인벤토리에 없어요");
+                                        : "그런 물건이 없어요");
             case CustomerRole.Pawn:
-                return $"{c.offer.Name}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CustomerManager.PawnInterest))} G)";
+                return $"{N(c.offer.Name)}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CustomerManager.PawnInterest))} G)";
             case CustomerRole.Redeem:
-                return $"맡긴 {c.ticket.item.Name}을(를) 찾으러 왔어요\n{c.ticket.repay} G를 갚겠대요";
+                return $"맡긴 {N(c.ticket.item.Name)}을(를) 찾으러 왔어요\n{c.ticket.repay} G를 갚겠대요";
             case CustomerRole.Guard:
                 return "장물 검사를 나왔어요\n인벤토리의 장물은 압수되고 벌금을 내요";
             case CustomerRole.Beggar:
@@ -87,7 +90,7 @@ public class SellCounter : Interactable
             {
                 var r = GM.books.Find(b => b.name == c.order.book);
                 int pay = r != null ? Mathf.RoundToInt(r.sellPrice * c.order.priceFactor) : 0;
-                return $"{c.order.book}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {pay} G(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
+                return $"{N(c.order.book)}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {pay} G(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
             }
         }
         return "";
@@ -382,7 +385,7 @@ public class SellCounter : Interactable
     public bool CanAsk(Customer c) => c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn || (c.role == CustomerRole.Buyer && c.Accepts(SaleItem(c))));
     public Item OfferItem(Customer c) => c == null ? null : c.role == CustomerRole.Buyer ? SaleItem(c) : c.offer;
     public int CurrentOffer(Customer c) => CanAsk(c) ? c.CurrentPrice(OfferItem(c)) : 0;
-    // 흥정 버튼 한 번에 움직이는 값 (시세의 10%, 최소 1 G)
+    // 값 한 칸 (시세의 10%, 최소 1 G)
     public int HaggleStep(Customer c) { var i = OfferItem(c); return i == null ? 1 : Mathf.Max(1, Mathf.RoundToInt(i.ShownPrice * 0.1f)); }
 
     public void AskPrice(int price)
@@ -414,21 +417,6 @@ public class SellCounter : Interactable
                 CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
                 break;
         }
-    }
-
-    // 흥정 버튼(F): 손님 값에서 시세의 10%만큼 내 쪽으로 불러 봄 (값 부르기의 빠른 버튼)
-    public override void Haggle()
-    {
-        if (!TradePanel.IsOpen) return;
-        var c = Ready();
-        if (c == null) return;
-        var gm = GM;
-        if (!c.CanHaggle) { gm.ShowMessage("흥정할 수 있는 손님이 아니에요"); return; }
-        if (!c.HaggleLeft) { c.Say("이제 값 얘기는 그만해요"); return; }
-        if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건이 가판대·인벤토리에 없어요"); return; }
-        int step = HaggleStep(c);
-        bool buying = c.role != CustomerRole.Buyer; // 내가 사는(빌려주는) 쪽이면 깎음
-        AskPrice(CurrentOffer(c) + (buying ? -step : step));
     }
 
     public override void AltInteract()
