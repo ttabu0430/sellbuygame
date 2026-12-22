@@ -10,7 +10,7 @@ public static class ItemVisual
         go.name = item.Name;
         go.transform.localScale = item.recipe.modelScale * size;
         go.transform.localEulerAngles = item.recipe.modelRotation;
-        go.GetComponent<Renderer>().material.color = item.recipe.color;
+        Paint.Set(go, item.recipe.color);
         return go;
     }
 

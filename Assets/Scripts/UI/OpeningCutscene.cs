@@ -77,7 +77,7 @@ public class OpeningCutscene : MonoBehaviour
         Destroy(body.GetComponent<Collider>());
         body.name = "Dwarf";
         body.transform.localScale = new Vector3(0.85f, DwarfHeight / 2f, 0.85f); // 작고 다부진 몸
-        body.GetComponent<Renderer>().material.color = new Color(0.55f, 0.4f, 0.3f);
+        Paint.Set(body, new Color(0.55f, 0.4f, 0.3f));
         dwarf = body.transform;
         PlaceDwarf(DwarfAt);
 
@@ -237,7 +237,7 @@ public class OpeningCutscene : MonoBehaviour
         map.transform.localPosition = new Vector3(0, 0.02f, 0.5f); // 대화 상자에 가리지 않게 화면 가운데쯤
         map.transform.localRotation = Quaternion.Euler(25f, 0, 0); // 위쪽이 조금 멀게 (손에 든 것처럼)
         map.transform.localScale = new Vector3(0.36f, 0.26f, 0.004f);
-        map.GetComponent<Renderer>().material.color = new Color(0.85f, 0.78f, 0.6f);
+        Paint.Set(map, new Color(0.85f, 0.78f, 0.6f));
         return map;
     }
 
@@ -279,7 +279,7 @@ public class OpeningCutscene : MonoBehaviour
         Destroy(body.GetComponent<Collider>());
         body.name = name;
         body.transform.localScale = new Vector3(0.6f, height / 2f, 0.6f);
-        body.GetComponent<Renderer>().material.color = color;
+        Paint.Set(body, color);
         return body.transform;
     }
 

@@ -411,7 +411,7 @@ public class CustomerManager : MonoBehaviour
         Destroy(body.GetComponent<Collider>());
         body.name = "Customer";
         body.transform.position = entrance + Vector3.up;
-        body.GetComponent<Renderer>().material.color = color;
+        Paint.Set(body, color);
         return body.AddComponent<Customer>();
     }
 

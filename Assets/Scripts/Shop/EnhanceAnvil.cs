@@ -226,7 +226,7 @@ public class EnhanceAnvil : Interactable
             piece.transform.position = pos + Random.insideUnitSphere * 0.1f;
             piece.transform.localScale = Vector3.one * Random.Range(0.04f, 0.08f);
             piece.transform.rotation = Random.rotation;
-            piece.GetComponent<Renderer>().material.color = color;
+            Paint.Set(piece, color);
             var rb = piece.AddComponent<Rigidbody>();
             rb.AddForce((Random.insideUnitSphere + Vector3.up) * 2.5f, ForceMode.Impulse);
             piece.layer = 2; // Ignore Raycast: 조준 방해 안 하도록
@@ -284,14 +284,14 @@ public class EnhanceAnvil : Interactable
         handle.transform.localPosition = new Vector3(0, 0, reach / 2);
         handle.transform.localEulerAngles = new Vector3(90, 0, 0);
         handle.transform.localScale = new Vector3(0.05f, reach / 2, 0.05f);
-        handle.GetComponent<Renderer>().material.color = new Color(0.45f, 0.3f, 0.15f);
+        Paint.Set(handle, new Color(0.45f, 0.3f, 0.15f));
 
         var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Destroy(head.GetComponent<Collider>());
         head.transform.SetParent(hammerPivot, false);
         head.transform.localPosition = new Vector3(0, 0, reach);
         head.transform.localScale = new Vector3(0.3f, 0.15f, 0.15f);
-        head.GetComponent<Renderer>().material.color = new Color(0.3f, 0.3f, 0.33f);
+        Paint.Set(head, new Color(0.3f, 0.3f, 0.33f));
 
         hammerPivot.localEulerAngles = new Vector3(RestAngle, 0, 0);
     }
