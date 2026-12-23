@@ -37,6 +37,7 @@ Transform:
   - {fileID: 3369843988709596283}
   - {fileID: 7528171185494213676}
   - {fileID: 171832639864044000}
+  - {fileID: 7837586659652544322}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &425803046406364683
@@ -293,6 +294,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+    - target: {fileID: -7511558181221131132, guid: d226ecdd713b27449a2fd2d672805fdd, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6547c9a5212c6244881a24b8e8a9db12, type: 2}
     - target: {fileID: 919132149155446097, guid: d226ecdd713b27449a2fd2d672805fdd, type: 3}
       propertyPath: m_Name
       value: Shop_Walls
@@ -442,6 +447,72 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3d91fcf9c73715e489b5b1448865e366, type: 3}
   m_PrefabInstance: {fileID: 7630219027574150844}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7732129669810700457
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2243964786403631507}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+    - target: {fileID: 919132149155446097, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+      propertyPath: m_Name
+      value: Shop_InsideTrim
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+--- !u!4 &7837586659652544322 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
+  m_PrefabInstance: {fileID: 7732129669810700457}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8067027425479599047
 PrefabInstance:

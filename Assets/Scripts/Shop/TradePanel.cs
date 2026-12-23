@@ -47,7 +47,8 @@ public class TradePanel : MonoBehaviour
         // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
         if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
             FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템 목록이에요. (드워프님이 팔다 남긴 것)\n여기 물건도 손님에게 바로 팔 수 있어요."); // 한 쪽으로 (인벤토리 키는 가게 열기 전 안내에서. 파는 법·초록 테두리는 바로 뒤 첫 손님 안내에서)
-        InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 손님에게 끌어다 놓아 팔기
+        InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 카운터에 올리거나, 손님에게 끌어다 놓아 팔기
+        InventoryWindow.Clicked = counter.PlaceItem;  // 물건을 클릭하면 카운터에 올림
         GameManager.Instance.stats.openedShop = true;
         if (cm.Current == null) cm.CallNext();
         GameManager.Instance.ShowMessage("가게 문을 열었어요");
@@ -67,10 +68,19 @@ public class TradePanel : MonoBehaviour
     public void Close()
     {
         var cm = CustomerManager.Instance;
-        if (cm.Current != null) cm.Finish("영업 끝났어요? 다음에 올게요");
+        var c = cm.Current;
+        if (c != null)
+        {
+            // 주문한 무기를 찾으러 온 손님: 아직 걸어오는 중이면 내일 다시 오고, 카운터에 와 있는데 문을 닫으면 돌려보낸 것과 같음
+            if (c.pickup && !c.Arrived) cm.orders.Add(c.order);
+            else if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -SellCounter.OrderFailTrust, "주문한 무기를 주지 않고 문을 닫았어요");
+            cm.Finish("영업 끝났어요? 다음에 올게요");
+        }
         if (counterLabel != null) counterLabel.enabled = true;
         IsOpen = false;
         InventoryWindow.DropOutside = null;
+        InventoryWindow.Clicked = null;
+        ShowOnCounter(null);
         InventoryWindow.CancelPick();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -81,20 +91,63 @@ public class TradePanel : MonoBehaviour
     bool DropOnCustomer(Item item, Vector2 screenPos)
     {
         var c = counter != null ? counter.Ready() : null;
-        if (c == null || !OverCustomer(c, screenPos)) return false;
+        if (c == null) return false;
+        if (OverCounter(screenPos)) { counter.PlaceItem(item); return true; }
+        if (!OverCustomer(c, screenPos)) return false;
         var gm = GameManager.Instance;
         if (c.role != CustomerRole.Buyer) { gm.ShowMessage($"{c.displayName}은(는) 물건을 사러 온 손님이 아니에요"); return false; }
         counter.SellDropped(item); // 판매 버튼과 같은 처리 (원하지 않는 물건이면 안내만 나옴)
         return true;
     }
 
-    // 화면 좌표가 손님 몸(렌더러 범위를 화면에 비춘 사각형, 조금 넉넉하게) 안인가
-    static bool OverCustomer(Customer c, Vector2 screenPos)
+    // 거래하는 물건을 카운터 위에 3D로: 내가 팔 물건, 또는 손님이 팔거나 맡기려는 물건. 물건이 바뀌면 바로 바뀜 (Update)
+    static readonly Vector3 CounterSpot = new Vector3(-0.15f, 0.5f, 0); // 카운터 가운데에서 살짝 내 쪽, 윗면
+    Item shown; GameObject shownModel; float shownAt;
+    public static Item OnCounter => Instance != null ? Instance.shown : null;
+
+    void ShowOnCounter(Item item)
+    {
+        if (shown != item)
+        {
+            if (shownModel != null) Destroy(shownModel);
+            shown = item;
+            shownAt = Time.time;
+            shownModel = item != null ? ItemVisual.PlaceAt(item, counter.transform.position + CounterSpot, 285) : null;
+            foreach (var s in DisplayStand.All) s.Show(item == null || s.item != item); // 진열품이면 진열대에서 카운터로 옮겨 온 것처럼
+        }
+        if (shownModel != null) // 위에서 툭 내려놓는 움직임 (0.18초)
+        {
+            float t = Mathf.Clamp01((Time.time - shownAt) / 0.18f);
+            shownModel.transform.position = counter.transform.position + CounterSpot + Vector3.up * (0.25f * (1 - t * t));
+        }
+    }
+
+    Item CounterItem()
+    {
+        var c = counter != null ? counter.Ready() : null;
+        var item = counter != null ? counter.OfferItem(c) : null;
+        return item != null && c.role == CustomerRole.Buyer && !c.Accepts(item) ? null : item;
+    }
+
+    // 화면 좌표가 카운터 위(안쪽 모서리보다 아래)거나 올려 둔 물건 위인가
+    bool OverCounter(Vector2 screenPos)
+    {
+        var cam = Camera.main;
+        if (cam == null || screenPos.x < (20 + Width) * UIScale.S) return false; // 왼쪽 거래 패널 위는 뺌
+        var top = counter.transform.position + new Vector3(0.5f, 0.5f, 0);
+        return screenPos.y < cam.WorldToScreenPoint(top).y || (shownModel != null && Over(shownModel, screenPos, 0));
+    }
+
+    // 화면 좌표가 손님 몸 위인가 (조금 넉넉하게)
+    static bool OverCustomer(Customer c, Vector2 screenPos) => Over(c.gameObject, screenPos, Screen.height * 0.04f);
+
+    // 화면 좌표가 물체(렌더러 범위를 화면에 비춘 사각형 + 여백 m) 안인가
+    static bool Over(GameObject go, Vector2 screenPos, float m)
     {
         var cam = Camera.main;
         if (cam == null) return false;
         bool any = false; Bounds b = default;
-        foreach (var r in c.GetComponentsInChildren<Renderer>())
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
         {
             if (r is not MeshRenderer && r is not SkinnedMeshRenderer) continue; // 머리 위 글자(TextMesh) 등은 뺌
             if (r.GetComponent<TextMesh>() != null) continue;
@@ -109,7 +162,6 @@ public class TradePanel : MonoBehaviour
             if (s.z <= 0) continue;
             x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y);
         }
-        float m = Screen.height * 0.04f;
         return screenPos.x >= x0 - m && screenPos.x <= x1 + m && screenPos.y >= y0 - m && screenPos.y <= y1 + m;
     }
 
@@ -117,6 +169,7 @@ public class TradePanel : MonoBehaviour
     int openFrame, talkFrame;
     void Update()
     {
+        if (IsOpen) ShowOnCounter(CounterItem());
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
         if (!IsOpen || Time.frameCount <= openFrame + 1 || Time.frameCount <= talkFrame + 1) return; // 카운터에서 E로 연 순간·조수 말을 E로 넘긴 순간엔 안 눌리게
         if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || InventoryWindow.Picking) return;
@@ -251,6 +304,7 @@ public class TradePanel : MonoBehaviour
                 if (c.haggled) { GUI.Label(new Rect(x, y - 6, w, 20), "흥정 중 · 기다려 줘요", new GUIStyle(small) { fontSize = 13, normal = { textColor = new Color(0.7f, 0.85f, 1f) } }); y += 16; }
             }
             if (!string.IsNullOrEmpty(c.remark)) { GUI.Label(new Rect(x, y, w, 24), c.remark, small); y += 26; }
+            DrawOfferPicture(c, panel);
             // 손님 성향(기색)·흥정 중 기색은 패널 아래쪽 빈곳에 크게 (DrawTemper)
             string desc = counter.Describe(c).Replace(" · ", "\n"); // 무엇을 · 얼마에 를 두 줄로 (단어 중간에서 안 잘리게)
             var descStyle = new GUIStyle(body) { richText = true, wordWrap = true, fontSize = 25, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } }; // 크게·또렷하게
@@ -396,6 +450,28 @@ public class TradePanel : MonoBehaviour
         }
 
         if (GUI.Button(new Rect(x, panel.yMax - bh - 16, w, bh), "영업 종료", btn)) Close();
+    }
+
+    // 지금 거래할 물건 그림: 패널 바로 오른쪽 위에 크게 (모델이 있는 물건만)
+    void DrawOfferPicture(Customer c, Rect panel)
+    {
+        var item = counter.OfferItem(c);
+        if (item == null || (c.role == CustomerRole.Buyer && !c.Accepts(item))) return;
+        var icon = ItemVisual.IconOf(item);
+        if (icon == null) return;
+        var box = new Rect(panel.xMax + 10, panel.y, 170, 288);
+        GUI.color = new Color(0, 0, 0, 0.8f);
+        GUI.DrawTexture(box, Texture2D.whiteTexture);
+        var pic = new Rect(box.x + 10, box.y + 38, box.width - 20, 210);
+        GUI.color = ItemVisual.IconBack;
+        GUI.DrawTexture(pic, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        ItemVisual.DrawIcon(new Rect(pic.x + 6, pic.y + 6, pic.width - 12, pic.height - 12), icon);
+        var label = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+        GUI.Label(new Rect(box.x, box.y + 6, box.width, 28), c.role == CustomerRole.Buyer ? "내가 팔 물건" : "손님 물건", label);
+        var name = new GUIStyle(label) { fontSize = 19, fontStyle = FontStyle.Bold };
+        while (name.fontSize > 11 && name.CalcSize(new GUIContent(item.Name)).x > box.width - 8) name.fontSize--; // [감정서] [장물]처럼 길면 글자를 줄임
+        GUI.Label(new Rect(box.x, pic.yMax + 4, box.width, 30), item.Name, name);
     }
 
     // 손님 성향 카드: 패널 아래쪽 빈곳에 크게. 성격(처음부터 보임) + 흥정 중 기색

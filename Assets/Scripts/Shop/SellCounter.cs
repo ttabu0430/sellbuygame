@@ -15,7 +15,7 @@ public class SellCounter : Interactable
     public const float RoyalBonus = 1.5f; // 왕족에게 흥정 없이 팔면 받는 사례 (물건 기본 시세의 배수)
     public const int RoyalBonusMax = 50;  // 사례금 최대 (초반 돈이 운에 너무 좌우되지 않게)
     public const int HonestPerDay = 2;    // "정직한 값" 신뢰는 하루에 이만큼만 오름
-    public const int OrderFailTrust = 2;  // 주문한 책을 못 주면 깎이는 신뢰
+    public const int OrderFailTrust = 2;  // 주문한 무기를 못 주면 깎이는 신뢰
     int honestDay, honestCount;
 
     GameManager GM => GameManager.Instance;
@@ -28,20 +28,33 @@ public class SellCounter : Interactable
         return c != null && c.Arrived ? c : null;
     }
 
-    // 구매 손님에게 팔 물건: 진열품 손님이면 진열대 물건, 손님에게 끌어다 놓은 물건이 있으면 그것,
-    // 아니면 손님이 원하는 물건(초록 테두리) 중 가장 비싸게 쳐 주는 것 (같으면 가판대 것 먼저)
+    // 내가 골라 카운터에 올린 물건 (그 손님과 거래하는 동안만)
+    Item placed; Customer placedFor;
+    public void PlaceItem(Item item)
+    {
+        var c = Ready();
+        if (c == null || item == null) return;
+        if (c.role != CustomerRole.Buyer) { GM.ShowMessage($"{c.displayName}은(는) 물건을 사러 온 손님이 아니에요"); return; }
+        if (FirstDaysGuide.Reserved(item)) { GM.ShowMessage(FirstDaysGuide.ReservedText); return; }
+        if (!c.Accepts(item)) { GM.ShowMessage($"손님은 {c.wantText}을(를) 원해요"); return; }
+        placed = item; placedFor = c;
+    }
+
+    // 구매 손님에게 팔 물건: 손님에게 끌어다 놓은 물건이 있으면 그것 (진열품 손님이면 "원해요" 안내만 나옴), 진열품 손님이면 진열대 물건,
+    // 내가 카운터에 올린 물건이 있으면 그것, 아니면 손님이 원하는 물건(초록 테두리) 중 가장 비싸게 쳐 주는 것 (같으면 가판대 것 먼저)
     Item dropped;
     public Item SaleItem(Customer c)
     {
         if (c == null) return null;
-        if (c.display != null) return c.display.item;
         if (dropped != null) return dropped;
+        if (c.display != null) return c.display.item;
+        if (placed != null && placedFor == c && GM.Owns(placed) && c.Accepts(placed)) return placed;
         Item best = null;
         foreach (var list in c.preferBag ? new[] { GM.bag, GM.shelf } : new[] { GM.shelf, GM.bag })
         {
             foreach (var it in list)
-                if (c.Accepts(it) && !FirstDaysGuide.Reserved(it) && (best == null || it.level < best.level || (it.level == best.level && c.PayFor(it) > c.PayFor(best)))) best = it; // 덜 강화된 것 먼저 (강화한 건 내가 끌어다 놓아야 팖). 같은 단계면 손님 값이 큰 것
-            if (best != null && c.preferBag) break; // 인벤토리에 살 게 있으면 가판대는 안 봄
+                if (c.Accepts(it) && !FirstDaysGuide.Reserved(it) && (best == null || (c.preferBag ? it.level > best.level : it.level < best.level) || (it.level == best.level && c.PayFor(it) > c.PayFor(best)))) best = it; // 덜 강화된 것 먼저 (강화한 건 내가 끌어다 놓아야 팖). 같은 단계면 손님 값이 큰 것
+            if (best != null && best.level > 0 && c.preferBag) break; // 둘째 날 튜토리얼 손님: 강화한 무기 먼저, 인벤토리에 있으면 가판대는 안 봄
         }
         return best;
     }
@@ -74,7 +87,7 @@ public class SellCounter : Interactable
                 // 한 줄: 무엇을 찾는지 · 얼마에 사는지 (팔 물건은 가판대·인벤토리에 초록 테두리)
                 return $"{N(c.wantText)}을(를) 찾아요 · "
                      + (c.Accepts(held) ? $"{c.PayFor(held)} G에 사겠대요"
-                          + (held.level > 0 && held.recipe.type == ItemType.Weapon ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {held.SellPrice} G)</color>" : "")
+                          + (held.level > 0 && held.recipe.type == ItemType.Weapon && !c.pickup ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {held.SellPrice} G)</color>" : "")
                                         : "그런 물건이 없어요");
             case CustomerRole.Pawn:
                 return $"{N(c.offer.Name)}(시세 {c.offer.SellPrice} G)을(를) 맡기고\n{c.askPrice} G를 빌리고 싶대요 (갚을 돈 {Mathf.RoundToInt(c.askPrice * (1 + CustomerManager.PawnInterest))} G)";
@@ -88,9 +101,7 @@ public class SellCounter : Interactable
                 return c.rumorText;
             case CustomerRole.Order:
             {
-                var r = GM.books.Find(b => b.name == c.order.book);
-                int pay = r != null ? Mathf.RoundToInt(r.sellPrice * c.order.priceFactor) : 0;
-                return $"{N(c.order.book)}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {pay} G(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
+                return $"{N(c.order.Name)}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {c.order.Pay(GM)} G(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
             }
         }
         return "";
@@ -215,7 +226,7 @@ public class SellCounter : Interactable
                         else FirstDaysGuide.React(false, "손님이 후하게 쳐 주셨네요!", "좋은 값에 파셨어요!"); // 흥정 없이 손님이 원래 비싸게 쳐 준 것
                     }
                     else if (pay < held.SellPrice * 0.9f) FirstDaysGuide.React(false, "조금 싸게 파신 것 같지만... 괜찮아요!", "다음엔 흥정을 더 해 봐요!");
-                    if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "마법북 주문을 지켰어요");
+                    if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "무기 주문을 지켰어요");
                     CM.Finish("좋은 물건이네요!");
                 }
                 break;
@@ -267,7 +278,7 @@ public class SellCounter : Interactable
 
             case CustomerRole.Order:
                 CM.AcceptOrder(c);
-                gm.ShowMessage($"{c.order.book} 주문을 받았어요. {c.order.dueDay - gm.day}일 뒤에 찾으러 와요 (오른쪽 위 목록)", 3.5f);
+                gm.ShowMessage($"{c.order.Name} 주문을 받았어요. {c.order.dueDay - gm.day}일 뒤에 찾으러 와요 (오른쪽 위 목록)", 3.5f);
                 CM.Finish("그럼 그날 뵙죠!");
                 break;
 
@@ -458,7 +469,7 @@ public class SellCounter : Interactable
 
             default:
                 gm.ShowMessage($"{c.displayName}을(를) 돌려보냈어요");
-                if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 마법북을 준비하지 못했어요");
+                if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 무기를 준비하지 못했어요");
                 Characters.Change(c, -2, "돌려보냈어요");
                 CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
                 return;
@@ -491,7 +502,7 @@ public class SellCounter : Interactable
             return;
         }
         Reputation.Add(Reputation.Kind.Trust, -1, "손님을 너무 오래 기다리게 했어요");
-        if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 마법북을 준비하지 못했어요");
+        if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 무기를 준비하지 못했어요");
         Characters.Change(c, -5, "너무 오래 기다렸어요");
         gm.ShowMessage($"{c.displayName}이(가) 기다리다 지쳐 떠났어요");
         CM.Finish(last);

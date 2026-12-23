@@ -112,7 +112,7 @@ public class Achievements : MonoBehaviour
         if (kb != null && kb.jKey.wasPressedThisFrame)
         {
             if (IsOpen) Close();
-            else if (!PauseMenu.IsOpen && !Ending.IsOpen && !TravelMenu.IsOpen && !WeeklyBill.IsOpen && PanelStation.Current == null && !TradePanel.IsOpen && !EvolutionGuide.IsOpen) Open();
+            else if (!OpeningCutscene.Playing && !PauseMenu.IsOpen && !Ending.IsOpen && !TravelMenu.IsOpen && !WeeklyBill.IsOpen && PanelStation.Current == null && !TradePanel.IsOpen && !EvolutionGuide.IsOpen) Open();
         }
 
         if (Time.unscaledTime >= nextCheck) { nextCheck = Time.unscaledTime + 1f; Check(gm); }

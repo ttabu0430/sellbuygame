@@ -42,6 +42,7 @@ public class DisplayStand : Interactable
     {
         var gm = GameManager.Instance;
         if (item != null || it == null || !gm.Owns(it)) return;
+        if (FirstDaysGuide.Reserved(it)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; } // 첫날 밤 강화 연습에 쓸 활
         gm.RemoveItem(it);
         item = it;
         visual = ItemVisual.PlaceOn(item, transform);
@@ -56,6 +57,9 @@ public class DisplayStand : Interactable
         item = it;
         visual = ItemVisual.PlaceOn(item, transform);
     }
+
+    // 카운터에 올려놓은 동안 진열대에서는 안 보이게 (TradePanel)
+    public void Show(bool on) { if (visual != null && visual.activeSelf != on) visual.SetActive(on); }
 
     public void Clear()
     {

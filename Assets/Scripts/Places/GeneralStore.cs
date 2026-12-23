@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 일반 상점 주인: Q로 상품 고르기, E로 구매, F → 인벤토리에서 물건을 클릭해 팔기 (시세의 60%)
-// 생필품·무기·마법북을 시세보다 비싸게 팜 (재료 묶음은 재료가 없어져서 안 나옴)
+// 생필품·무기를 시세보다 비싸게 팜 (재료 묶음은 재료가 없어져서 안 나옴)
 public class GeneralStore : Interactable
 {
     public int bundleSize = 5;
@@ -29,8 +29,6 @@ public class GeneralStore : Interactable
             goods.Add(new Goods { recipe = g, count = 1, price = Mathf.CeilToInt(g.sellPrice * Season.PriceMul(g) * productMarkup) });
         foreach (var w in gm.weapons)
             goods.Add(new Goods { recipe = w, count = 1, price = Mathf.CeilToInt(w.sellPrice * productMarkup) });
-        foreach (var b in gm.books.FindAll(b => b.tier == 0))
-            goods.Add(new Goods { recipe = b, count = 1, price = Mathf.CeilToInt(b.sellPrice * productMarkup) });
     }
 
     Goods Current

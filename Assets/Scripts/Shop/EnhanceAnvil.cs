@@ -195,6 +195,7 @@ public class EnhanceAnvil : Interactable
         // 다시 들어 올리기
         yield return Rotate(5f, RestAngle, 0.25f);
         swinging = false;
+        PoseHammer();
     }
 
     IEnumerator Rotate(float from, float to, float time)
@@ -246,7 +247,8 @@ public class EnhanceAnvil : Interactable
     void Refresh()
     {
         if (visual != null) Destroy(visual);
-        if (slot != null) visual = ItemVisual.PlaceOn(slot, transform);
+        visual = slot != null ? ItemVisual.PlaceOn(slot, transform) : null;
+        if (hammerPivot != null && !swinging) PoseHammer(); // 무기 두께에 맞춰 망치 높이를 다시 맞춤
     }
 
     // 쇠 두드리는 소리를 코드로 만듦: 여러 높이의 사인파가 빠르게 줄어드는 소리 + 처음의 짧은 잡음
@@ -292,7 +294,8 @@ public class EnhanceAnvil : Interactable
     void PoseHammer()
     {
         const float Reach = 1f;        // 손잡이 끝에서 머리 가운데까지
-        const float StrikeUp = 0.36f;  // 내려쳤을 때 머리 아래쪽이 무기에 닿는 높이
+        const float StrikeUp = 0.36f;  // 내려쳤을 때 머리 아래쪽이 무기에 닿는 높이 (검·활처럼 얇은 무기 기준)
+        const float Thin = 0.07f;      // 이보다 두꺼운 무기(화살통·가시 방패 등)는 그만큼 위에서 내려침
         Vector3 top = transform.position + Vector3.up * transform.lossyScale.y / 2;
         float t = Mathf.SmoothStep(0, 1, lift);
 
@@ -300,7 +303,7 @@ public class EnhanceAnvil : Interactable
         float under = 0;
         if (visual != null) foreach (var r in visual.GetComponentsInChildren<Renderer>()) under = Mathf.Max(under, r.bounds.max.y - top.y);
         Vector3 lie = top + new Vector3(0.06f, 0.06f + under, -0.72f);
-        hammerPivot.position = Vector3.Lerp(lie, top + new Vector3(0, StrikeUp, -Reach), t);
+        hammerPivot.position = Vector3.Lerp(lie, top + new Vector3(0, StrikeUp + Mathf.Max(0, under - Thin), -Reach), t);
         hammerPivot.rotation = Quaternion.Slerp(Quaternion.Euler(-4f, -6f, 90f), Quaternion.Euler(RestAngle, 0, 0), t);
     }
 }

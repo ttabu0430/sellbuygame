@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: cc92fee2a5afa5d459e7559d26c71268, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _PLASTER
   m_InvalidKeywords:
   - _EMISSION
   m_LightmapFlags: 2
@@ -65,6 +66,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PlasterMap:
+        m_Texture: {fileID: 2800000, guid: 5a4f5f262f9c40d4b89cc05803724a63, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -102,9 +107,13 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _LowHeight: 0.885
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
+    - _Plaster: 1
+    - _PlasterPower: 1.5
+    - _PlasterSize: 8
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _Saturation: 1.12
@@ -121,6 +130,7 @@ Material:
     - _BaseColor: {r: 0.8039216, g: 0.7169738, b: 0.55695057, a: 1}
     - _Color: {r: 0.8039216, g: 0.7169738, b: 0.5569505, a: 1}
     - _EmissionColor: {r: 0.08039216, g: 0.033000004, b: 0, a: 1}
+    - _LowTint: {r: 0.82, g: 0.75, b: 0.68, a: 1}
     - _Shade: {r: 0.78, g: 0.76, b: 0.86, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []

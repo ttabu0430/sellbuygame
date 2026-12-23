@@ -6,6 +6,7 @@ Shader "Custom/Text3D"
     {
         _MainTex ("Font Texture", 2D) = "white" {}
         _Color ("Text Color", Color) = (1,1,1,1)
+        _Shadow ("글자 그림자 (손님 이름표만)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -16,8 +17,33 @@ Shader "Custom/Text3D"
         ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
 
+        // 그림자: 화면에서 오른쪽 아래로 조금 밀어 어둡게 먼저 그림 (밝은 하늘·구름 앞에서도 읽히게)
         Pass
         {
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+            sampler2D _MainTex;
+            float _Shadow;
+            v2f vert (float4 vertex : POSITION, float2 uv : TEXCOORD0)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(vertex);
+                o.pos.xy += float2(_ScreenParams.y / _ScreenParams.x, -_ProjectionParams.x) * 0.005 * o.pos.w;
+                if (_Shadow < 0.01) o.pos = float4(2, 2, 2, 1); // 안 쓰면 화면 밖으로
+                o.uv = uv;
+                return o;
+            }
+            fixed4 frag (v2f i) : SV_Target { return fixed4(0.1, 0.07, 0.05, tex2D(_MainTex, i.uv).a * _Shadow); }
+            ENDCG
+        }
+
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

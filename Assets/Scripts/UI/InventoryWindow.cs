@@ -16,6 +16,8 @@ public class InventoryWindow : MonoBehaviour
 
     // 창 밖에 아이템을 놓았을 때 부를 함수 (아이템, 화면 좌표). true면 받아 감 (예: 모루에 올리기)
     public static System.Func<Item, Vector2, bool> DropOutside;
+    // 물건을 그냥 클릭했을 때 부를 함수 (영업 화면: 카운터에 올리기)
+    public static System.Action<Item> Clicked;
     public static bool Dragging { get; private set; }
     public static Rect PanelRect { get; private set; } // 마지막으로 그린 인벤토리 창 영역 (1920×1080 기준)
     public static Rect ShelfRect { get; private set; } // 마지막으로 그린 가판대 창 영역 (안 그렸으면 비어 있음)
@@ -47,6 +49,7 @@ public class InventoryWindow : MonoBehaviour
     }
 
     static readonly Color WantColor = new Color(0.35f, 1f, 0.45f); // 손님이 원하는 물건 테두리
+    static readonly Color CounterColor = new Color(1f, 0.85f, 0.3f); // 지금 카운터에 올린 물건 테두리
 
     // 창 하나 (가방 또는 가판대)
     struct View { public List<Item> list; public Rect panel, grid; public float cell; }
@@ -72,9 +75,12 @@ public class InventoryWindow : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsOpen || TravelMenu.IsOpen || FirstDaysGuide.Talking) return;
-        if ((kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame) && !Docked) SetOpen(!IsOpen); // Tab·I로 열고 닫음. 영업·모루 화면에선 항상 열려 있음
+        if ((kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame) && !Docked && !Blocked) SetOpen(!IsOpen); // Tab·I로 열고 닫음. 영업·모루 화면에선 항상 열려 있음
         if ((Docked || IsOpen) && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
     }
+
+    // 오프닝 중이거나 이 창들이 떠 있으면 Tab·I가 안 먹음
+    static bool Blocked => OpeningCutscene.Playing || WeeklyBill.IsOpen || Ending.IsOpen || Achievements.IsOpen || EvolutionGuide.IsOpen;
 
     public void SetOpen(bool open)
     {
@@ -83,8 +89,9 @@ public class InventoryWindow : MonoBehaviour
         if (!open && Picking) { PickTitle = null; pickFilter = null; pickDone = null; pickOpened = false; } // 창을 닫으면 고르기도 취소
         if (open && GameManager.Instance != null) GameManager.Instance.stats.openedBag = true; // 처음 할 일
         dragging = null;
-        Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = open;
+        bool cursor = open || PanelStation.Current != null || Blocked; // 다른 창이 아직 마우스를 쓰고 있으면 잠그지 않음
+        Cursor.lockState = cursor ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = cursor;
     }
 
     static bool Trading =>
@@ -119,13 +126,12 @@ public class InventoryWindow : MonoBehaviour
         if (Docked)
         {
             // 영업·모루 화면: 화면 오른쪽 아래에 고정, 가판대는 그 위. 가운데(손님 얼굴, 모루)는 가리지 않음
-            // 영업 중엔 팔 물건을 주로 가판대에서 고르므로 인벤토리 칸을 작게 (가판대·손님이 잘 보이게). 모루에선 무기를 인벤토리에서 고르니 그대로
-            const float cell = 34;
-            float bagCell = TradePanel.IsOpen ? 28 : cell;
-            float pw = GameManager.GridW * bagCell + pad * 2, ph = GameManager.GridH * bagCell + top + bottom;
+            // 영업 중엔 두 창의 크기가 똑같음 (손님이 잘 보이게 칸을 조금 작게)
+            float cell = TradePanel.IsOpen ? 31 : 34;
+            float pw = GameManager.GridW * cell + pad * 2, ph = GameManager.GridH * cell + top + bottom;
             var bagPanel = new Rect(sw - pw - 20, sh - ph - 20, pw, ph);
-            views.Add(MakeView(gm.bag, bagPanel, bagCell, pad, top));
-            float spw = GameManager.ShelfW * cell + pad * 2, sph = GameManager.ShelfH * cell + top + 36;
+            views.Add(MakeView(gm.bag, bagPanel, cell, pad, top));
+            float spw = GameManager.ShelfW * cell + pad * 2, sph = TradePanel.IsOpen ? ph : GameManager.ShelfH * cell + top + 36;
             views.Add(MakeView(gm.shelf, new Rect(sw - spw - 20, bagPanel.y - sph - 10, spw, sph), cell, pad, top));
         }
         else if (IsOpen)
@@ -197,14 +203,17 @@ public class InventoryWindow : MonoBehaviour
         if (isShelf && want != null)
         {
             var sub = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = WantColor } };
-            GUI.Label(new Rect(v.grid.x, v.grid.yMax + 6, v.grid.width, 24), "테두리 = 손님이 찾는 물건", sub);
+            GUI.Label(new Rect(v.grid.x, v.grid.yMax + 6, v.grid.width, 24), "초록 테두리 = 손님이 찾는 물건", sub);
+            if (TradePanel.OnCounter != null)
+                GUI.Label(new Rect(v.grid.x, v.grid.yMax + 32, v.grid.width, 24), "노란 테두리 = 카운터에 올린 물건", new GUIStyle(sub) { normal = { textColor = CounterColor } });
         }
 
         // 빈 칸
         GUI.color = new Color(1, 1, 1, 0.12f);
+        float line = Mathf.Max(1, 0.55f / UIScale.S); // 화면이 작아도 칸 사이 선이 1픽셀은 넘게 (몇 줄만 사라지지 않게)
         for (int y = 0; y < g.y; y++)
             for (int x = 0; x < g.x; x++)
-                GUI.DrawTexture(new Rect(v.grid.x + x * v.cell + 1, v.grid.y + y * v.cell + 1, v.cell - 2, v.cell - 2), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(v.grid.x + x * v.cell + line, v.grid.y + y * v.cell + line, v.cell - line * 2, v.cell - line * 2), Texture2D.whiteTexture);
         GUI.color = Color.white;
 
         var nameStyle = NameStyle(v.cell);
@@ -213,7 +222,7 @@ public class InventoryWindow : MonoBehaviour
             if (it == dragging) continue;
             var ir = new Rect(v.grid.x + it.x * v.cell, v.grid.y + it.y * v.cell, it.W * v.cell, it.H * v.cell);
             DrawItem(it, ir, nameStyle, Picking && interactive && !CanPick(it) ? 0.3f : 1f);
-            if (want != null && want.Accepts(it)) Border(ir, WantColor, 3);
+            if (want != null && want.Accepts(it)) Border(ir, it == TradePanel.OnCounter ? CounterColor : WantColor, 3);
             if (interactive) FirstDaysGuide.MarkItem(it, ir); // 튜토리얼 화살표
         }
     }
@@ -272,6 +281,7 @@ public class InventoryWindow : MonoBehaviour
                         return;
                     }
                     if (Picking) gm.ShowMessage("이 물건은 고를 수 없어요");
+                    else Clicked?.Invoke(dragging);
                 }
                 else if (vi >= 0 && views[vi].list == dragFrom)
                 {
@@ -341,7 +351,7 @@ public class InventoryWindow : MonoBehaviour
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 8, gw, 24), line, info);
         string help = Picking ? "클릭해서 고르기 · Esc 취소"
             : AnvilPanel.IsOpen ? "모루 위에 끌어 놓기=강화 · 우클릭=정리 · R 돌리기"
-            : TradePanel.IsOpen ? "손님에게 끌어 놓기=판매 · 우클릭=정리 · R 돌리기"
+            : TradePanel.IsOpen ? "클릭=올리기 · 손님에게 끌기=판매 · 우클릭=정리"
                                 : "끌어서 옮기기 · 우클릭=정리 · R 돌리기 · Tab 닫기";
         var helpStyle = new GUIStyle(info);
         while (helpStyle.fontSize > 11 && helpStyle.CalcSize(new GUIContent(help)).x > gw) helpStyle.fontSize--; // 창이 좁으면 글자를 줄여 다 보이게
@@ -421,14 +431,28 @@ public class InventoryWindow : MonoBehaviour
 
     static void DrawItem(Item it, Rect r, GUIStyle style, float alpha)
     {
-        var c = it.recipe.color * 0.75f;
+        var icon = ItemVisual.IconOf(it); // 모델이 없는 물건은 아직 색칠한 네모
+        var c = icon != null ? ItemVisual.IconBack : it.recipe.color * 0.75f;
         c.a = alpha;
         GUI.color = new Color(0.15f, 0.15f, 0.15f, alpha);
         GUI.DrawTexture(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Texture2D.whiteTexture);
         GUI.color = c;
         GUI.DrawTexture(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), Texture2D.whiteTexture);
         GUI.color = Color.white;
+        // 그림과 칸의 긴 쪽이 다르면 돌려 놓은 물건
+        if (icon != null) ItemVisual.DrawIcon(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), icon, alpha,
+            icon.width > icon.height ? r.height > r.width + 1 : icon.height > icon.width && r.width > r.height + 1);
         string mark = it.hiddenLevel ? "+?" : it.level > 0 ? $"+{it.level}" : it.recipe.type == ItemType.Material && it.count > 1 ? $"×{it.count}" : "";
-        if (mark != "") GUI.Label(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), mark, style);
+        if (mark == "") return;
+        var lr = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
+        if (icon != null)
+        {
+            // 그림을 가리지 않게 오른쪽 아래에, 어두운 테두리를 둘러 또렷하게
+            style = new GUIStyle(style) { alignment = TextAnchor.LowerRight, padding = new RectOffset(0, 1, 0, 0), margin = new RectOffset() };
+            var edge = new GUIStyle(style) { normal = { textColor = new Color(0, 0, 0, 0.9f) } };
+            foreach (var d in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+                GUI.Label(new Rect(lr.position + d, lr.size), mark, edge);
+        }
+        GUI.Label(lr, mark, style);
     }
 }

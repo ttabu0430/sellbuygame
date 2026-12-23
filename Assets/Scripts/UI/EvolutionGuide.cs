@@ -54,7 +54,7 @@ public class EvolutionGuide : MonoBehaviour
         if (!kb.gKey.wasPressedThisFrame) return;
         if (IsOpen) { Close(); return; }
         // 다른 창이 열려 있을 땐 G로 열지 않음 (모루 화면에서는 열 수 있음)
-        if (PauseMenu.IsOpen || Ending.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen || Achievements.IsOpen) return;
+        if (OpeningCutscene.Playing || PauseMenu.IsOpen || Ending.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen || Achievements.IsOpen) return;
         Open();
     }
 

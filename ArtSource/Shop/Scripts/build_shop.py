@@ -4,7 +4,7 @@ import sys, os; sys.dont_write_bytecode = True
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Town/Scripts'))]
 from shop_parts import *
 import stage as St
-EXPLODE = {'Shop_Base': 0, 'Shop_Walls': 1.5, 'Shop_Window_Counter': (0, -1.2, 4.9), 'Shop_Window_Display': (0, -1.2, 4.9), 'Shop_CenterPost': (0, -1.2, 4.9), 'Shop_Window_Side': (-1.2, 0, 4.9), 'Shop_RoofFrame': 5.7, 'Shop_Roof': 8.7}
+EXPLODE = {'Shop_Base': 0, 'Shop_Walls': 1.5, 'Shop_Window_Counter': (0, -1.2, 4.9), 'Shop_Window_Display': (0, -1.2, 4.9), 'Shop_CenterPost': (0, -1.2, 4.9), 'Shop_Window_Side': (-1.2, 0, 4.9), 'Shop_RoofFrame': 5.7, 'Shop_Roof': 8.7, 'Shop_InsideTrim': 1.5}
 a = sys.argv[sys.argv.index('--') + 1:]; St.wipe(); first = bpy.context.scene; M = parts(); tot = 0
 for me in M: t = sum(len(p.vertices) - 2 for p in me.polygons); tot += t; print('PART', me.name, t, 'tris')
 print('TOTAL', tot)

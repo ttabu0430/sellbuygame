@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 게임으로 내보내기: 가게 파츠 8개 → Assets/Art/Shop/Models/*.fbx, 색표 → Assets/Art/Shop/Textures/Shop_Palette.png
+# 게임으로 내보내기: 가게 파츠 9개 → Assets/Art/Shop/Models/*.fbx, 색표 → Assets/Art/Shop/Textures/Shop_Palette.png
 # 실행: blender -b --factory-startup -P export_unity.py
 import sys, os, shutil; sys.dont_write_bytecode = True
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Town/Scripts'))]

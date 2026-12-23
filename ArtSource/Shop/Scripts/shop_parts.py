@@ -27,6 +27,7 @@ def materials():
                 for x in range(s * c, s * c + c): k = (y * W + x) * 4; px[k:k + 4] = q
     im = bpy.data.images.new('Shop_Palette', W, H, alpha=False); im.pixels = px; os.makedirs(os.path.dirname(PAL_PATH), exist_ok=True); im.filepath_raw = PAL_PATH; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im)
     m = bpy.data.materials.new('Shop_LowPoly'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .15; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(PAL_PATH); t.interpolation = 'Closest'; t.location = (-320, 0); nt.links.new(t.outputs[0], b.inputs['Base Color'])
+    m.copy().name = 'Shop_Inside'      # 실내 벽: 게임에서 회벽 질감을 따로 입힘
     g = bpy.data.materials.new('Shop_Glass'); g.use_nodes = True; b = g.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.30, .42, .46, 1); b.inputs['Alpha'].default_value = .16; b.inputs['Roughness'].default_value = .1; g.surface_render_method = 'BLENDED'
 
 # ---------------------------------------------------------------- 메시
@@ -41,9 +42,9 @@ class Mesh:
     def build(s, name):
         me = bpy.data.meshes.new(name); vs, fs, uv = [], [], []
         for f, (c, sh) in zip(s.f, s.c): fs.append(range(len(vs), len(vs) + len(f))); vs += f; uv += ([(sh + 2.5) / 8, (IDX[c] + .5) / 16] if c != 'glass' else [.5, .5]) * len(f)
-        me.from_pydata(vs, [], fs); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv); g = any(c == 'glass' for c, _ in s.c)
-        for k in ('Shop_LowPoly',) + (('Shop_Glass',) if g else ()): me.materials.append(bpy.data.materials[k])
-        me.polygons.foreach_set('material_index', [int(c == 'glass') for c, _ in s.c]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(me); bm.free(); me.shade_flat(); me.update(); return me
+        me.from_pydata(vs, [], fs); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv); g = 'glass' if any(c == 'glass' for c, _ in s.c) else 'inside'; h = any(c == g for c, _ in s.c)
+        for k in ('Shop_LowPoly',) + (({'glass': 'Shop_Glass', 'inside': 'Shop_Inside'}[g],) if h else ()): me.materials.append(bpy.data.materials[k])
+        me.polygons.foreach_set('material_index', [int(c == g) for c, _ in s.c]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(me); bm.free(); me.shade_flat(); me.update(); return me
     def sweep(s, pts, up, w, h, col='wood', bev=0., caps=True, sh=0):
         """pts를 지나는 각재. up=위쪽(벡터 또는 점마다의 목록), w=폭, h=두께, bev>0이면 모서리를 깎음"""
         P = [V(p) for p in pts]; n = len(P); ups = [V(u) for u in up] if isinstance(up, list) else [V(up)] * n; b = min(bev, w * .3, h * .3); w /= 2; h /= 2; R = []
@@ -136,13 +137,21 @@ ACCENT = {0: ((2, 'S', (.62, .55)), (3, 'S', (.50,)), (5, 1.02, (.52, .58)), (4,
           1: ((2, 'S', (.60, .5)), (3, 'S', (.6,)), (5, 2.2, (.62, .5)), (4, 2.5, (.6,)), (2, 4.4, (.58, .66)), (3, 4.75, (.6,)), (6, 5.3, (.6, .55)), (5, 'E', (.55,))),
           2: ((2, 'S', (.6, .5)), (5, 1.7, (.55, .62)), (2, 3.5, (.55, .6, .5)), (3, 3.8, (.6, .5)), (5, 4.9, (.6, .5)), (4, 5.2, (.58,)), (2, 'E', (.55, .6)), (3, 'E', (.55,))),
           3: ((2, 'S', (.58, .5)), (5, 1.5, (.6, .52)), (4, 1.85, (.58,)), (2, 3.5, (.6, .55)), (3, 3.8, (.58,)), (6, 4.2, (.55, .62)), (2, 'E', (.55, .62)), (3, 'E', (.55,)))}
+ROOM = 3.7      # 오른쪽 벽에서 여기부터는 침실 안쪽 벽: 돌 없이 매끈한 회벽 (침실 벽 두께 가운데)
 def walls():
-    """아래는 큰 돌을 쌓은 벽, 위는 돌이 드문드문 드러난 회벽, 모서리는 엇갈려 쌓은 돌"""
+    """아래는 큰 돌을 쌓은 벽, 위는 돌이 드문드문 드러난 회벽, 모서리는 엇갈려 쌓은 돌. 방 안에서 보이는 면에는 돌이 없음"""
     m = Mesh(5); rect = lambda c, w, h: [(c - w / 2, 0), (c - w / 2, h), (c + w / 2, h), (c + w / 2, 0)]; Z = [BAND * i / LOW for i in range(LOW)] + [BAND + (WALL_H - BAND) * i / (COURSES - LOW) for i in range(COURSES - LOW + 1)]
     sides = [  # 원점(바깥 왼쪽 아래), 가로 방향, 안쪽 방향, 길이, 구멍
         (V((-HW, 0, 0)), V((1, 0, 0)), V((0, 1, 0)), 2 * HW, [[(x + HW, z) for x, z in arch(COUNTER)], [(x + HW, z) for x, z in arch(DISPLAY)]]), (V((HW, 0, 0)), V((0, 1, 0)), V((-1, 0, 0)), D, [rect(*BED_DOOR)]),
         (V((HW, D, 0)), V((-1, 0, 0)), V((0, -1, 0)), 2 * HW, [rect(HW - BACK_DOOR[0], *BACK_DOOR[1:])]), (V((-HW, D, 0)), V((0, -1, 0)), V((1, 0, 0)), D, [[(D - y, z) for y, z in arch(SIDE)][::-1]])]
     LONG, SHORT, PR, G = .74, .34, .06, .011
+    def lay(si, q, W, inn, n1, col):
+        """돌 한 장. 침실에 걸리면 그 부분을 잘라 냄 (다른 벽의 돌 모양이 바뀌지 않게 난수는 그대로 씀)"""
+        k = len(m.f); m.stone(chip(q, m.r), W, -inn, n1, .032, col)
+        if si != 1 or max(x for x, _ in q) <= ROOM: return
+        del m.f[k:], m.c[k:]; st = m.r.getstate(); q = cut(q, (ROOM, 0), (ROOM, 1), 1)
+        if len(q) > 2 and area(q) > .035: m.stone(chip(q, m.r), W, -inn, n1, .032, col)
+        m.r.setstate(st)
     for si, (o, ax, inn, L, holes) in enumerate(sides):
         P = lambda u, z, d=0.: o + ax * u + inn * d + UP * z; W = lambda u, z, n: P(u, z, -n)
         for d, col, a, b, out in ((0., 'plaster', 0., L, -inn), (TH, 'inside', TH, L - TH, inn)):
@@ -153,6 +162,10 @@ def walls():
             outer += [(b, 0.), (b, WALL_H), (a, WALL_H)]; polys = [outer] + inner; flat = [q for p in polys for q in p]
             for t in geometry.tessellate_polygon([[V((x, z, 0)) for x, z in p] for p in polys]): 
                 tri = [flat[i] for i in t]
+                if si == 1 and col == 'plaster':
+                    room = cut(tri, (ROOM, 0), (ROOM, 1), -1); tri = cut(tri, (ROOM, 0), (ROOM, 1), 1)
+                    if len(room) > 2 and area(room) > 1e-6: m.face([P(*q, d) for q in room], 'inside', 0, out)
+                    if len(tri) < 3: continue
                 for part, c_ in ((tri, col),) if col == 'inside' else ((cut(tri, (0, BAND), (1, BAND), -1), 'mortar'), (cut(tri, (0, BAND), (1, BAND), 1), col)):
                     if len(part) > 2 and area(part) > 1e-6: m.face([P(*q, d) for q in part], c_, 0, out)
         for h in holes:
@@ -165,18 +178,19 @@ def walls():
                 q = [(u + G, Z[k] + G), (u + w * fw - G, Z[k] + G), (u + w * fw - G, Z[k + 1] - G), (u + G, Z[k + 1] - G)]; u += w * fw
                 for h in holes: q = avoid(q, h) if len(q) > 2 else q
                 if len(q) < 3 or area(q) < .035 or max(x for x, _ in q) - min(x for x, _ in q) < .1: continue
-                last = m.r.choice([c for c in STONES if c != last]); m.stone(chip(q, m.r), W, -inn, .045, .032, last)
+                last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .045, last)
         for k, u, ws in ACCENT[si]:
             if u == 'S': u = (LONG if (k + si) % 2 else SHORT) - PR
             elif u == 'E': u = L - ((LONG if (k + si + 1) % 2 == 0 else SHORT) - PR) - sum(ws)
             for w in ws:
                 q = [(u + G, Z[k] + G), (u + w - G, Z[k] + G), (u + w - G, Z[k + 1] - G), (u + G, Z[k + 1] - G)]; u += w
                 for h in holes: q = avoid(q, h) if len(q) > 2 else q
-                if len(q) > 2 and area(q) > .07: last = m.r.choice([c for c in STONES if c != last]); m.stone(chip(q, m.r), W, -inn, .04, .032, last)
+                if len(q) > 2 and area(q) > .07: last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .04, last)
     for ci, (sx, sy) in enumerate(((-1, 0), (1, 0), (1, 1), (-1, 1))):  # 모서리에 엇갈려 쌓은 돌. x방향 벽은 앞(si 0)·뒤(si 2)
         for k in range(COURSES):
             xl = {0: (k + 0) % 2 == 1, 1: (k + 0 + 1) % 2 == 0, 2: (k + 2) % 2 == 1, 3: (k + 2 + 1) % 2 == 0}[ci]; lx = LONG if xl else SHORT; ly = {0: LONG if (k + 3 + 1) % 2 == 0 else SHORT, 1: LONG if (k + 1) % 2 else SHORT, 2: LONG if (k + 1 + 1) % 2 == 0 else SHORT, 3: LONG if (k + 3) % 2 else SHORT}[ci]
-            m.box((sx * (HW + PR - lx / 2), (-PR + ly / 2) if sy == 0 else (D + PR - ly / 2), (Z[k] + Z[k + 1]) / 2), lx, ly, Z[k + 1] - Z[k] - .02, .04, m.r.choice(('stone1', 'stone3') if k % 2 else ('stone2', 'stone4')))
+            x0, x1 = HW + PR - lx, HW - .005 if ci == 2 else HW + PR     # 침실 쪽 모서리는 벽 밖으로 나오지 않게
+            m.box((sx * (x0 + x1) / 2, (-PR + ly / 2) if sy == 0 else (D + PR - ly / 2), (Z[k] + Z[k + 1]) / 2), x1 - x0, ly, Z[k + 1] - Z[k] - .02, .04, m.r.choice(('stone1', 'stone3') if k % 2 else ('stone2', 'stone4')))
     return m.build('Shop_Walls')
 
 def window(o, name, sill, glass, side=False, w=.18, bars=()):
@@ -260,5 +274,23 @@ def roof():
     for a, b in ((-.012, pk), (1.012, pk)): caps(lambda q: top(a + (b - a) * q), lambda q: surf('F', cl(a + (b - a) * q), .97) - surf('F', cl(a + (b - a) * q), 1), lambda q: surf('B', cl(a + (b - a) * q), .97) - surf('B', cl(a + (b - a) * q), 1), .28)
     return m.build('Shop_Roof')
 
+RAIL = (.84, .93)      # 허리 높이 나무 띠 (아래, 위). 띠 아래 회벽은 셰이더에서 더 진하게 (_LowHeight = 가운데)
+def inside_trim():
+    """가게와 침실 안쪽 벽의 바닥 몰딩, 허리 띠, 모서리 기둥. 문 자리는 비움"""
+    m = Mesh(17); door = .69; I = HW - TH
+    def run(a, b, inn, gaps=()):
+        """a→b 벽을 따라 몰딩과 띠. inn=방 안쪽 방향, gaps=[(문 가운데까지 거리, 반폭)]"""
+        a, b, inn = V((*a, 0)), V((*b, 0)), V((*inn, 0)); L = (b - a).length; d = (b - a) / L; u = [0.]
+        for c, w in gaps: u += [c - w, c + w]
+        for s, e in zip(u[::2], u[1::2] + [L]):
+            for z0, z1, t, col, bev in ((-.01, .15, .042, 'wood', .012), (RAIL[0], RAIL[1] - .02, .030, 'wood', .008), (RAIL[1] - .025, RAIL[1], .043, 'frame', .008)):
+                c = a + d * ((s + e) / 2) + inn * ((t - .02) / 2) + UP * ((z0 + z1) / 2); q = abs(d.x) > .5; m.box(c, e - s if q else t + .02, t + .02 if q else e - s, z1 - z0, bev, col)
+    def room(x0, x1, y0, y1, top, gaps):
+        run((x0, y0), (x1, y0), (0, 1), gaps.get('front', ())); run((x0, y1), (x1, y1), (0, -1), gaps.get('back', ())); run((x0, y0), (x0, y1), (1, 0), gaps.get('left', ())); run((x1, y0), (x1, y1), (-1, 0), gaps.get('right', ()))
+        for x, sx in ((x0, 1), (x1, -1)):
+            for y, sy in ((y0, 1), (y1, -1)): m.box((x + sx * .06, y + sy * .06, top / 2), .16, .16, top + .02, .02, 'wood'); m.box((x + sx * .068, y + sy * .068, .09), .19, .19, .2, .018, 'wood', -1)
+    room(-I, I, TH, D - TH, WALL_H, {'back': ((BACK_DOOR[0] + I, door),), 'right': ((BED_DOOR[0] - TH, door),)})
+    room(HW, 9.5, 3.75, 9.25, 2.95, {'left': ((BED_DOOR[0] - 3.75, door),)}); return m.build('Shop_InsideTrim')
+
 def parts():
-    materials(); return [base(), walls(), window(COUNTER, 'Shop_Window_Counter', (.34, .13), False), window(DISPLAY, 'Shop_Window_Display', (.34, .13), True), post(), window(SIDE, 'Shop_Window_Side', (.16, .1), True, True, .13, (('v', 0), ('h', 1.5), ('h', 1.98))), roof_frame(), roof()]
+    materials(); return [base(), walls(), window(COUNTER, 'Shop_Window_Counter', (.34, .13), False), window(DISPLAY, 'Shop_Window_Display', (.34, .13), True), post(), window(SIDE, 'Shop_Window_Side', (.16, .1), True, True, .13, (('v', 0), ('h', 1.5), ('h', 1.98))), roof_frame(), roof(), inside_trim()]

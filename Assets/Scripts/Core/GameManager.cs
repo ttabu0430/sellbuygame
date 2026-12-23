@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 물건 분류: 무기 / 마법북 / 보물(석상·사치품, 되팔기 전용) / 생필품 (스크롤·재료·전리품·약초·물약은 없앰. ItemType 번호는 저장 기록 때문에 남겨 둠)
+// 물건 분류: 무기 / 보물(석상·사치품, 되팔기 전용) / 생필품 (마법북·스크롤·재료·전리품·약초·물약은 없앰. ItemType 번호는 저장 기록 때문에 남겨 둠)
 public enum ItemType { Weapon, Material, Book, Treasure, Scroll, Loot, Herb, Potion, Goods } // 뒤에만 덧붙일 것 (저장 기록이 번호로 기억함)
 
 // 제작에 드는 재료 (재료 이름, 개수)
@@ -22,8 +22,8 @@ public class ItemRecipe
     public int sellPrice;       // 시세 (재료는 1개 값)
     public Cost[] cost;         // 제작에 드는 재료 (예전 방식. 지금은 안 씀)
     public int craftGold;       // 작업대에서 만들 때 드는 골드
-    public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품). 약초·물약은 비어 있음
-    public int tier;            // 희귀도 (몬스터 전리품 0 일반 ~ 4 전설, 보물·물약 0~1). 마법북은 0 (예전 단계 흔적)
+    public string group;        // 보물 분류 (석상/사치품/훈장), 생필품 분류 (음식/생활용품/옷·천/도구)
+    public int tier;            // 희귀도 (몬스터 전리품 0 일반 ~ 4 전설, 보물·물약 0~1)
     public PrimitiveType shape;
     public Color color;
     [UnityEngine.Serialization.FormerlySerializedAs("heldScale")] public Vector3 modelScale = Vector3.one * 0.15f;   // 진열대·모루 위에 올렸을 때 모양 크기
@@ -31,7 +31,7 @@ public class ItemRecipe
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
     public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 지금은 없음 (MonsterLoot.Contraband가 비어 있음)
 
-    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 단검·화살통 2칸, 방패 2×2, 마법북 2×2
+    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 단검·화살통 2칸, 방패 2×2
     public Vector2Int Size
     {
         get
@@ -40,7 +40,6 @@ public class ItemRecipe
             switch (type)
             {
                 case ItemType.Weapon: return name == "방패" ? new Vector2Int(2, 2) : name == "단검" || name == "화살통" ? new Vector2Int(1, 2) : new Vector2Int(1, 3);
-                case ItemType.Book:   return new Vector2Int(2, 2);
                 case ItemType.Treasure:
                     return name == "여신 석상" ? new Vector2Int(2, 3)
                          : new Vector2Int(1, 1);
@@ -72,13 +71,15 @@ public class Item
     public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
     public bool hiddenLevel; // 값을 모르는 손님이 파는 무기: 강화 단계를 아직 모름 (이름에 +?). 살펴보거나 조수가 감정하면, 또는 사고 나면 드러남
 
+    public int look;       // 겉모양 번호 (0 = 기본, ItemVisual.Looks). 무기는 새로 생길 때 정해지고, 사고팔거나 강화·저장해도 그대로. 능력치·값과는 상관없음
+
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
     public bool rotated;
     public int W => rotated ? recipe.Size.y : recipe.Size.x;
     public int H => rotated ? recipe.Size.x : recipe.Size.y;
 
-    public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; }
+    public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; look = ItemVisual.RandomLook(recipe.name); }
 
     public string Name =>
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
@@ -451,67 +452,31 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<ItemRecipe> herbs = new List<ItemRecipe>();
     [System.NonSerialized] public List<ItemRecipe> potions = new List<ItemRecipe>();
 
-    // 속성별 마법북 (속성마다 1권, 단계 없음). 코드에서 정함 (씬에 저장된 옛 12권 목록은 안 씀)
-    [System.NonSerialized] public List<ItemRecipe> books = MakeBooks();
-
     // 몬스터 전리품: 없앰 (MonsterLootData가 비어 있어 빈 목록)
     [System.NonSerialized] public List<ItemRecipe> loot = MonsterLoot.Make();
-
-    static readonly string[] TierNames = { "초급", "중급", "상급" };
-    static readonly int[] TierPrices = { 30, 60, 160 }; // 마법북 시세는 첫 값만 씀
-
-    static readonly (string name, Color color)[] Elements =
-    {
-        ("화염", new Color(0.9f, 0.3f, 0.15f)),
-        ("얼음", new Color(0.4f, 0.8f, 0.95f)),
-        ("번개", new Color(0.95f, 0.85f, 0.2f)),
-        ("치유", new Color(0.35f, 0.85f, 0.4f)),
-    };
-
-    static List<ItemRecipe> MakeBooks()
-    {
-        var list = new List<ItemRecipe>();
-        foreach (var e in Elements)
-            for (int t = 0; t < 1; t++) // 단계는 하나만 (예전엔 초급·중급·상급)
-                list.Add(new ItemRecipe
-                {
-                    name = $"{e.name} 마법북",
-                    type = ItemType.Book,
-                    group = e.name,
-                    tier = t,
-                    sellPrice = TierPrices[t],
-                    shape = PrimitiveType.Cube,
-                    color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
-                    modelScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),
-                });
-        return list;
-    }
-
-    public static string TierName(int tier) => TierNames[Mathf.Clamp(tier, 0, TierNames.Length - 1)];
 
     void Awake()
     {
         Instance = this;
         stock = new int[materialTypes.Count];
-        foreach (var b in books) b.sellPrice = TierPrices[Mathf.Clamp(b.tier, 0, TierPrices.Length - 1)]; // 씬에 저장된 옛 값 대신 코드의 마법북 값
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
 
     // 새 게임 시작 물건: 첫 손님부터 팔거나 만들 게 있도록
     public void GiveStartingKit()
     {
-        AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
-        AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 });
+        AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0, look = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
+        AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0, look = 0 });
         // 가게 재고(가판대): 드워프가 팔다 남긴 물건. 강화 무기를 찾는 손님·흔한 손님에게 팔 수 있게
-        AddToShelf(new Item(weapons.Find(w => w.name == "단검")) { level = 1, cost = 0 });
-        AddToShelf(new Item(weapons.Find(w => w.name == "검")) { cost = 0 });
+        AddToShelf(new Item(weapons.Find(w => w.name == "단검")) { level = 1, cost = 0, look = 0 });
+        AddToShelf(new Item(weapons.Find(w => w.name == "검")) { cost = 0, look = 0 });
         AddToShelf(new Item(goods.Find(g => g.name == "양초 묶음")) { cost = 0 });
         AddToShelf(new Item(goods.Find(g => g.name == "밧줄")) { cost = 0 });
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
     void Start() => SaveSystem.LoadWorld(this);
-    void OnEnable() { if (GetComponent<HudMessage>() == null) gameObject.AddComponent<HudMessage>(); }
+    void OnEnable() { if (GetComponent<HudMessage>() == null) gameObject.AddComponent<HudMessage>(); if (GetComponent<SkyTime>() == null) gameObject.AddComponent<SkyTime>(); }
 
     // 저장 기록의 아이템 이름으로 설계도 찾기
     public ItemRecipe FindRecipe(ItemType type, string name)
@@ -521,7 +486,6 @@ public class GameManager : MonoBehaviour
             ItemType.Material => materialTypes,
             ItemType.Weapon => weapons,
             ItemType.Treasure => treasures,
-            ItemType.Book => books,
             ItemType.Loot => loot,
             ItemType.Herb => herbs,
             ItemType.Potion => potions,
@@ -567,7 +531,7 @@ public class GameManager : MonoBehaviour
     }
 
     void OnApplicationQuit() => SaveSystem.Save(this);
-    void OnDestroy() { if (Instance == this) SaveSystem.Save(this); }
+    // 타이틀로 나갈 때는 장면을 바꾸기 전에 저장함 (PauseMenu·Ending). OnDestroy에서 저장하면 먼저 사라진 진열대·모루의 물건이 빠짐
 
     // ---- 재료 창고
     public int MaterialIndex(string name) => materialTypes.FindIndex(m => m.name == name);

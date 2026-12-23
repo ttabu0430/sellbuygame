@@ -30,8 +30,8 @@ public static class Characters
         new Def
         {
             id = "루나", displayName = "마법사 루나", customerType = "모험가", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
-            perks = new[] { "아침에 마법북 손님 귀띔", "가짜 마법북 감별", "마법북을 싸게" },
-            epilogue = new[] { "루나는 가끔 가게에 들러 새로 나온 마법북 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
+            perks = new[] { "아침에 무기 손님 귀띔", "모험가 손님이 흥정에 덜 떠남", "보물을 싸게" },
+            epilogue = new[] { "루나는 가끔 가게에 들러 새로 배운 마법 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
             smallTalk = new[]
             {
                 "이 가게… 예전에 자주 왔었어요. 책 냄새는 그대로네요.",
@@ -41,7 +41,7 @@ public static class Characters
             },
             stageEvents = new[]
             {
-                "제 첫 마법북도 전당포에서 샀어요. 주인이 \"언젠가 갚으면 된다\"며 외상으로 줬죠. 그래서 전당포엔 정이 가요.",
+                "제 첫 지팡이도 전당포에서 샀어요. 주인이 \"언젠가 갚으면 된다\"며 외상으로 줬죠. 그래서 전당포엔 정이 가요.",
                 "밤늦게 불 켜진 가게를 보면 왠지 안심돼요. 당신도 늦게까지 일하죠?",
                 "…이 책, 제가 아끼던 거예요. 당신 가게에 두는 게 더 어울릴 것 같아서요.",
             },
@@ -226,61 +226,56 @@ public static class Characters
         return s != null && !s.gone && s.stage >= stage;
     }
 
-    // 루나 1단계: 아침에 오늘 모험가 손님이 찾을 책을 알려 줌
-    public static ItemRecipe tipBook;
+    // 루나 1단계: 아침에 오늘 모험가 손님이 찾을 무기를 알려 줌
+    public static ItemRecipe tipWeapon;
     public static int tipDay = -1;
 
     public static void OnMorning(GameManager gm)
     {
-        tipBook = null;
-        if (!Has(gm, "루나", 1) || gm.books.Count == 0) return;
-        tipBook = gm.books[Random.Range(0, gm.books.Count)];
+        tipWeapon = null;
+        if (!Has(gm, "루나", 1) || gm.weapons.Count == 0) return;
+        tipWeapon = gm.weapons[Random.Range(0, gm.weapons.Count)];
         tipDay = gm.day;
-        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipBook.name}을(를) 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
+        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipWeapon.name}을(를) 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
     }
 
     // 손님 등장 빈도 배수
     public static int WeightMul(GameManager gm, string type)
     {
         if (type == "귀족" && Has(gm, "클라라", 2)) return 2;                           // 클라라 2단계
-        if (type == "모험가" && tipBook != null && tipDay == gm.day) return 3;          // 루나의 귀띔이 맞도록
+        if (type == "모험가" && tipWeapon != null && tipDay == gm.day) return 3;          // 루나의 귀띔이 맞도록
         return 1;
     }
 
     // 손님이 정해진 뒤 효과 적용
     public static void ApplyPerks(Customer c, GameManager gm)
     {
-        // 루나 1단계: 귀띔한 책을 찾는 모험가 (그날 한 명, 인물 말고)
-        if (c.typeName == "모험가" && string.IsNullOrEmpty(c.character) && c.role == CustomerRole.Buyer && c.display == null && tipBook != null && tipDay == gm.day)
+        // 루나 1단계: 귀띔한 무기를 찾는 모험가 (그날 한 명, 인물 말고)
+        if (c.typeName == "모험가" && string.IsNullOrEmpty(c.character) && c.role == CustomerRole.Buyer && c.display == null && tipWeapon != null && tipDay == gm.day)
         {
-            var book = tipBook;
-            c.wantText = book.name;
-            c.wants = i => i.recipe == book;
-            c.priceFactor = Random.Range(1.5f, 1.8f);
+            var weapon = tipWeapon;
+            c.wantText = weapon.name;
+            c.wants = i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == weapon.name;
+            c.priceFactor = Random.Range(1.3f, 1.5f); // 무기는 강화하면 시세가 크게 올라서 마법북 때(1.5~1.8)보다 낮춤
             c.maxFactor = c.priceFactor * 1.2f;
             c.remark = "(루나가 말한 그 손님이에요)";
-            tipBook = null;
+            tipWeapon = null;
         }
 
-        // 루나 2단계: 가짜 마법북 감별
-        if (c.role == CustomerRole.Seller && c.offer != null && c.offer.fake && c.offer.recipe.type == ItemType.Book && Has(gm, "루나", 2))
-            c.remark = "(루나에게 배운 눈: 가짜 마법북이에요!)";
+        // 루나 2단계: 모험가 손님이 흥정에 덜 떠남
+        if (c.typeName == "모험가" && Has(gm, "루나", 2)) { c.walkOffBase *= 0.5f; c.walkOffStep *= 0.5f; }
 
-        // 루나 3단계: 루나가 가끔 마법북을 싸게 넘겨줌
+        // 루나 3단계: 루나가 가끔 보물을 싸게 넘겨줌 (시세의 70~80%)
         if (c.character == "루나" && Has(gm, "루나", 3) && Random.value < 0.4f)
         {
-            var tops = gm.books;
-            if (tops.Count > 0)
-            {
-                var item = new Item(tops[Random.Range(0, tops.Count)]);
-                c.role = CustomerRole.Seller;
-                c.offer = item;
-                c.display = null;
-                c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.4f, 0.55f)));
-                c.minPrice = c.askPrice;
-                c.walkOffBase = 0f; c.walkOffStep = 0f;
-                c.remark = "(친구 가격으로 드릴게요)";
-            }
+            var item = CustomerTypes.Treasure(gm, null, 0, 2);
+            c.role = CustomerRole.Seller;
+            c.offer = item;
+            c.display = null;
+            c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.7f, 0.8f)));
+            c.minPrice = c.askPrice;
+            c.walkOffBase = 0f; c.walkOffStep = 0f;
+            c.remark = "(친구 가격으로 드릴게요)";
         }
 
         // 클라라 1단계: 귀족 손님이 흥정에 덜 떠남

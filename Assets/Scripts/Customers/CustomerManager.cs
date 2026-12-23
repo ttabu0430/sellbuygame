@@ -40,7 +40,7 @@ public class CustomerManager : MonoBehaviour
 
     public Customer Current { get; private set; }
     public readonly List<PawnTicket> tickets = new List<PawnTicket>();
-    public readonly List<BookOrder> orders = new List<BookOrder>(); // 마법북 예약 주문
+    public readonly List<WeaponOrder> orders = new List<WeaponOrder>(); // 무기 예약 주문
     public const int MaxOrders = 2;                                 // 한 번에 받을 수 있는 주문 수
 
     bool nextRequested;
@@ -150,7 +150,7 @@ public class CustomerManager : MonoBehaviour
         return t;
     }
 
-    // 마법사의 마법북 주문을 받음
+    // 모험가의 무기 예약 주문을 받음
     public void AcceptOrder(Customer c)
     {
         c.order.owner = c.displayName;
@@ -188,7 +188,7 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
-        // 2) 주문한 날이 된 마법북 주문: 그 모험가가 책을 사러 옴
+        // 2) 주문한 날이 된 무기 주문: 그 모험가가 무기를 사러 옴
         var order = due == null ? orders.Find(o => o.dueDay <= gm.day) : null;
 
         Customer c;
@@ -201,9 +201,8 @@ public class CustomerManager : MonoBehaviour
             c.rank = 1; // 예약 주문은 숙련 모험가가 함
             c.displayName = order.owner;
             c.role = CustomerRole.Buyer;
-            c.wantText = $"주문한 {order.book}";
-            string want = order.book;
-            c.wants = i => i.recipe.name == want;
+            c.wantText = $"주문한 {order.Name}";
+            c.wants = order.Matches;
             c.priceFactor = order.priceFactor;
             c.maxFactor = order.priceFactor * 1.1f;
             c.walkOffBase = 0.2f; c.walkOffStep = 0.3f;
@@ -285,6 +284,7 @@ public class CustomerManager : MonoBehaviour
         bubble.alignment = TextAlignment.Center;
         bubble.characterSize = 0.04f; bubble.fontSize = 64; bubble.color = Color.white; // 틀이 달력 글씨여도 똑같이 보이게
         bubble.GetComponent<MeshRenderer>().enabled = true; // 틀이 숨겨진 가까이 이름일 수도 있음
+        bubble.GetComponent<MeshRenderer>().material.SetFloat("_Shadow", 0.8f); // 구름·밝은 하늘 앞에서도 이름이 읽히게
         bubble.transform.SetParent(c.transform, false);
         bubble.transform.localPosition = new Vector3(0, 1.1f, 0);
         bubble.transform.rotation = Quaternion.LookRotation(Vector3.right); // 가게 안쪽(서쪽)에서 읽히도록
@@ -467,17 +467,16 @@ public class CustomerManager : MonoBehaviour
         if (orders.Count > 0)
         {
             y += 30;
-            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[마법북 주문]", style);
+            GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[무기 주문]", style);
             var gm = GameManager.Instance;
             foreach (var o in orders)
             {
                 y += 24;
                 int left = o.dueDay - gm.day;
                 string when = left > 1 ? $"{left}일 뒤" : left == 1 ? "내일" : "오늘";
-                var r = gm.books.Find(b => b.name == o.book);
-                string price = r != null ? $"{Mathf.RoundToInt(r.sellPrice * o.priceFactor)} G" : "";
-                string have = gm.AnyOwned(i => i.recipe.name == o.book) ? " · 준비됨" : "";
-                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.book} - {o.owner} ({when}, {price}{have})", style);
+                string price = $"{o.Pay(gm)} G";
+                string have = gm.AnyOwned(o.Matches) ? " · 준비됨" : "";
+                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.Name} - {o.owner} ({when}, {price}{have})", style);
             }
         }
         UIScale.Reset();

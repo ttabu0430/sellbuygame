@@ -94,7 +94,8 @@ public class PauseMenu : MonoBehaviour
         if (GUI.Button(new Rect(cx - w / 2, y, w, h), "타이틀로", button))
         {
             SetOpen(false);
-            SceneManager.LoadScene(titleScene); // GameManager가 사라질 때 자동 저장됨
+            if (GameManager.Instance != null) SaveSystem.Save(GameManager.Instance); // 장면이 사라지기 전에 자동 저장
+            SceneManager.LoadScene(titleScene);
         }
         y += h + gap;
 

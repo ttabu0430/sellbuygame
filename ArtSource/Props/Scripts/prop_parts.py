@@ -13,12 +13,18 @@ PALETTE = [('wood', '#7D5739'), ('top', '#94653E'), ('panel', '#5F4229'), ('plin
            ('anvil', '#4B515E'), ('anvil_top', '#7F8998'), ('bark', '#5E412B'), ('log', '#B98B5A'), ('haft', '#C08E57'), ('bow', '#E08A3C'), ('string', '#F6F1E4'),
            ('linen', '#EADFC6'), ('pillow', '#FBF4E3'), ('blanket', '#2F7482'), ('blanket2', '#F0E3C4')]
 IDX = {k: i for i, (k, _) in enumerate(PALETTE)}
+# 추가 색: 색표에서 비어 있던 오른쪽 세 칸(어둡게·보통·밝게)을 씀 → 먼저 만든 모델의 색 자리는 그대로
+PALETTE2 = [('leather', '#D98E4A'), ('leather2', '#8A4B2C'), ('black', '#33313D'), ('black2', '#55525F'), ('crimson', '#E23B3B'), ('ember', '#FF7A2B'), ('flame', '#FFC73D'), ('ice', '#9FE6F5'), ('ice2', '#4FB7E0'), ('ice3', '#E3FAFF'), ('amethyst', '#8E4FC9'),
+            ('amethyst2', '#C58BEF'), ('leaf', '#5FBF4A'), ('leaf2', '#2F8A3E'), ('mint', '#8FE0B0'), ('bone', '#F4E8C8'), ('bone2', '#D8C08E'), ('sky', '#4E9BE8'), ('navy', '#27408B'), ('rose', '#E86A8E'), ('bronze', '#D07F3A'), ('bronze2', '#9C5527'),
+            ('white', '#FFFFFF'), ('fur', '#F7F1E6'), ('fur2', '#D9CDBB'), ('lime', '#B6E04A'), ('scale', '#2FA36B'), ('scale2', '#1E7A55'), ('jade', '#3CC9A0'), ('silver', '#C9D6E2'), ('plum', '#5B2A6E'), ('orange', '#F2922F')]
+IDX2 = {k: i for i, (k, _) in enumerate(PALETTE2)}
+def cell(c, sh): return ((sh + 2.5) / 8, (IDX[c] + .5) / ROWS) if c in IDX else ((max(-1, min(1, sh)) + 6.5) / 8, (IDX2[c] + .5) / ROWS)
 
 def materials():
     W, H, c = 128, ROWS * 8, 8; px = [.5, .5, .5, 1.] * (W * H)
     for i, (_, h) in enumerate(PALETTE):
         for s in range(8):
-            q = [min(1, x * SHADE[min(s, 4)]) for x in hex_rgb(h)] + [1.]
+            q = [min(1, x * SHADE[s if s < 5 else s - 4]) for x in hex_rgb(h if s < 5 else PALETTE2[i][1])] + [1.]
             for y in range(i * c, i * c + c):
                 for x in range(s * 16, s * 16 + 16): k = (y * W + x) * 4; px[k:k + 4] = q
     im = bpy.data.images.new('Props_Palette', W, H, alpha=False); im.pixels = px; os.makedirs(os.path.dirname(PAL_PATH), exist_ok=True); im.filepath_raw = PAL_PATH; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im); img = bpy.data.images.load(PAL_PATH)
@@ -34,7 +40,7 @@ def materials():
 class Prop(Mesh):
     def build(s, name):
         me = bpy.data.meshes.new(name); vs, fs, uv = [], [], []
-        for f, (c, sh) in zip(s.f, s.c): fs.append(range(len(vs), len(vs) + len(f))); vs += f; uv += [(sh + 2.5) / 8, (IDX[c] + .5) / ROWS] * len(f)
+        for f, (c, sh) in zip(s.f, s.c): fs.append(range(len(vs), len(vs) + len(f))); vs += f; uv += cell(c, sh) * len(f)
         me.from_pydata(vs, [], fs); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv); me.materials.append(bpy.data.materials['Props_LowPoly']); g = [c == 'glow' for c, _ in s.c]
         if any(g): me.materials.append(bpy.data.materials['Props_Glow'])
         me.polygons.foreach_set('material_index', [int(q) for q in g]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free(); me.shade_flat(); me.update(); return me
@@ -146,6 +152,27 @@ def bow():
         m.sweep([(s * .235, .008, z), (s * .262, -.008, z)], UP, .056, .050, 'gold', .008); m.box((s * .428, -.128, z), .034, .040, .038, .008, 'gold'); m.sweep([(s * .065, .05, z), (s * .083, .049, z)], UP, .060, .052, 'gold', .008)
     m.sweep([(-.068, .05, z), (.068, .05, z)], UP, .054, .048, 'tie', .010); m.sweep([(-.40, -.124, z), (.40, -.124, z)], UP, .011, .011, 'string'); m.f = [[V((p.x * .86, p.y * .92 + .03, p.z)) for p in f] for f in m.f]; return m.build('Item_Bow')   # 진열 칸(간격 0.8 m)을 넘지 않는 길이
 
+def quiver():
+    """눕힌 화살통. 화살 깃이 +X"""
+    m = Prop(32); z = .088; X = -.30
+    m.lathe([(0, 0, 'grip_red', 0), (.050, 0, 'grip_red', 0), (.064, .03, 'grip_red', 0), (.084, .42, 'grip_red', 0), (.070, .42, 'gold', 0), (.066, .36, 'wick', 0), (0, .36, 'wick', 0)], 8, (X, 0, z), math.pi / 8, 'x')
+    for x, r, w in ((.02, .068, .045), (.20, .077, .03), (.385, .087, .045)): m.lathe([(r - .02, x, 'gold', 0), (r, x, 'gold', 0), (r + .002, x + w, 'gold', 0), (r - .02, x + w, 'gold', 0)], 8, (X, 0, z), math.pi / 8, 'x')
+    for i, (y, h, L) in enumerate(((0, .040, .345), (.036, .012, .300), (-.038, .014, .325), (.020, -.034, .290), (-.022, -.032, .315))):   # 화살 다섯 개
+        a, b = V((.05, y * .8, z + h * .8)), V((L, y * 1.75, z + h * 1.5 + .004)); m.sweep([a, b], UP, .013, .013, 'haft'); d = (b - a).normalized(); s = d.cross(UP).normalized(); u = s.cross(d); c = ('pillow', 'tie', 'pillow', 'tie', 'pillow')[i]
+        for n, sh in ((u, 1), (s, 0)): m.sweep([b - d * .105, b - d * .010], n, .056, .011, c, sh=sh)
+    m.sweep([(-.24, -.055, z - .03), (-.20, -.125, .022), (-.05, -.165, .016), (.07, -.135, .022), (.11, -.075, z - .03)], UP, .032, .014, 'panel', .004); return m.build('Item_Quiver')
+def shield():
+    """눕힌 방패. 뾰족한 끝이 앞(-Y)"""
+    m = Prop(33); P = [(-.215, .235), (0, .262), (.215, .235), (.222, .05), (.172, -.11), (.095, -.215), (0, -.285), (-.095, -.215), (-.172, -.11), (-.222, .05)]; n = len(P); R = lambda k, z: [V((x * k, .05 + (y - .05) * k, z)) for x, y in P]   # 십자 가운데(y=.05)로 모이게
+    L = [(R(1, .0), 'steel2'), (R(1, .034), 'steel'), (R(.90, .048), 'steel2'), (R(.86, .038), None), (R(.45, .074), None), (R(0, .086), None)]; m.face(R(1, 0), 'panel', -1, (0, 0, -1))
+    for (a, c, *_), (b, _c) in zip(L, L[1:]):
+        for i in range(n):
+            j = (i + 1) % n; q = [a[i], a[j], b[j], b[i]][:3 if (b[i] - b[j]).length < 1e-6 else 4]; g = sum(q, V((0, 0, 0))) / len(q); m.face(q, c or ('grip_blue' if g.x * (g.y - .05) < 0 else 'pillow'), 0 if c else 1 if g.y > .05 else 0, V((g.x, g.y, .02 if a[i].z == 0 else 1)))
+    m.sweep([(0, .236, .046), (0, .140, .081), (0, -.098, .081), (0, -.242, .046)], UP, .042, .026, 'gold', .004); m.sweep([(-.194, .05, .046), (-.098, .05, .080), (.098, .05, .080), (.194, .05, .046)], UP, .042, .026, 'gold', .004)
+    m.lathe([(.060, .075, 'steel2', 0), (.060, .100, 'steel2', 0), (.040, .122, 'steel', 0), (.0, .130, 'steel', 0)], 8, (0, .05, 0), math.pi / 8)
+    for i in (0, 2, 4, 5, 7, 8): x, y = P[i]; m.box((x * .945, .05 + (y - .05) * .945, .046), .026, .026, .018, .005, 'gold', 1)
+    return m.build('Item_Shield')
+
 # ---------------------------------------------------------------- 잠자기·외출
 def bed():
     """머리맡이 -X, 앞(-Y)에서 올라감. 2.0 × 1.0, 머리판 높이 0.9"""
@@ -197,7 +224,33 @@ def doorway():
     """가게와 침실 사이 문틀. y=0이 가게 쪽 벽면, y=0.3이 침실 쪽 벽면(돌이 튀어나와 있어 더 두껍게)"""
     m = Prop(23); W, H = 1.1, 2.2; casing(m, W, H, .01, -.045); casing(m, W, H, .29, .37); lining(m, W, H, .3); return m.build('Prop_Doorway')
 
-FURNITURE = [counter, display, pad, lamp, chain, calendar, anvil, barrel, bed, back_door, doorway]; ITEMS = [sword, dagger, candles, rope, hammer, bow]
+# ---------------------------------------------------------------- 제작
+def workbench():
+    """작업대 1.6 × 0.9, 상판 높이 0.9. 뒤쪽(+Y)에 연장을 거는 판이 1.38까지 올라감"""
+    m = Prop(31); W, D, H = .8, .45, .9; n = 3; d = 2 * D / n
+    for i in range(n): m.bar(-W, -D + d * i + .003, H - .085, W, -D + d * (i + 1) - .003, H, 'top', .018, (0, 1, 0)[i])
+    for sx in (-1, 1):
+        for sy in (-1, 1): x, y = sx * (W - .13), sy * (D - .11); m.bar(x - .06, y - .06, 0, x + .06, y + .06, H - .08, 'wood', .018)
+        x = sx * (W - .13); [m.bar(x - .035, -D + .16, z, x + .035, D - .16, z + .1, 'wood', .012, -1) for z in (.16, H - .2)]
+    for sy in (-1, 1): y = sy * (D - .11); m.bar(-W + .18, y - .03, H - .21, W - .18, y + .03, H - .08, 'wood', .012); m.bar(-W + .18, y - .03, .15, W - .18, y + .03, .25, 'wood', .012)
+    for i in range(3): y = -D + .13 + .213 * i; m.bar(-W + .10, y + .004, .25, W - .10, y + .209, .285, 'top', .010, (0, -1, 0)[i])
+    # 선반: 널빤지 더미와 나무 상자
+    for i, (x0, x1, y0, y1) in enumerate(((-.58, .06, -.24, .02), (-.55, .02, -.20, .06), (-.60, -.02, -.22, .0))): m.bar(x0, y0, .285 + .05 * i, x1, y1, .331 + .05 * i, 'log', .010, (0, 1, 0)[i])
+    m.bar(.20, -.22, .285, .56, .16, .50, 'log', .012, -1); [m.bar(.185, -.235, z, .575, .175, z + .055, 'wood', .010) for z in (.30, .465)]; m.bar(.23, -.19, .515, .53, .13, .524, 'plinth', .002)
+    # 연장 판: 기둥 둘과 널빤지 두 장
+    y = D - .06
+    for sx in (-1, 1): m.bar(sx * .70 - .04, y - .035, H - .02, sx * .70 + .04, y + .035, 1.36, 'wood', .012)
+    m.bar(-.72, y, .99, .72, y + .015, 1.33, 'panel', .002); [m.bar(-.74, y - .02, z, .74, y + .02, z + .175, 'top', .010, i) for i, z in enumerate((.98, 1.162))]
+    f = y - .034          # 톱, 망치, 끌 두 개
+    m.plate([(-.56, 1.13), (-.14, 1.17), (-.14, 1.225), (-.56, 1.27)], f, .012, 'steel'); m.bar(-.64, f - .012, 1.12, -.54, f + .022, 1.28, 'grip_red', .016); m.bar(-.605, f - .016, 1.17, -.575, f + .02, 1.23, 'panel', .004)
+    m.bar(.085, f - .014, 1.0, .125, f + .02, 1.24, 'haft', .010); m.bar(.02, f - .03, 1.22, .19, f + .026, 1.30, 'anvil', .014)
+    for x, h in ((.34, .12), (.46, .15)): m.bar(x - .017, f - .008, 1.18 - h, x + .017, f + .008, 1.18, 'steel', .003); m.bar(x - .024, f - .018, 1.17, x + .024, f + .018, 1.295, 'grip_blue', .010)
+    # 상판 위: 바이스에 물린 널빤지
+    x, y = .50, -D; m.bar(x - .12, y + .02, H - .004, x + .12, y + .10, H + .10, 'anvil', .016); m.bar(x - .12, y - .075, H - .06, x + .12, y - .015, H + .10, 'anvil', .016); m.lathe([(0, 0, 'steel2', 0), (.022, 0, 'steel2', 0), (.022, .11, 'steel2', 0), (0, .11, 'steel2', 0)], 6, (0, 0, 0), 0)
+    k = len(m.f) - 18; m.f[k:] = [[V((q.x + x, y - .06 - q.z, q.y + H - .005)) for q in g] for g in m.f[k:]]; m.bar(x - .085, y - .165, H - .017, x + .085, y - .145, H + .007, 'steel2', .004)
+    m.bar(-.56, -.20, H, -.02, -.07, H + .035, 'log', .010, 1); m.sweep([(-.40, -.33, H + .025), (-.14, -.29, H + .025)], UP, .036, .036, 'haft', .008); m.box((-.42, -.333, H + .045), .10, .17, .09, .016, 'top', 1); return m.build('Prop_Workbench')
+
+FURNITURE = [counter, display, pad, lamp, chain, calendar, anvil, barrel, bed, back_door, doorway, workbench]; ITEMS = [sword, dagger, candles, rope, hammer, bow, quiver, shield]
 def outline(me, t):
     """면을 뒤집은 껍데기를 t만큼 부풀린 윤곽선"""
     o = me.copy(); o.name = me.name + '_Outline'; bm = bmesh.new(); bm.from_mesh(me); bm.normal_update(); N = [sum((f.normal for f in v.link_faces), V((0, 0, 0))) for v in bm.verts]

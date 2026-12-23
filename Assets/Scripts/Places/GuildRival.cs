@@ -20,7 +20,7 @@ public class GuildRival : Interactable
     {
         var l = new List<string>();
         if (gm.day <= 7)
-            l.Add("\"아, 그 낡은 전당포를 물려받았다는 애송이가 너로군. 한 달이나 버틸까?\"");
+            l.Add("\"아, 드워프 영감의 낡은 전당포를 넘겨받았다는 모험가가 너로군. 한 달이나 버틸까?\"");
         if (gm.debt > 0)
             l.Add("\"임대료도 못 냈다며? 간판 내릴 때 말해. 물건은 내가 헐값에 쳐 줄 테니.\"");
         if (gm.gold < 50)
@@ -28,7 +28,7 @@ public class GuildRival : Interactable
         if (gm.gold >= 2000)
             l.Add("\"...요즘 돈 좀 번다며. 운이 좋은 거야. 오래 안 가.\"");
         if (gm.shady >= 30)
-            l.Add("\"뒷골목에서 네 이름이 들리더라. 네 아비가 알면 무덤에서 벌떡 일어나겠어.\"");
+            l.Add("\"뒷골목에서 네 이름이 들리더라. 드워프 영감이 알면 고향에서 한달음에 달려오겠어.\"");
         if (gm.trust >= 60)
             l.Add("\"마을 사람들이 네 가게만 찾는다고? 정직한 척은 돈이 안 돼, 두고 봐.\"");
         if (gm.trust < 20)
@@ -36,7 +36,7 @@ public class GuildRival : Interactable
         if (gm.fame >= 30)
             l.Add("\"모험가들 사이에서 네 얘기가 나오더라. 흥, 칼 몇 자루 잘 갈았다고 우쭐대지 마.\"");
         if (gm.guildRank >= 1)
-            l.Add($"\"길드 {GuildMaster.RankNames[gm.guildRank]} 등급? 길드장 비위 맞추는 재주는 아비를 닮았군.\"");
+            l.Add($"\"길드 {GuildMaster.RankNames[gm.guildRank]} 등급? 길드장 비위 맞추는 재주 하나는 타고났군.\"");
         if (gm.guildRank >= 3)
             l.Add("\"미스릴 패라니... 그건 원래 내가 받을 거였어.\"");
 

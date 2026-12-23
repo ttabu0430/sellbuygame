@@ -6,14 +6,17 @@
 규칙: 모두 로우폴리(크고 단순한 모양, 면마다 단색). 인물(드워프·조수·손님·길드 사람들)은 만들지 않음.
 게임 전체가 카툰 칠(두 단계 명암 + 밝고 선명한 색)이고, 검은 윤곽선은 아이템에만 넣어 배경에 묻히지 않게 함.
 가구·건물의 새 재질은 셰이더 `Custom/WorldToon`을 씀 (가구는 이미 바뀐 `Furniture` 재질을 그대로 쓰면 됨).
-새 아이템을 넣는 법: `ArtSource/Props/Scripts/prop_parts.py`에 모양 추가 → `export_unity.py`(`Assets/Objects`의 종류별 폴더에 저장) → `Resources/Items`에 프리팹(재질 `Item_Toon`, `Item_Outline`) → `ItemVisual.cs`의 목록에 한 줄.
+새 아이템을 넣는 법: `ArtSource/Props/Scripts/prop_parts.py`에 모양 추가 → `export_unity.py`(`Assets/Objects`의 종류별 폴더에 저장) → `Resources/Items`에 프리팹(재질 `Item_Toon`, `Item_Outline`) → `ItemVisual.cs`의 `Models` 목록에 한 줄 → 유니티 메뉴 **Game2 > 아이템 그림 다시 찍기** (거래 창·인벤토리 그림이 `Resources/Icons`에 저장됨. 칸 크기가 1×1이 아니면 `ItemIconMaker.cs`의 `Cells`에도 한 줄).
+무기 모양을 늘리는 법: `weapon_variants.py`에 모양 추가 → `export_unity.py` → `Resources/Items`에 프리팹 → `ItemVisual.cs`의 `Looks` 목록 **맨 끝**에 이름 추가 → 아이템 그림 다시 찍기 (저장 기록이 순서 번호로 모양을 기억하므로 중간에 끼워 넣거나 순서를 바꾸지 않음).
+모양은 색만 바꾸지 말고 윤곽부터 다르게, 서양 중세 판타지에 어울리는 것만 만듦.
 
 ## 끝난 것
 - [x] 골목: 벽·문·창문·바닥·지도 그림, 간판, 차양, 상자, 담 (`Assets/Art/Town`)
-- [x] 내 가게 건물 (`Assets/Art/Shop`)
-- [x] 1번 묶음 9개, 2번 묶음 3개와 나무통, 3번 묶음 3개 (`Assets/Objects`, 아이템 프리팹은 `Assets/Resources/Items`)
+- [x] 내 가게 건물 (`Assets/Art/Shop`), 실내 벽: 흙손 자국 회벽(`Shop_Plain_Wall` 재질) + 나무 띠·기둥(`Shop_InsideTrim`)
+- [x] 1번 묶음 9개, 2번 묶음 3개와 나무통, 3번 묶음 3개, 4번 묶음 3개, 5번 묶음 19개, 6번 묶음 4개 (`Assets/Objects`, 아이템 프리팹은 `Assets/Resources/Items`)
+- [x] 무기 모양 50가지 (아래 '무기 모양')
 
-## 만들 모델: 42개 (가구·소품 11, 아이템 31) — 15개 끝남, 27개 남음
+## 만들 모델: 41개 (가구·소품 11, 아이템 30) — 모두 끝남
 
 ### 1. 드워프와 만나는 장면 ~ 첫 장사 (9개)
 - [x] 거래 카운터: 3.0 × 1.0 × 1.0
@@ -38,29 +41,38 @@
 - [x] 뒷문: 1.1 × 2.1 (문짝·손잡이·문틀)
 - [x] 침실 통로 문틀: 1.1 × 2.2
 
-### 4. 제작 (4개)
-- [ ] 작업대: 1.6 × 0.9 × 0.9
-- [ ] 화살통
-- [ ] 방패
-- [ ] 마법북: 모델 1개에 색 4가지 (화염·얼음·번개·치유)
+### 4. 제작 (3개)
+2026-12-23 게임에 넣음 (`Workshop/Workbench`, `Weapons/Quiver`, `Weapons/Shield`). 작업대도 E로 누르는 자리는 원래 있던 보이지 않는 상자(`Workbench`)를 그대로 씀.
+- [x] 작업대: 1.6 × 0.9 × 0.9 (뒤쪽 공구판까지 높이 1.36)
+- [x] 화살통
+- [x] 방패
+- 제외: ~~마법북~~ (2026-12-23 이 게임에서 뺌, 모델·그림 만들지 않음)
 
-### 5. 생필품 (19개)
-- 음식: [ ] 호밀빵 [ ] 소금 주머니 [ ] 치즈 덩이 [ ] 포도주 병 [ ] 훈제 고기 [ ] 말린 생선
-- 생활용품: [ ] 등불 [ ] 무쇠 냄비 [ ] 기름 [ ] 장작 묶음
-- 옷·천: [ ] 양털 담요 [ ] 리넨 천 [ ] 가죽 장화 [ ] 여행용 망토 [ ] 털가죽
-- 도구: [ ] 도끼 [ ] 낫 [ ] 바늘과 실 [ ] 부싯돌
+### 무기 모양 (5종 × 10가지, 41개와 따로 셈)
+2026-12-23 게임에 넣음. 무기가 새로 생길 때 기본 모양과 10가지 가운데 하나로 정해지고 (`Item.look`), 사고팔거나 강화·저장해도 그대로 남음. 겉모습만 다르고 값·능력치는 같음 (능력치는 나중에 정함). 시작 물건은 기본 모양.
+- [x] 검 `Weapons/Swords`: Gladius, Rapier, Executioner, Broken, Claymore, Flame, Falchion, Crystal, Demon, Wing
+- [x] 단검 `Weapons/Daggers`: Rondel, Stiletto, Bat, Sickle, Wide, Breaker, Hunter, Key, Shard, Fang
+- [x] 방패 `Weapons/Shields`: Round, Buckler, Kite, Tower, Hex, Spike, Moon, Wing, Crystal, Scale
+- [x] 활 `Weapons/Bows`: Long, Scroll, Horn, Leaf, Wing, Bone, Bolt, Gear, Snake, Moon
+- [x] 화살통 `Weapons/Quivers`: Leather, Twin, Fur, Birch, Leaf, Hip, Keg, Dragon, Basket, Royal
 
-### 6. 보물 (4개)
-- [ ] 금 목걸이
-- [ ] 여신 석상
-- [ ] 기사단 문장
-- [ ] 은 훈장
+### 5. 생필품 (19개): 2026-12-23 게임에 넣음 (`ArtSource/Props/Scripts/goods.py`, `Blender/Props_Set5.blend`)
+- 음식: [x] 호밀빵 [x] 소금 주머니 [x] 치즈 덩이 [x] 포도주 병 [x] 훈제 고기 [x] 말린 생선
+- 생활용품: [x] 등불 [x] 무쇠 냄비 [x] 기름 [x] 장작 묶음
+- 옷·천: [x] 양털 담요 [x] 리넨 천 [x] 가죽 장화 [x] 여행용 망토 [x] 털가죽
+- 도구: [x] 도끼 [x] 낫 [x] 바늘과 실 [x] 부싯돌
+
+### 6. 보물 (4개): 2026-12-23 게임에 넣음 (`ArtSource/Props/Scripts/treasures.py`, `Blender/Props_Set6.blend`)
+- [x] 금 목걸이
+- [x] 여신 석상
+- [x] 기사단 문장
+- [x] 은 훈장
 
 ## 모델을 새로 만들지 않는 작업
 - [x] 마당 주변: 가게 앞을 넓은 광장으로 트고, 동쪽 길과 북쪽 골목을 냄. 집은 조금씩 어긋나게 놓음 (씬의 `Yard_Surround`, 바닥은 `Plaza_Floor`)
-- [x] 하늘: 파란 하늘과 뭉게구름 (`Assets/Materials/Outside/Sky.mat`)
-- [ ] 손님 자리 표시: 가게 앞 초록 원판. 숨기거나 바꿈
-- [ ] 아이템 그림 34개: 가판대·인벤토리에서 색칠한 네모로 보임. 모델을 만든 뒤 그 모델을 찍어서 씀
+- [x] 하늘: 시간에 따라 변하는 하늘, 흘러가는 구름, 별과 달 (`SkyTime`, `Assets/Materials/Outside/Sky.mat`)
+- [x] 손님 자리 표시: 가게 앞 초록 원판을 숨김 (씬의 `Outside/CustomerSpot`, 그림만 꺼서 다시 켤 수 있음)
+- [x] 아이템 그림 30개: 무기 5종(모양 55가지)·생필품 21개·보물 4개, 모두 80장 (2026-12-23)
 
 ## 나중에 (장소 6곳, 아직 만들지 않기로 함)
 모두 10 × 3 × 10 상자 방이고, 방마다 벽·바닥과 돌아가는 문이 있음. 그 밖의 가구:

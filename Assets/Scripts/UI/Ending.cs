@@ -165,6 +165,7 @@ public class Ending : MonoBehaviour
         if (GUI.Button(new Rect(W / 2 - 140, y, 280, 60), "타이틀로", new GUIStyle(GUI.skin.button) { fontSize = 26 }))
         {
             Time.timeScale = 1f;
+            if (gm != null) SaveSystem.Save(gm); // 장면이 사라지기 전에 자동 저장
             SceneManager.LoadScene("Title");
         }
         UIScale.Reset();

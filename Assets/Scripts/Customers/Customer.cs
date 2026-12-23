@@ -10,7 +10,7 @@ public enum CustomerRole
     Guard,  // 장물 검사 (경비병)
     Beggar, // 구걸 (거지)
     Rumor,  // 이야기만 하고 감. 처음 듣는 장소(도박장·경매장)를 알려 줌
-    Order,  // 마법북을 미리 주문하고 감 (마법사). 정한 날 찾으러 옴
+    Order,  // 강화한 무기를 미리 주문하고 감 (모험가). 정한 날 찾으러 옴
 }
 
 // 전당표: 맡아 둔 물건과 갚을 돈
@@ -23,13 +23,22 @@ public class PawnTicket
     public bool willReturn;  // 정말 찾으러 올지 (안 오면 물건이 가게 소유)
 }
 
-// 마법북 예약 주문: 정한 날 그 책을 비싸게 사러 옴
-public class BookOrder
+// 무기 예약 주문: 정한 날 그 무기(강화 단계까지 딱 맞는 것)를 비싸게 사러 옴
+public class WeaponOrder
 {
-    public string book;      // 책 이름 (예: 치유 마법북)
+    public string weapon;    // 무기 이름 (예: 검)
+    public int level;        // 강화 단계 (1~2)
     public string owner;     // 주문한 손님 이름
     public int dueDay;       // 찾으러 오는 날
     public float priceFactor; // 시세 대비 쳐 주는 비율
+
+    public string Name => $"{weapon} +{level}";
+    public bool Matches(Item i) => i != null && i.recipe.type == ItemType.Weapon && i.recipe.name == weapon && i.level == level;
+    public int Pay(GameManager gm)
+    {
+        var r = gm.weapons.Find(w => w.name == weapon);
+        return r != null ? Mathf.RoundToInt(new Item(r, level).SellPrice * priceFactor) : 0;
+    }
 }
 
 // 손님 한 명: 걸어와서 카운터 앞에서 거래가 끝날 때까지 기다림
@@ -41,7 +50,7 @@ public class Customer : MonoBehaviour
     public string displayName; // 화면에 보이는 이름 (변장하면 종류와 다름)
     public string remark = ""; // 말풍선 끝 한마디 (예: 급처분!)
     public string pitch;       // 카운터에 도착하면 한 번 하는 말 (값을 모르는 손님의 능청스러운 한마디)
-    [System.NonSerialized] public bool preferBag; // 사 갈 물건을 고를 때 인벤토리 것을 먼저 (둘째 날 튜토리얼 손님: 어젯밤 강화한 무기)
+    [System.NonSerialized] public bool preferBag; // 사 갈 물건을 고를 때 강화한 것·인벤토리 것을 먼저 (둘째 날 튜토리얼 손님: 어젯밤 강화한 무기)
     public float walkSpeed = 5f; // 입구에서 카운터까지 약 8.5m → 1.7초 (2.5일 땐 3.4초라 답답했음)
 
     // 판매·전당: 물건과 부르는 값(전당은 빌려 달라는 돈), 흥정 최저선
@@ -67,8 +76,8 @@ public class Customer : MonoBehaviour
     // 특수
     public bool royal;          // 정체를 숨긴 왕족
     public PawnTicket ticket;   // 되찾으러 온 전당표
-    public BookOrder order;     // 주문하러 온(Order) 또는 주문한 책을 찾으러 온(pickup) 마법북 주문
-    public bool pickup;         // 주문한 책을 찾으러 온 손님 (못 주면 신뢰가 깎임)
+    public WeaponOrder order;   // 주문하러 온(Order) 또는 주문한 무기를 찾으러 온(pickup) 예약 주문
+    public bool pickup;         // 주문한 무기를 찾으러 온 손님 (못 주면 신뢰가 깎임)
     public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
     public bool unaware;  // 파는 물건의 값을 모름 (강화 단계를 모르고 +0 값으로 싸게 팖). CustomerTypes.UnawareSeller
     public bool examined; // 이 손님의 물건을 살펴봤는가 (한 번만)

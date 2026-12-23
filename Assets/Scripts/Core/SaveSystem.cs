@@ -28,6 +28,7 @@ public static class SaveSystem
         public int level, count = 1, x, y;
         public bool stolen, fake, rotated, appraised, certified;
         public int cost = -1; // 들인 돈 (모르면 -1)
+        public int look;      // 겉모양 번호 (옛 기록엔 없음 → 0 기본 모양)
     }
 
     [System.Serializable]
@@ -42,8 +43,8 @@ public static class SaveSystem
     [System.Serializable]
     public class OrderData
     {
-        public string book, owner;
-        public int dueDay;
+        public string weapon, owner; // 옛 기록의 마법북 주문은 weapon이 비어 있음 → 불러올 때 빠짐
+        public int level, dueDay;
         public float priceFactor;
     }
 
@@ -86,7 +87,7 @@ public static class SaveSystem
         public List<StandData> stands = new List<StandData>();
         public ItemData anvil;                           // 모루 위 무기 (없으면 recipe가 빈 칸)
         public List<TicketData> tickets = new List<TicketData>();
-        public List<OrderData> orders = new List<OrderData>();   // 마법북 예약 주문
+        public List<OrderData> orders = new List<OrderData>();   // 무기 예약 주문
     }
 
     // 불러온 기록 중 씬 물건(진열대·모루·전당표)에 넣을 부분. GameManager.Start에서 LoadWorld로 넣음
@@ -167,7 +168,11 @@ public static class SaveSystem
             foreach (var t in cm.tickets)
                 d.tickets.Add(new TicketData { item = ToData(t.item), owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
             foreach (var o in cm.orders)
-                d.orders.Add(new OrderData { book = o.book, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
+                d.orders.Add(new OrderData { weapon = o.weapon, level = o.level, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
+            // 주문한 무기를 찾으러 와 있는 손님: 주문은 목록에서 빠져 있으므로 같이 저장 (불러오면 그 손님이 다시 옴)
+            var visitor = cm.Current;
+            if (visitor != null && visitor.pickup)
+                d.orders.Add(new OrderData { weapon = visitor.order.weapon, level = visitor.order.level, owner = visitor.order.owner, dueDay = visitor.order.dueDay, priceFactor = visitor.order.priceFactor });
             // 지금 거래 중인 진열품 손님이 있으면 그 물건은 아직 진열대에 있으므로 이미 저장됨
         }
 
@@ -319,7 +324,7 @@ public static class SaveSystem
                 cm.orders.Clear();
                 if (d.orders != null)
                     foreach (var o in d.orders)
-                        cm.orders.Add(new BookOrder { book = o.book, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
+                        if (gm.weapons.Exists(w => w.name == o.weapon)) cm.orders.Add(new WeaponOrder { weapon = o.weapon, level = o.level, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
             }
         }
         Ready = true;
@@ -350,7 +355,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost,
+        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -358,7 +363,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look };
         if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
         return it;
     }
