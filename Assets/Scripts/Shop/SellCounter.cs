@@ -502,7 +502,7 @@ public class SellCounter : Interactable
 
     // 경비병 검사 (fineMul배: 뇌물이 들키면 2배)
     // - 장물: 가방에서 압수 + 벌금 (가진 만큼만)
-    // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (월요일 정산에 들어감)
+    // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (다음 정산에 들어감)
     void Inspect(Customer c, int fineMul)
     {
         var gm = GM;

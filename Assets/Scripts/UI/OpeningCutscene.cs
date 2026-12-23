@@ -114,7 +114,8 @@ public class OpeningCutscene : MonoBehaviour
         yield return WalkPath(Alley, false, -1);
         // 골목 끝에서 지도를 펼쳐 봄
         map = ShowMap();
-        yield return Say(Me, "분명 이 근처인데...");
+        yield return Say(Me, "이쯤일 텐데...");
+        yield return Say(Me, "아니, 지도를 왜 이렇게 못 그린 거야?\n이게 집이야, 감자야?");
         Destroy(map);
         // 2) 골목을 돌아 나오면 가게가 보임 (나오는 길에 가게 쪽으로 고개를 돌리며 이어서 걸음)
         yield return WalkPath(Alley2, true, Alley2SeeShop);
@@ -139,7 +140,7 @@ public class OpeningCutscene : MonoBehaviour
         yield return Say(Helper, $"안녕하세요, 사장님! 저는 {FirstDaysGuide.AssistantName}예요.\n모르는 게 있으면 제가 다 가르쳐 드릴게요!");
         yield return Say(Dwarf, "이 녀석 보게, 벌써부터 신이 났구먼.");
         yield return Say(Helper, "드워프님, 고향 가시면 술 좀 줄이세요!");
-        yield return Say(Dwarf, $"끝까지 잔소리구먼.\n임대료는 {Calendar.StartMonth}월 {WeeklyBill.FirstPayDay}일부터 매주 월요일 아침에 내면 되네.");
+        yield return Say(Dwarf, $"끝까지 잔소리구먼.\n임대료는 {Calendar.StartMonth}월 {WeeklyBill.FirstPayDay}일부터 3주마다 월요일 아침에 내면 되네.\n세금은 달마다 마지막 날에 따로 걷어 가고.");
         yield return Say(Dwarf, "자, 열쇠 받게. 어디 보자...\n어느 게 창고 열쇠였더라...");
         yield return Say(Helper, "그거 제가 다 표시해 뒀어요.");
         yield return Say(Dwarf, "허허, 그럼 됐구먼.\n잘 지내게. 언젠간 한 번 들를지도 모르겄네.");
@@ -237,7 +238,7 @@ public class OpeningCutscene : MonoBehaviour
         map.transform.localPosition = new Vector3(0, 0.02f, 0.5f); // 대화 상자에 가리지 않게 화면 가운데쯤
         map.transform.localRotation = Quaternion.Euler(25f, 0, 0); // 위쪽이 조금 멀게 (손에 든 것처럼)
         map.transform.localScale = new Vector3(0.36f, 0.26f, 0.004f);
-        Paint.Set(map, new Color(0.85f, 0.78f, 0.6f));
+        OpeningMapPicture.Apply(map); // 간단한 골목 지도 그림
         return map;
     }
 

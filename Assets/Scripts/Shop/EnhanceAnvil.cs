@@ -37,6 +37,8 @@ public class EnhanceAnvil : Interactable
     bool swinging;
 
     const float RestAngle = -65f; // 망치를 들어 올린 각도
+    const float LiftTime = 0.45f;  // 누운 망치를 들어 올리는 (내려놓는) 시간
+    float lift;                   // 0 = 모루 위에 누움, 1 = 들어 올림
 
     // +0→+1 90%, 단계마다 12%씩 감소, 최저 10% (78 · 66 · 54 · 42 · 30 · 18 · 10%)
     // 평균 망치질: +3 약 4번, +5 약 10번, +7 약 64번 (옛 규칙은 3 · 6.5 · 14번)
@@ -99,7 +101,7 @@ public class EnhanceAnvil : Interactable
     public void Hit()
     {
         var gm = GameManager.Instance;
-        if (swinging) return;
+        if (swinging || lift < 1f) return; // 망치를 아직 들어 올리는 중
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         int price = GoldFor(slot);
@@ -268,31 +270,37 @@ public class EnhanceAnvil : Interactable
         return clip;
     }
 
-    // 임시 도형으로 만든 망치: 손잡이 끝을 축으로 회전
+    // 큰 망치(Resources/Items/Hammer): 손잡이 끝이 원점이고 앞(+Z)으로 1m 뻗어 머리가 달림. 손잡이 끝을 축으로 회전
     void BuildHammer()
     {
-        float top = transform.position.y + transform.lossyScale.y / 2;
-        float reach = transform.lossyScale.z / 2 + 0.15f;
+        var hammer = Instantiate(Resources.Load<GameObject>("Items/Hammer"));
+        hammer.name = "Hammer";
+        hammerPivot = hammer.transform;
+        PoseHammer();
+    }
 
-        hammerPivot = new GameObject("HammerPivot").transform;
-        hammerPivot.position = new Vector3(transform.position.x, top + 0.25f, transform.position.z - reach);
-        hammerPivot.rotation = Quaternion.identity;
+    // 모루 화면을 열면 누워 있던 망치가 들어 올린 자리로, 닫으면 다시 모루 위로
+    // (첫날 밤 강화 수업의 대화 중에는 시간이 멈추므로 unscaled로 움직임)
+    void Update()
+    {
+        float goal = AnvilPanel.IsOpen ? 1f : 0f;
+        if (swinging || lift == goal) return;
+        lift = Mathf.MoveTowards(lift, goal, Mathf.Min(Time.unscaledDeltaTime, 0.05f) / LiftTime);
+        PoseHammer();
+    }
 
-        var handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(handle.GetComponent<Collider>());
-        handle.transform.SetParent(hammerPivot, false);
-        handle.transform.localPosition = new Vector3(0, 0, reach / 2);
-        handle.transform.localEulerAngles = new Vector3(90, 0, 0);
-        handle.transform.localScale = new Vector3(0.05f, reach / 2, 0.05f);
-        Paint.Set(handle, new Color(0.45f, 0.3f, 0.15f));
+    void PoseHammer()
+    {
+        const float Reach = 1f;        // 손잡이 끝에서 머리 가운데까지
+        const float StrikeUp = 0.36f;  // 내려쳤을 때 머리 아래쪽이 무기에 닿는 높이
+        Vector3 top = transform.position + Vector3.up * transform.lossyScale.y / 2;
+        float t = Mathf.SmoothStep(0, 1, lift);
 
-        var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Destroy(head.GetComponent<Collider>());
-        head.transform.SetParent(hammerPivot, false);
-        head.transform.localPosition = new Vector3(0, 0, reach);
-        head.transform.localScale = new Vector3(0.3f, 0.15f, 0.15f);
-        Paint.Set(head, new Color(0.3f, 0.3f, 0.33f));
-
-        hammerPivot.localEulerAngles = new Vector3(RestAngle, 0, 0);
+        // 누운 자세: 머리를 옆으로 눕히고 손잡이 끝은 모루에 닿게 살짝 낮춤. 무기가 놓여 있으면 그 위에 얹음
+        float under = 0;
+        if (visual != null) foreach (var r in visual.GetComponentsInChildren<Renderer>()) under = Mathf.Max(under, r.bounds.max.y - top.y);
+        Vector3 lie = top + new Vector3(0.06f, 0.06f + under, -0.72f);
+        hammerPivot.position = Vector3.Lerp(lie, top + new Vector3(0, StrikeUp, -Reach), t);
+        hammerPivot.rotation = Quaternion.Slerp(Quaternion.Euler(-4f, -6f, 90f), Quaternion.Euler(RestAngle, 0, 0), t);
     }
 }

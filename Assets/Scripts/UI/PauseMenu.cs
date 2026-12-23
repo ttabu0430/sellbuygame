@@ -131,7 +131,8 @@ public class PauseMenu : MonoBehaviour
                 : $"<size=18>{Calendar.DateString(d.day)} {(d.night ? "밤" : "낮")} · {d.day}일차 · {d.gold} G   <color=#bbbbbb>{d.savedAt}</color></size>";
 
             // 저장: 자동 칸은 못 누름 / 불러오기: 빈 칸은 못 누름
-            GUI.enabled = saving ? !auto : d != null;
+            // 확인 창이 떠 있으면 뒤의 칸은 모두 못 누름 (먼저 그린 버튼이 클릭을 가져가서 다른 칸에 저장됐음)
+            GUI.enabled = confirmSlot < 0 && (saving ? !auto : d != null);
             if (auto) GUI.color = new Color(1f, 0.9f, 0.6f);
             if (GUI.Button(new Rect(x, y, w, h), $"{head}\n{body}", slotStyle))
             {
@@ -147,7 +148,9 @@ public class PauseMenu : MonoBehaviour
         y += 8;
         if (!string.IsNullOrEmpty(notice)) { GUI.Label(new Rect(0, y, UIScale.W, 30), notice, noteStyle); }
         y += 40;
+        GUI.enabled = confirmSlot < 0;
         if (GUI.Button(new Rect(cx - 100, y, 200, 50), "뒤로 (Esc)", button)) { page = Page.Main; confirmSlot = -1; }
+        GUI.enabled = true;
 
         if (confirmSlot >= 0) DrawConfirm(saving);
     }

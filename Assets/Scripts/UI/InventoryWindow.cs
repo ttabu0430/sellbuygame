@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
-// 칸 인벤토리 창 (16×10칸) + 가게 재고 창 (가판대, 10×6칸)
+// 칸 인벤토리 창 (12×8칸) + 가게 재고 창 (가판대, 12×8칸)
 // - 가게 영업 중(TradePanel)·모루 화면에는 오른쪽 아래에 항상 열려 있음. 가판대는 그 위에 같이 보임
 // - 영업 중엔 카운터 손님이 원하는 물건에 테두리를 쳐 줌 (가방·가판대 모두)
 // - 일반 상점 주인을 바라볼 때는 오른쪽 아래에 작게 자동 표시 (보기 전용, 가방만)
@@ -339,11 +339,13 @@ public class InventoryWindow : MonoBehaviour
             : "";
         float gw = bagView.grid.width;
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 8, gw, 24), line, info);
-        GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 34, gw, 24),
-            Picking ? "클릭해서 고르기 · Esc 취소"
+        string help = Picking ? "클릭해서 고르기 · Esc 취소"
             : AnvilPanel.IsOpen ? "모루 위에 끌어 놓기=강화 · 우클릭=정리 · R 돌리기"
             : TradePanel.IsOpen ? "손님에게 끌어 놓기=판매 · 우클릭=정리 · R 돌리기"
-                                : "끌어서 옮기기 · 우클릭=정리 · R 돌리기 · Tab 닫기", info); // 창 너비에 들어가게 짧게
+                                : "끌어서 옮기기 · 우클릭=정리 · R 돌리기 · Tab 닫기";
+        var helpStyle = new GUIStyle(info);
+        while (helpStyle.fontSize > 11 && helpStyle.CalcSize(new GUIContent(help)).x > gw) helpStyle.fontSize--; // 창이 좁으면 글자를 줄여 다 보이게
+        GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 34, gw, 24), help, helpStyle);
     }
 
     // 오른쪽 클릭 팝업: [위로 정리] 큰 것부터·작은 것부터 / [아래로 정리] 큰 것부터·작은 것부터 (+ 물건 위였으면 돌리기). 메뉴 밖을 누르면 닫힘

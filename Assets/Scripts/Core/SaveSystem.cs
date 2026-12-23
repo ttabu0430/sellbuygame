@@ -223,6 +223,8 @@ public static class SaveSystem
         pending = null;
         int slot = loadSlot;
         loadSlot = 0;
+        FirstDaysGuide.ResetTalk(); // 앞 게임에서 하던 조수의 말이 이어지지 않게
+        DailyGoals.ResetDay();
 
         // 칸이 생기기 전 기록(save.json)은 자동 저장 칸으로 옮김
         if (File.Exists(OldPath) && !File.Exists(SlotPath(0)))
@@ -263,11 +265,12 @@ public static class SaveSystem
         }
 
         gm.bag.Clear();
+        var overflow = new List<Item>(); // 가방이 작아져(옛 기록) 안 들어가는 물건은 가판대로 옮김
         for (int i = 0; i < d.bag.Count; i++)
         {
             var it = FromData(gm, d.bag[i]);
             if (it == null) continue; // 없어진 아이템 종류는 건너뜀
-            if (!gm.Fits(it, it.x, it.y, it.rotated, null)) { if (!gm.CanFit(it)) continue; gm.AddItem(it); }
+            if (!gm.Fits(it, it.x, it.y, it.rotated, null)) { if (!gm.CanFit(it)) { overflow.Add(it); continue; } gm.AddItem(it); }
             else gm.bag.Add(it);
         }
         gm.shelf.Clear();
@@ -278,6 +281,7 @@ public static class SaveSystem
             if (!gm.Fits(it, it.x, it.y, it.rotated, null, gm.shelf)) { if (!gm.AddToShelf(it)) continue; }
             else gm.shelf.Add(it);
         }
+        foreach (var it in overflow) gm.AddToShelf(it);
         pending = d;
         // 옛 방식(PlayerPrefs) 기록에는 물건이 없음 → 시작 물건을 줌 (안 주면 첫날 팔 게 없음)
         if (legacy && gm.bag.Count == 0) gm.GiveStartingKit();

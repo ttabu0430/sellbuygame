@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 제작 안내서: G 키(또는 모루 화면의 '제작 안내서' 버튼)로 여는 창
-//  - 작업대·연금술 항아리 제작법, 강화 모루 망치질 비용
+//  - 작업대 제작법, 강화 모루 망치질 비용
 //  - 예전 합성 안내서(합성 루트·도감·특수 조합)는 합성 계열과 함께 지웠음. 코드 이름은 EvolutionGuide 그대로
 public class EvolutionGuide : MonoBehaviour
 {
@@ -107,9 +107,6 @@ public class EvolutionGuide : MonoBehaviour
         var gm = GameManager.Instance;
         y = Header(x, y, w, $"작업대 — 무기 제작 ({GameManager.CraftMinutes}분)");
         foreach (var r in gm.weapons) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}  <size=15>(시세 {r.sellPrice} G)</size>");
-
-        y = Header(x, y, w, $"연금술 항아리 — 마법북 ({GameManager.BookMinutes}분)");
-        foreach (var r in gm.books) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}");
 
         y = Header(x, y, w, "강화 모루 — 망치질 1번 비용 (무기 기본 시세 기준, 지금 단계별)");
         for (int lv = 0; lv < EnhanceAnvil.CostRate.Length; lv++)

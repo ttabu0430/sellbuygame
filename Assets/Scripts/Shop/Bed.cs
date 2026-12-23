@@ -33,9 +33,10 @@ public class Bed : PanelStation
         Row(ref y, x, w, "가장 크게 남긴 거래", gm.bestDeal == "" ? "<color=#aaa>없음</color>"
             : $"{gm.bestDeal}  {(gm.bestProfit >= 0 ? $"<color=#9f9>+{gm.bestProfit} G</color>" : $"<color=#f99>{gm.bestProfit} G</color>")}");
         y += 10;
-        Row(ref y, x, w, "다음 주간 정산", BillText(gm));
+        Row(ref y, x, w, "다음 임대료", RentText(gm));
+        Row(ref y, x, w, "다음 세금", TaxText(gm));
         if (DayEvents.HudTag(gm) != "") Row(ref y, x, w, "오늘의 사건", DayEvents.HudTag(gm));
-        Row(ref y, x, w, "이번 주 가게 매출", $"{gm.weekSales} G   <size=16><color=#aaa>(월요일 세금은 이 매출로 매겨요)</color></size>");
+        Row(ref y, x, w, "이번 달 가게 매출", $"{gm.weekSales} G   <size=16><color=#aaa>(월말 세금은 이 매출로 매겨요)</color></size>");
 
         if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), "잠자기 (다음 날 아침으로)", Button(22)))
         {
@@ -63,17 +64,25 @@ public class Bed : PanelStation
         y += 38;
     }
 
-    // 다음 월요일까지 며칠, 낼 돈 (임대료 + 이번 주 매출의 세금 + 밀린 빚)
-    static string BillText(GameManager gm)
+    // 다음 임대료: 언제, 얼마 (밀린 빚은 다음 정산에 같이 냄)
+    static string RentText(GameManager gm)
+    {
+        int next = WeeklyBill.NextRentDay(gm.day + 1);
+        return $"{When(gm, next)} · {WeeklyBill.RentFor(next)} G" + (gm.debt > 0 ? $" + 밀린 돈 {gm.debt} G" : "");
+    }
+
+    // 다음 세금: 언제, 지금까지 매출로 치면 얼마
+    static string TaxText(GameManager gm)
     {
         var bill = WeeklyBill.Instance;
         if (bill == null) return "-";
-        int next = gm.day + 1;
-        while (!WeeklyBill.IsMonday(next)) next++;
-        int days = next - gm.day;
-        string when = days == 1 ? "내일 아침" : $"{days}일 뒤 월요일";
-        if (next < WeeklyBill.FirstPayDay) return $"{when} · 아직 면제 (첫 납부 {Calendar.DateString(WeeklyBill.FirstPayDay)})";
-        int tax = Mathf.RoundToInt(gm.weekSales * bill.taxRate * (next < WeeklyBill.FirstPayDay + 7 ? WeeklyBill.FirstWeekTaxMul : 1f));
-        return $"{when} · 임대료 {WeeklyBill.RentFor(next)} G + 세금 약 {tax} G" + (gm.debt > 0 ? $" + 밀린 돈 {gm.debt} G" : "");
+        return $"{When(gm, WeeklyBill.NextTaxDay(gm.day + 1))} · 지금까지 매출로 약 {bill.TaxNow(gm)} G";
+    }
+
+    static string When(GameManager gm, int day)
+    {
+        var d = Calendar.ToDate(day);
+        int days = day - gm.day;
+        return days == 1 ? "내일 아침" : $"{d.month}월 {d.date}일 ({days}일 뒤)";
     }
 }

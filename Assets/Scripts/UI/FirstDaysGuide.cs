@@ -140,7 +140,7 @@ public static class FirstDaysGuide
             done = g => g.stats.storeBuys > 0 },
         new Step { // 9 마무리 (말만 하고 끝)
             talk = new[] { "이제 기본은 다 배우셨어요!",
-                           "이제 혼자서도 잘하실 거예요.\n월요일마다 내는 임대료만 잊지 마세요!" },
+                           "이제 혼자서도 잘하실 거예요.\n3주마다 내는 임대료랑 월말 세금만 잊지 마세요!" },
             goal = g => "",
             target = g => default,
             ready = g => !TradePanel.IsOpen,
@@ -290,6 +290,20 @@ public static class FirstDaysGuide
     static string extraArrow;
     public static void SayAt(string ui, params string[] lines) => extra.Enqueue((lines, ui));
     public static string ExtraArrow => extraTalk ? extraArrow : null;
+
+    // 새 게임·불러오기 때 (SaveSystem.Load): 앞 게임에서 하던 말을 지움. static이라 씬을 다시 열어도 남아 있음
+    public static void ResetTalk()
+    {
+        Talking = false;
+        talkedStep = -1;
+        page = 0;
+        lesson = 0;
+        extraTalk = false;
+        extraArrow = null;
+        extra.Clear();
+        ReactText = null;
+        ReactUntil = reactNext = 0;
+    }
 
     static bool OtherWindow => OpeningCutscene.Playing || (GameManager.Instance != null && GameManager.Instance.pendingIntro) || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || TravelMenu.IsOpen;
 

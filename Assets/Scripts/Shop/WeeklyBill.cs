@@ -1,23 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 주간 정산: 매주 월요일 아침(잠에서 깬 직후) 가게 임대료 + 세금을 한 번에 냄
-// - 임대료: 첫 납부 50 G(세금 절반), 16일 150 G부터 매주 50 G씩 올라 최대 400 G (RentFor)
-// - 세금: 지난주(월~일) 가게 카운터 매출의 일정 비율. 암시장·일반 상점에서 판 돈은 매출에 안 들어감
-// - 첫 납부는 FirstPayDay(10월 9일 월요일)부터. 그 전 월요일(10월 2일)에는 안내만 함
-// - 못 낸 돈은 빚으로 쌓이고 매주 이자가 붙음. seizeAfter주 연속 못 내면 가방·진열대의 가장 비싼 물건을 압류
+// 정산 (클래스 이름은 예전 이름 WeeklyBill 그대로): 아침(잠에서 깬 직후)에 냄
+// - 임대료: 10월 23일(월)부터 3주마다 월요일 (10/23 · 11/13 · 12/4 · 12/25). 400 G → 900 G → 1,200 G (그 뒤 1,200 G)
+//   (예전 매주 임대료를 3주씩 묶은 것과 같은 돈: 50+150+200 · 250+300+350 · 400×3)
+// - 세금: 매달 마지막 날 아침 (10/31 · 11/30 · 12/31). 지난 세금 뒤로 쌓인 가게 카운터 매출의 10% (gm.weekSales: 이름만 예전 그대로)
+//   암시장·일반 상점에서 판 돈은 매출에 안 들어감
+// - 첫 임대료 전에는 안내만 함 (둘째 날 아침 · 첫 임대료 전날)
+// - 못 낸 돈은 빚으로 쌓이고 정산 때마다 이자가 붙음. seizeAfter번 연속 못 내면 가방·진열대의 가장 비싼 물건을 압류
 public class WeeklyBill : MonoBehaviour
 {
     public static WeeklyBill Instance { get; private set; }
 
-    public const int RentStart = 100, RentStep = 50, RentMax = 400; // 임대료: 100 G + 50 G × 지난 주 수 (16일 150 G, 23일 200 G …), 최대 400 G. 첫 납부만 FirstWeekRent
-    public const int FirstWeekRent = 50;          // 첫 납부만 임대료 할인 (첫 주를 조금 여유롭게)
-    public const float FirstWeekTaxMul = 0.5f;    // 첫 납부만 세금 절반
+    public static readonly int[] RentTable = { 400, 900, 1200 }; // 몇 번째 임대료인지에 따라 (마지막 값이 계속)
+    public const int RentEvery = 21;              // 임대료 간격 (3주)
+    public const int FirstPayDay = 23;            // 첫 임대료 (23일차 = 10월 23일 월요일)
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율
-    [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (매주)
-    public const int FirstPayDay = 9;             // 첫 납부일 (9일차 = 10월 9일 월요일)
-    public int seizeAfter = 2;                    // 몇 주 연속 못 내면 압류하는지
-    public const float GraceRatio = 0.2f;         // 못 낸 돈이 이번 주 청구액(임대료+세금)의 이 비율 이하면 밀린 주로 안 셈
+    [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (정산 때마다)
+    public int seizeAfter = 2;                    // 몇 번 연속 못 내면 압류하는지
+    public const float GraceRatio = 0.2f;         // 못 낸 돈이 이번 청구액(임대료+세금)의 이 비율 이하면 밀린 걸로 안 셈
 
     string report;                                // 아침에 보여 줄 정산 결과 (null이면 안 보임)
     public static bool IsOpen => Instance != null && Instance.report != null;
@@ -25,47 +26,45 @@ public class WeeklyBill : MonoBehaviour
     void Awake() => Instance = this;
 
     public static bool IsMonday(int day) => Calendar.ToDate(day).weekday == 1;
+    public static bool IsRentDay(int day) => day >= FirstPayDay && (day - FirstPayDay) % RentEvery == 0;
+    public static bool IsTaxDay(int day) => Calendar.ToDate(day + 1).date == 1; // 달의 마지막 날
+    public static int NextRentDay(int day) { int d = Mathf.Max(day, FirstPayDay); while (!IsRentDay(d)) d++; return d; }   // day 당일 포함
+    public static int NextTaxDay(int day) { int d = day; while (!IsTaxDay(d)) d++; return d; }
 
-    // 그 월요일에 낼 임대료
-    public static int RentFor(int day) =>
-        day < FirstPayDay + 7 ? FirstWeekRent
-        : Mathf.Min(RentMax, RentStart + RentStep * ((day - FirstPayDay) / 7));
+    // 그날 낼 임대료
+    public static int RentFor(int day) => RentTable[Mathf.Clamp((Mathf.Max(day, FirstPayDay) - FirstPayDay) / RentEvery, 0, RentTable.Length - 1)];
+    public int TaxNow(GameManager gm) => Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm)); // 지금까지 쌓인 매출의 세금 (왕녀 효과: 10% 할인)
 
     // 잠에서 깬 직후 GameManager.Sleep이 부름
     public void OnMorning(GameManager gm)
     {
-        // 첫 납부 전날(일요일) 아침: 조수가 낼 돈과 가진 돈을 알려 줌 (튜토리얼이 끝났어도)
+        // 둘째 날 아침: 임대료·세금 내는 날 안내 (튜토리얼 중이면 조수가 대화 상자로)
+        if (gm.day == 2)
+        {
+            if (!FirstDaysGuide.Done(gm))
+                FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
+                    $"참, 드워프님 말씀대로 임대료는 {Calendar.StartMonth}월 {FirstPayDay}일부터\n3주마다 월요일 아침에 내요. 첫 임대료는 {RentFor(FirstPayDay)} G예요.",
+                    $"세금은 따로, 달마다 마지막 날 아침에\n그달 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%를 내요. 첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이에요.");
+            else
+                Show($"<b>알림</b>\n\n임대료: {Calendar.DateString(FirstPayDay)}부터 3주마다 월요일 아침\n" +
+                     $"({string.Join(" → ", System.Array.ConvertAll(RentTable, r => r + " G"))})\n\n" +
+                     $"세금: 달마다 마지막 날 아침, 그달 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%");
+        }
+        // 첫 임대료 전날 아침: 조수가 낼 돈과 가진 돈을 알려 줌 (튜토리얼이 끝났어도)
         if (gm.day == FirstPayDay - 1)
         {
-            int tax = Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm) * FirstWeekTaxMul);
-            int need = gm.debt + FirstWeekRent + tax;
+            int need = gm.debt + RentFor(FirstPayDay);
             FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
-                $"임대료 {FirstWeekRent} G에, 세금은 이번 주 매출로 치면 {tax} G쯤이에요.\n모두 {need} G 정도 필요해요. (오늘 더 팔면 세금도 조금 늘어요)",
+                $"임대료 {RentFor(FirstPayDay)} G" + (gm.debt > 0 ? $"에 밀린 돈 {gm.debt} G까지 모두 {need} G" : "") + "가 필요해요.",
                 gm.gold >= need ? $"지금 {gm.gold} G 있으니까 충분해요!" : $"지금 {gm.gold} G라서, {need - gm.gold} G쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
         }
-        if (!IsMonday(gm.day)) return;
-
-        if (gm.day < FirstPayDay)
-        {
-            if (gm.day + 7 >= FirstPayDay && !FirstDaysGuide.Done(gm))
-                // 튜토리얼 동안(둘째 날)은 알림 창 대신 조수가 대화 상자로 알려 줌
-                FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
-                    $"참, 드워프님 말씀대로 {Calendar.StartMonth}월 {FirstPayDay}일부터\n매주 월요일 아침에 임대료와 세금을 내야 해요.",
-                    $"첫 주는 할인이라 임대료 {FirstWeekRent} G에, 세금은 절반(지난주 매출의 {Mathf.RoundToInt(taxRate * 50)}%)만 내면 돼요.\n그다음 주부터는 {RentFor(FirstPayDay + 7)} G에서 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
-            else if (gm.day + 7 >= FirstPayDay)
-                Show($"<b>알림</b>\n\n다음 주 월요일({Calendar.DateString(FirstPayDay)})부터\n" +
-                     $"매주 월요일 아침에 임대료와 세금을 걷습니다.\n\n" +
-                     $"첫 주는 할인: 임대료 {FirstWeekRent} G + 세금 절반 (지난주 가게 매출의 {Mathf.RoundToInt(taxRate * 50)}%)\n" +
-                     $"그다음 주부터 임대료 {RentFor(FirstPayDay + 7)} G에서 매주 {RentStep} G씩 올라요 (최대 {RentMax} G).");
-            gm.weekSales = 0; // 면제 기간 매출은 세금에 안 들어감
-            return;
-        }
-        Settle(gm);
+        bool rent = IsRentDay(gm.day), tax = IsTaxDay(gm.day);
+        if (rent || tax) Settle(gm, rent, tax);
     }
 
-    void Settle(GameManager gm)
+    void Settle(GameManager gm, bool rentDue, bool taxDue)
     {
-        var lines = new List<string> { "<b>주간 정산</b>", "" };
+        var lines = new List<string> { rentDue && taxDue ? "<b>임대료 · 세금 정산</b>" : rentDue ? "<b>임대료 정산</b>" : $"<b>{Calendar.ToDate(gm.day).month}월 세금 정산</b>", "" };
 
         // 1) 밀린 빚에 이자
         if (gm.debt > 0)
@@ -75,14 +74,20 @@ public class WeeklyBill : MonoBehaviour
             gm.debt += interest;
         }
 
-        // 2) 이번 주 청구
-        bool firstWeek = gm.day < FirstPayDay + 7;
-        int tax = Mathf.RoundToInt(gm.weekSales * taxRate * Characters.TaxMul(gm) * (firstWeek ? FirstWeekTaxMul : 1f)); // 왕녀 효과: 10% 할인 · 첫 납부는 세금 절반
-        int rent = RentFor(gm.day);
-        int nextRent = RentFor(gm.day + 7);
-        lines.Add($"임대료 {rent} G" + (nextRent > rent ? $"  (다음 주 {nextRent} G)" : ""));
-        lines.Add($"세금 {tax} G  (지난주 매출 {gm.weekSales} G의 {Mathf.RoundToInt(taxRate * 100)}%" + (firstWeek ? ", 첫 주라 절반)" : ")"));
-        if (Characters.TaxMul(gm) < 1f) lines.Add("  (왕녀 덕분에 세금 10% 할인)");
+        // 2) 이번 청구
+        int rent = rentDue ? RentFor(gm.day) : 0;
+        int tax = taxDue ? TaxNow(gm) : 0;
+        if (rentDue)
+        {
+            int nextDay = gm.day + RentEvery, nextRent = RentFor(nextDay);
+            lines.Add($"임대료 {rent} G  (다음: {Calendar.ToDate(nextDay).month}월 {Calendar.ToDate(nextDay).date}일 {nextRent} G)");
+        }
+        if (taxDue)
+        {
+            lines.Add($"세금 {tax} G  (이번 달 매출 {gm.weekSales} G의 {Mathf.RoundToInt(taxRate * 100)}%)");
+            if (Characters.TaxMul(gm) < 1f) lines.Add("  (왕녀 덕분에 세금 10% 할인)");
+            gm.weekSales = 0;
+        }
         int total = gm.debt + rent + tax;
         lines.Add($"합계 {total} G");
         lines.Add("");
@@ -91,7 +96,6 @@ public class WeeklyBill : MonoBehaviour
         int paid = Mathf.Min(gm.gold, total);
         gm.gold -= paid;
         gm.debt = total - paid;
-        gm.weekSales = 0;
 
         if (gm.debt == 0)
         {
@@ -100,17 +104,17 @@ public class WeeklyBill : MonoBehaviour
         }
         else if (gm.debt <= Mathf.FloorToInt((rent + tax) * GraceRatio))
         {
-            // 조금 모자란 건 빚으로만 남기고 밀린 주로 세지 않음
-            lines.Add($"<color=#fc9>{paid} G를 내고 {gm.debt} G가 빚으로 남았어요.\n조금 모자란 정도라 밀린 주로 세지 않아요.</color>");
+            // 조금 모자란 건 빚으로만 남기고 밀린 걸로 세지 않음
+            lines.Add($"<color=#fc9>{paid} G를 내고 {gm.debt} G가 빚으로 남았어요.\n조금 모자란 정도라 밀린 걸로 세지 않아요.</color>");
         }
         else
         {
-            gm.missedWeeks++;
-            lines.Add($"<color=#f99>{paid} G만 내고 {gm.debt} G가 빚으로 남았어요. (밀린 주 {gm.missedWeeks}번)</color>");
+            gm.missedWeeks++; // 이름만 예전 그대로: 연속으로 못 낸 정산 수
+            lines.Add($"<color=#f99>{paid} G만 내고 {gm.debt} G가 빚으로 남았어요. (연속 {gm.missedWeeks}번 밀림)</color>");
             if (gm.missedWeeks >= seizeAfter && Characters.PrincessBlocksSeize(gm))
                 lines.Add("<color=#fc9>왕녀가 손을 써서 이번 압류를 막아 줬어요. (한 번뿐이에요)</color>");
             else if (gm.missedWeeks >= seizeAfter) lines.Add(Seize(gm));
-            else lines.Add($"{seizeAfter}주 연속 밀리면 물건을 압류해요.");
+            else lines.Add($"{seizeAfter}번 연속 밀리면 물건을 압류해요.");
         }
         Show(string.Join("\n", lines));
     }
@@ -137,6 +141,16 @@ public class WeeklyBill : MonoBehaviour
         report = text;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    // 창이 떠 있는 동안은 커서를 풀어 둠 (일시정지 메뉴를 닫으면 커서가 잠겨서 '확인'을 못 눌렀음)
+    void Update()
+    {
+        if (report != null && !PauseMenu.IsOpen && Cursor.lockState != CursorLockMode.None)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
     }
 
     void Close()

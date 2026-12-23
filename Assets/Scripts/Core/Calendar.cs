@@ -8,7 +8,7 @@ public class Calendar : Interactable
     public static readonly int[] MonthDays = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
     public static readonly string[] WeekNames = { "일", "월", "화", "수", "목", "금", "토" };
     public const int StartMonth = 10;  // 첫날의 달
-    public const int StartWeekday = 0; // 첫날(10월 1일)의 요일 (0=일요일). 첫 월요일 = 10월 2일, 첫 납부 = 10월 9일 월요일
+    public const int StartWeekday = 0; // 첫날(10월 1일)의 요일 (0=일요일). 첫 월요일 = 10월 2일, 첫 임대료 = 10월 23일 월요일
     public const int SeasonEndDay = 93; // 본편 마지막 날 (1월 1일 = 10월 31 + 11월 30 + 12월 31 + 1)
 
     public Font font;

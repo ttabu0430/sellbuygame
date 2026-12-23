@@ -10,8 +10,8 @@ public class AnvilPanel : MonoBehaviour
     public static AnvilPanel Instance { get; private set; }
     public static bool IsOpen { get; private set; }
 
-    public float viewDistance = 2.3f;   // 모루에서 떨어져 서는 거리
-    public float lookAbove = 0.2f;      // 모루 윗면보다 이만큼 위를 봄 (들어 올린 망치까지 보이게)
+    public float viewDistance = 2.2f;   // 모루에서 떨어져 서는 거리
+    public float lookAbove = 0.45f;     // 모루 윗면보다 이만큼 위를 봄 (들어 올린 망치까지 보이게)
 
     EnhanceAnvil anvil;
     Renderer label;                     // '강화 모루' 글자: 화면을 가리므로 모루 화면에선 숨김

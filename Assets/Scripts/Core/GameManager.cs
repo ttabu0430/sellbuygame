@@ -21,7 +21,7 @@ public class ItemRecipe
     public ItemType type;
     public int sellPrice;       // 시세 (재료는 1개 값)
     public Cost[] cost;         // 제작에 드는 재료 (예전 방식. 지금은 안 씀)
-    public int craftGold;       // 작업대·연금술 항아리에서 만들 때 드는 골드
+    public int craftGold;       // 작업대에서 만들 때 드는 골드
     public string group;        // 마법북 속성 (화염/얼음/번개/치유), 전리품 분류 (석상/사치품). 약초·물약은 비어 있음
     public int tier;            // 희귀도 (몬스터 전리품 0 일반 ~ 4 전설, 보물·물약 0~1). 마법북은 0 (예전 단계 흔적)
     public PrimitiveType shape;
@@ -133,7 +133,7 @@ public class GameManager : MonoBehaviour
         clock += minutes;
         return true;
     }
-    public const int CraftMinutes = 30, BookMinutes = 20, TravelMinutes = 20, GambleMinutes = 5, FightMinutes = 15;
+    public const int CraftMinutes = 30, TravelMinutes = 20, GambleMinutes = 5, FightMinutes = 15;
 
     public static string ClockText(int m) { if (m >= Midnight) return "밤 12:00"; int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
 
@@ -207,7 +207,7 @@ public class GameManager : MonoBehaviour
         day++;
         clock = OpenTime;
         ShowMessage($"아침이 밝았어요 — {Calendar.DateString(day)}");
-        if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 월요일이면 임대료·세금 정산
+        if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 임대료 날(3주마다 월요일)·세금 날(달의 마지막 날)이면 정산
         if (WeeklyBill.IsMonday(day)) Reputation.WeeklyCalm(this); // 한 주 조용했으면 뒷골목 평판 내려감
         Characters.OnMorning(this); // 루나의 아침 귀띔
         GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
@@ -225,8 +225,8 @@ public class GameManager : MonoBehaviour
     // ---- 칸 인벤토리: 가방(GridW×GridH 칸)에 크기가 다른 아이템을 배치 (손에 드는 기능은 없음: 1인칭으로 보기만 하고, 물건은 끌어다 놓아 씀)
     // 가게 재고(가판대, shelf): 가게에 두고 파는 물건. 영업 중엔 인벤토리 옆에 보이고, 여기 물건도 바로 팔 수 있음
     // (가게에서 산 물건·가게 소유가 된 전당 물건은 가판대로. 다른 장소에 들고 가려면 인벤토리로 옮김)
-    public const int GridW = 16, GridH = 10;
-    public const int ShelfW = 10, ShelfH = 6;
+    public const int GridW = 12, GridH = 8;   // 2026-12-22: 16×10에서 줄임 (인벤토리가 너무 넓어서)
+    public const int ShelfW = 12, ShelfH = 8; // 2026-12-22: 10×6에서 늘림 (인벤토리와 너비를 맞춤)
     [System.NonSerialized] public List<Item> bag = new List<Item>();
     [System.NonSerialized] public List<Item> shelf = new List<Item>();
 
@@ -458,7 +458,7 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<ItemRecipe> loot = MonsterLoot.Make();
 
     static readonly string[] TierNames = { "초급", "중급", "상급" };
-    static readonly int[] TierPrices = { 30, 60, 160 }; // 마법북 시세는 첫 값만 씀 (만드는 값 19 G보다 남게 30 G)
+    static readonly int[] TierPrices = { 30, 60, 160 }; // 마법북 시세는 첫 값만 씀
 
     static readonly (string name, Color color)[] Elements =
     {
@@ -480,7 +480,6 @@ public class GameManager : MonoBehaviour
                     group = e.name,
                     tier = t,
                     sellPrice = TierPrices[t],
-                    craftGold = 19, // 연금술 항아리에서 만드는 값
                     shape = PrimitiveType.Cube,
                     color = Color.Lerp(e.color, Color.white, 0.25f - t * 0.12f),
                     modelScale = new Vector3(0.16f + t * 0.02f, 0.04f + t * 0.015f, 0.2f + t * 0.025f),

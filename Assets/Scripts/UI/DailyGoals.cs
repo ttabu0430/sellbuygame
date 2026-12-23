@@ -1,20 +1,15 @@
 using UnityEngine;
 
-// 첫 주 목표: 첫 임대료 날(10월 9일)까지 매일 작은 목표 하나를 왼쪽 위에 보여 줌
-// 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~8일: 첫 임대료 모으기
-// 이루면 한 번 알려 줌 (보상 없음). 1일은 튜토리얼이 할 일을 알려 주므로 없음
+// 첫 목표: 첫 임대료 날(10월 23일)까지 매일 작은 목표 하나를 왼쪽 위에 보여 줌
+// 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~22일: 첫 임대료 모으기
+// 이루면 한 번 알려 줌 (보상 없음. 첫 임대료 목표는 여러 날 이어지므로 게임에서 한 번만). 1일은 튜토리얼이 할 일을 알려 주므로 없음
 public static class DailyGoals
 {
     public const int DayProfitGoal = 50; // 2일 목표: 하루에 남길 돈
     static int doneDay;                  // 목표를 이뤘다고 알린 날
 
-    // 첫 임대료 날 낼 돈 (임대료 + 이번 주 매출의 세금 추정)
-    static int FirstBill(GameManager gm)
-    {
-        var bill = WeeklyBill.Instance;
-        float rate = bill != null ? bill.taxRate : 0.1f;
-        return WeeklyBill.RentFor(WeeklyBill.FirstPayDay) + Mathf.RoundToInt(gm.weekSales * rate * Characters.TaxMul(gm) * WeeklyBill.FirstWeekTaxMul) + gm.debt;
-    }
+    // 첫 임대료 날 낼 돈 (임대료 + 밀린 빚. 세금은 달마다 따로 냄)
+    static int FirstBill(GameManager gm) => WeeklyBill.RentFor(WeeklyBill.FirstPayDay) + gm.debt;
 
     // 오늘 목표 글과 이뤘는지 (없으면 null)
     static (string text, bool done)? Goal(GameManager gm)
@@ -34,6 +29,8 @@ public static class DailyGoals
         return ($"{Calendar.DateString(WeeklyBill.FirstPayDay)} 첫 임대료 준비: {need} G 모으기 (지금 {gm.gold} G)", gm.gold >= need);
     }
 
+    public static void ResetDay() => doneDay = 0; // 새 게임·불러오기 때 (SaveSystem.Load)
+
     // 매 프레임: 목표를 이루면 그날 한 번 알려 줌
     public static void Tick(GameManager gm)
     {
@@ -41,6 +38,11 @@ public static class DailyGoals
         var g = Goal(gm);
         if (g == null || !g.Value.done) return;
         doneDay = gm.day;
+        if (gm.day >= 4)
+        {
+            if (gm.stats.rentGoalTold) return;
+            gm.stats.rentGoalTold = true;
+        }
         gm.ShowMessage(gm.day >= 4 ? "오늘 목표 달성! 첫 임대료를 모았어요" : "오늘 목표 달성!", 4f);
     }
 
