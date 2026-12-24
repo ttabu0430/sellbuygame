@@ -1,4 +1,4 @@
-// 몬스터 전리품: 지금은 없음 (중세 생필품으로 바꾸면서 뺐음. 예전 목록은 Docs/monsters_by_tier.md)
+// 몬스터 전리품: 지금은 없음 (중세 생필품으로 바꾸면서 뺐음. 예전 목록은 바탕화면 Game2_Unused_Assets/Docs/monsters_by_tier.md)
 // 등급 칸 5개(0 일반 ~ 4 전설)는 비워서 남겨 둠: 등급 번호를 쓰는 코드가 깨지지 않게. (전리품, 몬스터, 분류)
 public static class MonsterLootData
 {

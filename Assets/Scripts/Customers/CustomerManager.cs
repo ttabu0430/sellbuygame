@@ -332,7 +332,7 @@ public class CustomerManager : MonoBehaviour
             if (gm.AnyOwned(i => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake)) { gm.firstDayStep = 3; return "모험가"; }
             gm.firstDayStep = 4;
         }
-        // 둘째 날 다음 손님이던 전당 손님은 지금 안 나옴 (Docs/todo.md 24번): 전당 단계는 건너뜀
+        // 둘째 날 다음 손님이던 전당 손님은 지금 안 나옴: 전당 단계는 건너뜀
         if (gm.day == 2 && gm.firstDayStep == 4) gm.firstDayStep = 5;
         if (gm.day != 1) return null;
         while (gm.firstDayStep < 3)

@@ -137,7 +137,5 @@ crashlytics-build.properties
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
-# 내 가게 참고 그림 (150 MB가 넘어 올리지 않음)
-/ArtSource/Shop/References/
 __pycache__/
 *.blend1

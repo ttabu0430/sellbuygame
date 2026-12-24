@@ -4,9 +4,9 @@
 작은 전당포를 10월 1일부터 꾸려 가요. 정해진 끝은 없어요.
 모험가에게 물건을 싸게 사서 비싸게 팔고, 무기를 만들고 강화하고, 수상한 손님도 가려내야 해요.
 
-> 개발 중인 프로젝트예요. 그래픽은 로우폴리 모델에 카툰 칠을 입히는 중이에요: 골목, 내 가게 건물, 카운터·진열대·모루·침대·뒷문·작업대 같은 가구, 아이템 46종 중 30종(무기 5종은 기본 모양 말고도 모양이 10가지씩 더 있음), 시간에 따라 변하는 하늘은 끝났고, 다른 장소와 인물은 아직 기본 도형이에요 (남은 목록은 [Docs/asset_list.md](Docs/asset_list.md)). 나중에 할 일은 [Docs/todo.md](Docs/todo.md)에 있어요.
+> 개발 중인 프로젝트예요. 그래픽은 로우폴리 모델에 카툰 칠을 입히는 중이에요: 골목, 내 가게 건물, 카운터·진열대·모루·침대·뒷문·작업대 같은 가구, 아이템 46종 중 30종(무기 5종은 기본 모양 말고도 모양이 10가지씩 더 있음), 시간에 따라 변하는 하늘은 끝났고, 다른 장소와 인물은 아직 기본 도형이에요 (남은 목록은 `Game2_Unused_Assets/Docs/asset_list.md`). 나중에 할 일은 `Game2_Unused_Assets/Docs/todo.md`에 있어요.
 >
-> **2026-12-24부터 손님과의 거래에만 집중하려고 오프닝, 다른 장소로 이동, 침실, 모루 강화를 빼 두었어요. 계절(겨울 시세)은 완전히 지웠어요.** 아래 설명에는 뺀 기능도 그대로 적혀 있어요. 지금은 새 게임이 가게 안에서 바로 시작하고, 밤에 카운터에서 E를 누르면 하루를 마쳐요. 다시 넣는 방법은 [Docs/removed_features.md](Docs/removed_features.md)에 있어요.
+> **2026-12-24부터 손님과의 거래에만 집중하려고 오프닝, 다른 장소로 이동, 침실, 모루 강화를 빼 두었어요. 계절(겨울 시세)은 완전히 지웠어요.** 아래 설명에는 뺀 기능도 그대로 적혀 있어요. 지금은 새 게임이 가게 안에서 바로 시작하고, 밤에 카운터에서 E를 누르면 하루를 마쳐요. 다시 넣으려면 `Assets/Scripts/Core/Features.cs`의 스위치를 켜면 돼요 (자세한 설명은 `Game2_Unused_Assets/Docs/removed_features.md`).
 
 ## 실행 방법
 
@@ -74,7 +74,7 @@
 모든 직업은 가끔(10%) 목록 밖의 아무 생필품을 사러 오기도 해요.
 
 
-등장 비중은 모험가 8 · 농부 5 · 귀족 4 · 도적 3 · 경비병 1이에요 (경비병은 5일째부터, 이틀에 한 번까지. 가게에 장물이 있으면 3배). 기사는 아직 일반 손님으로는 안 오고 인물 세실리아만 와요. 사기꾼·전당 손님(돈 빌려주기)은 코드만 남겨 두고 지금은 나오지 않아요 (다시 넣을지 고민 중, Docs/todo.md 24번). 등장 빈도가 0이면 정말 안 와요 (예전엔 계산에서 최소 1로 올라가 가끔 왔음).
+등장 비중은 모험가 8 · 농부 5 · 귀족 4 · 도적 3 · 경비병 1이에요 (경비병은 5일째부터, 이틀에 한 번까지. 가게에 장물이 있으면 3배). 기사는 아직 일반 손님으로는 안 오고 인물 세실리아만 와요. 사기꾼·전당 손님(돈 빌려주기)은 코드만 남겨 두고 지금은 나오지 않아요 (다시 넣을지 고민 중). 등장 빈도가 0이면 정말 안 와요 (예전엔 계산에서 최소 1로 올라가 가끔 왔음).
 
 **장물·가품** (4일째부터): 어떤 손님이든 팔러 온 물건이 장물이나 가품일 수 있어요. 겉으로는 알 수 없고, 도적이 아닌 손님은 장물을 25%, 가품을 15% 싸게 불러요.
 
@@ -175,11 +175,11 @@ J 키로 업적 창을 열어요. 달성하면 화면 위쪽에 알림이 떠요
 | 생필품 · 도구 | 4 | 도끼 은화 6 · 낫 은화 5 · 바늘과 실 은화 2 · 부싯돌 은화 3 |
 
 - 생필품은 사고팔기만 해요 ('재료'도 무엇을 만드는 데 쓰지는 않음). 일반 상점에서 시세의 150%에 살 수 있어요.
-- 예전 몬스터 전리품 목록은 [Docs/monsters_by_tier.md](Docs/monsters_by_tier.md)에 남아 있어요.
+- 예전 몬스터 전리품 목록은 `Game2_Unused_Assets/Docs/monsters_by_tier.md`에 남아 있어요.
 
 ## 엔딩
 
-지금은 엔딩이 없어요. 1월 1일이 지나도 계속 장사해요. 예전에 있던 엔딩 8개의 글과 조건은 [Docs/endings.md](Docs/endings.md)에 기록으로 남겨 뒀어요.
+지금은 엔딩이 없어요. 1월 1일이 지나도 계속 장사해요. 예전에 있던 엔딩 8개의 글과 조건은 `Game2_Unused_Assets/Docs/endings.md`에 기록으로 남겨 뒀어요.
 
 ## 폴더
 
@@ -195,17 +195,15 @@ J 키로 업적 창을 열어요. 달성하면 화면 위쪽에 알림이 떠요
 | `Assets/Editor` | 에디터 메뉴 (시험 플레이 자동 저장, 아이템 그림 다시 찍기) |
 | `Assets/Materials` | 장소별 재질 (Shop, Outside, Store, BlackMarket, Guild, Casino, Arena, Auction, Text) |
 | `Assets/Art/Town` | 골목에 쓰는 벽·문·창문·바닥 텍스처와 간판·차양·상자·담 모델 (Textures, Materials, Models, Meshes, Prefabs) |
-| `ArtSource/Town` | 위 에셋의 블렌더 원본(`Blender`), 만드는 스크립트(`Scripts`), 미리보기 그림(`Previews`, 전체 목록은 `Asset_Catalog.jpg`) |
 | `Assets/Art/Shop` | 내 가게 건물: 로우폴리 파츠 9개(`Models`, 실내 나무 띠·기둥은 `Shop_InsideTrim`), 색표와 실내 회벽 질감(`Textures`), 재질(`Materials`), 조립한 건물(`Prefabs/Shop_Building`) |
-| `ArtSource/Shop` | 내 가게의 블렌더 원본(`Blender`), 만드는 스크립트(`Scripts`, 게임으로 내보내기는 `export_unity.py`, 실내 회벽 질감은 `plaster.py`), 미리보기(`Previews`), 참고 그림(`References`, 150 MB가 넘어 깃에는 올리지 않음) |
 | `Assets/Objects` | 물건 모델을 종류별로 모은 곳: `Weapons`(검·단검·활·화살통·방패, 다른 모양은 `Swords`·`Daggers`·`Shields`·`Bows`·`Quivers`), `Goods`(생필품 37종 모두와 빈 사과주 병), `Treasures`(보물 4종), `Furniture`(카운터·진열대·진열 받침·천장 등·달력·침대·뒷문·침실 문틀·빈 병 상자), `Workshop`(모루·망치·나무통·작업대), `Materials`(재질과 색표). 아이템은 카툰 셰이더(`Assets/Shaders/ItemToon`)와 윤곽선을 씀 |
 | `Assets/Resources/Items` | 진열대·모루에 올라가는 아이템 프리팹 (`ItemVisual`이 이름과 모양 번호로 불러옴. 모델이 없는 아이템은 임시 도형) |
 | `Assets/Resources/Bottles` | 빈 병 기능에 쓰는 프리팹: 손님이 마시는 병 `CiderOpen`, 빈 병 `CiderEmpty`, 빈 병 상자 `BottleCrate` (`EmptyBottles`가 불러옴) |
-| `ArtSource/Props` | 가구·아이템의 블렌더 원본(`Blender`), 만드는 스크립트(`Scripts`, 뒤집힌 면 검사는 `check_faces.py`), 미리보기(`Previews`) |
 | `Assets/Settings` | 렌더링 설정, 입력 설정 |
 | `Assets/Shaders` | `WorldToon`(배경·가구·인물 카툰 칠), `ItemToon`(아이템), `ItemGlass`(사과주·보드카·우유 병의 비치는 유리), `ToonSky`(하늘: 흘러가는 구름·별·달), `Text3D`(3D 글씨) |
 | `Assets/Resources/Icons` | 거래 창·가판대·인벤토리에 보이는 아이템 그림. 유니티 메뉴 `Game2 > 아이템 그림 다시 찍기`(`Assets/Editor/ItemIconMaker`)가 위 프리팹을 찍어 만듦. 모델이 없는 아이템은 색칠한 네모 |
-| `Docs` | 기획 문서 (예전 엔딩 기록, 몬스터 전리품, 나중에 할 일, 필요한 에셋 목록 `asset_list.md`) |
+
+게임에 필요 없는 파일(블렌더 원본 `ArtSource`, 기획 문서 `Docs`, 옛 스크린샷, 예전 시안과 백업)은 2026-12-24에 프로젝트에서 빼서 개발 컴퓨터 바탕화면의 `Game2_Unused_Assets` 폴더로 옮겼어요. `ArtSource`와 `Docs`는 깃 커밋 `d843b8f`에도 남아 있어요.
 
 ## 저장
 
