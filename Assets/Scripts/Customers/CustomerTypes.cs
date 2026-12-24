@@ -140,73 +140,51 @@ public static class CustomerTypes
     // ── 사정을 말하는 대사: 직업과 찾는 물건에 맞춰 첫마디로 "사정 + 물건 이름"을 말함 ──
     // {0} = 물건 이름 (색을 넣어 보여 줌). 대사가 없는 물건은 원래처럼 "○○ 있어요?". 같은 대사는 하루에 한 번만
     // 이름 있는 인물(루나·클라라 등)은 말투가 달라서 안 씀
-    const int Always = 0, Winter = 1, NotWinter = 2; // 대사가 나오는 때 (겨울은 Season.IsWinter)
-    static readonly (string type, string item, string line, int when)[] Stories =
+    static readonly (string type, string item, string line)[] Stories =
     {
-        ("모험가", "여행용 망토", "산에서 며칠 자야 해요. {0} 주세요.", Always),
-        ("모험가", "등불",        "내일 어두운 동굴에 들어가요. {0} 있어요?", Always),
-        ("모험가", "밧줄",        "절벽을 내려가야 하거든요. {0} 하나 주세요.", Always),
-        ("모험가", "훈제 고기",   "사흘은 걸어야 해요. {0} 좀 살게요.", Always),
-        ("모험가", "방패",        "어제 고블린한테 방패가 쪼개졌어요. {0} 있나요?", Always),
-        ("농부",   "낫",          "밀이 다 익었는데 낫이 부러졌어요. {0} 하나 주세요.", NotWinter),
-        ("농부",   "도끼",        "장작이 벌써 떨어져 가요. {0} 있어요?", Always),
-        ("농부",   "무쇠 냄비",   "식구가 늘어서 냄비가 작아요. {0} 주세요.", Always),
-        ("농부",   "바늘과 실",   "아이 옷이 또 찢어졌어요. {0} 있나요?", Always),
-        ("농부",   "양초 묶음",   "밤에 송아지가 나올 것 같아요. {0} 주세요.", Always),
-        ("도적",   "밧줄",        "담을... 아니, 짐을 묶어야 해. {0} 줘.", Always),
-        ("도적",   "여행용 망토", "얼굴 좀 가릴 게 필요해. {0} 있지?", Always),
-        ("도적",   "기름",        "문이 삐걱거려서 말이야. {0} 좀 줘.", Always),
-        ("도적",   "말린 생선",   "며칠 숨어 지낼 거야. {0} 있어?", Always),
-        ("도적",   "단검",        "요즘 밤길이 험해서. {0} 하나 줘.", Always),
-        ("귀족",   "포도주 병",   "오늘 저녁에 손님이 오시네. {0} 하나 주게.", Always),
-        ("귀족",   "금 목걸이",   "무도회에 걸 것이 마땅치 않아. {0} 있나?", Always),
-        ("귀족",   "여신 석상",   "정원이 허전하더군. {0} 하나 찾고 있네.", Always),
-        ("귀족",   "검",          "아들이 곧 기사 서임을 받네. {0} 한 자루 주게.", Always),
-        ("귀족",   "방패",        "벽난로 위가 비었어. 장식할 {0} 있나?", Always),
+        ("모험가", "여행용 망토", "산에서 며칠 자야 해요. {0} 주세요."),
+        ("모험가", "등불",        "내일 어두운 동굴에 들어가요. {0} 있어요?"),
+        ("모험가", "밧줄",        "절벽을 내려가야 하거든요. {0} 하나 주세요."),
+        ("모험가", "훈제 고기",   "사흘은 걸어야 해요. {0} 좀 살게요."),
+        ("모험가", "방패",        "어제 고블린한테 방패가 쪼개졌어요. {0} 있나요?"),
+        ("농부",   "낫",          "밀이 다 익었는데 낫이 부러졌어요. {0} 하나 주세요."),
+        ("농부",   "도끼",        "장작이 벌써 떨어져 가요. {0} 있어요?"),
+        ("농부",   "무쇠 냄비",   "식구가 늘어서 냄비가 작아요. {0} 주세요."),
+        ("농부",   "바늘과 실",   "아이 옷이 또 찢어졌어요. {0} 있나요?"),
+        ("농부",   "양초 묶음",   "밤에 송아지가 나올 것 같아요. {0} 주세요."),
+        ("도적",   "밧줄",        "담을... 아니, 짐을 묶어야 해. {0} 줘."),
+        ("도적",   "여행용 망토", "얼굴 좀 가릴 게 필요해. {0} 있지?"),
+        ("도적",   "기름",        "문이 삐걱거려서 말이야. {0} 좀 줘."),
+        ("도적",   "말린 생선",   "며칠 숨어 지낼 거야. {0} 있어?"),
+        ("도적",   "단검",        "요즘 밤길이 험해서. {0} 하나 줘."),
+        ("귀족",   "와인",        "오늘 저녁에 손님이 오시네. {0} 하나 주게."),
+        ("귀족",   "금 목걸이",   "무도회에 걸 것이 마땅치 않아. {0} 있나?"),
+        ("귀족",   "여신 석상",   "정원이 허전하더군. {0} 하나 찾고 있네."),
+        ("귀족",   "검",          "아들이 곧 기사 서임을 받네. {0} 한 자루 주게."),
+        ("귀족",   "방패",        "벽난로 위가 비었어. 장식할 {0} 있나?"),
         // 두 번째 묶음 (2026-12-24)
-        ("모험가", "아무 무기",   "첫 의뢰를 받았는데 맨손이에요. {0}나 하나 주세요.", Always),
-        ("모험가", "검",          "늑대가 길을 막고 있대요. {0} 있어요?", Always),
-        ("모험가", "단검",        "좁은 굴에서는 긴 칼을 못 휘둘러요. {0} 하나 주세요.", Always),
-        ("모험가", "활",          "하늘을 나는 놈이라 칼이 안 닿아요. {0} 있나요?", Always),
-        ("모험가", "화살통",      "뛰다가 화살을 다 쏟았어요. {0} 하나 주세요.", Always),
-        ("모험가", "부싯돌",      "비만 오면 불이 안 붙어요. {0} 있어요?", Always),
-        ("모험가", "가죽 장화",   "늪을 건너다 신발을 잃어버렸어요. {0} 있나요?", Always),
-        ("모험가", "털가죽",      "눈 덮인 고개를 넘어야 해요. {0} 하나 살게요.", Always),
-        ("모험가", "호밀빵",      "새벽에 떠나야 해서요. {0} 하나 주세요.", Always),
-        ("모험가", "치즈 덩이",   "동료가 이것만 찾아요. {0} 있어요?", Always),
-        ("모험가", "말린 생선",   "배를 타고 섬에 들어가요. {0} 좀 주세요.", Always),
-        ("농부",   "가죽 장화",   "밭이 온통 진흙탕이에요. {0} 있어요?", Always),
-        ("농부",   "양털 담요",   "외양간에서 밤을 새워야 해요. {0} 하나 주세요.", Always),
-        ("농부",   "소금 주머니", "돼지를 잡아서 절여야 해요. {0} 있나요?", Always),
-        ("농부",   "포도주 병",   "딸이 시집을 가요. {0} 하나 주세요.", Always),
-        ("농부",   "기름",        "수레바퀴가 뻑뻑해서 안 굴러가요. {0} 좀 주세요.", Always),
-        ("도적",   "등불",        "지하실이 어찌나 캄캄한지. {0} 있어?", Always),
-        ("도적",   "가죽 장화",   "발소리가 안 나는 게 필요해. {0} 있지?", Always),
-        ("도적",   "호밀빵",      "사흘을 굶었어. {0} 하나 줘.", Always),
-        ("귀족",   "아무 무기",   "서재에 걸어 둘 것을 찾네. {0}나 보여 주게.", Always),
-        ("귀족",   "기사단 문장", "조부께서 기사단에 계셨지. {0}이 있다고 들었네.", Always),
-        ("귀족",   "은 훈장",     "수집품에 하나가 비어 있네. {0}을 넘겨주게.", Always),
-        // 겨울에만 (Features.Season이 꺼져 있으면 안 나옴)
-        ("모험가", "양털 담요",   "천막에서 자다가 얼어 죽을 뻔했어요. {0} 주세요.", Winter),
-        ("모험가", "양초 묶음",   "해가 너무 빨리 져요. {0} 있어요?", Winter),
-        ("모험가", "기름",        "추워서 등불 기름이 금방 떨어져요. {0} 좀 주세요.", Winter),
-        ("모험가", "장작 묶음",   "눈밭에는 마른 나무가 없어요. {0} 하나 살게요.", Winter),
-        ("모험가", "소금 주머니", "사냥한 고기를 절여 둬야 해요. {0} 있나요?", Winter),
-        ("농부",   "여행용 망토", "장에 가는 길이 너무 추워요. {0} 있어요?", Winter),
-        ("농부",   "털가죽",      "갓 난 송아지를 덮어 줘야 해요. {0} 하나 주세요.", Winter),
-        ("농부",   "장작 묶음",   "눈 때문에 나무를 못 했어요. {0} 있나요?", Winter),
-        ("농부",   "부싯돌",      "아궁이 불이 꺼져 버렸어요. {0} 하나 주세요.", Winter),
-        ("농부",   "치즈 덩이",   "소가 젖을 안 내요. {0} 좀 살게요.", Winter),
-        ("농부",   "훈제 고기",   "광이 텅 비었어요. {0} 있어요?", Winter),
-        ("농부",   "낫",          "소 먹일 마른 풀을 베야 해요. {0} 하나 주세요.", Winter),
-        ("도적",   "양털 담요",   "헛간에서 자려니 뼈가 시려. {0} 있어?", Winter),
-        ("도적",   "털가죽",      "망보다가 얼어 죽겠어. {0} 하나 줘.", Winter),
-        ("도적",   "양초 묶음",   "불빛이 크면 들켜. {0}이면 돼.", Winter),
-        ("도적",   "장작 묶음",   "은신처가 얼음장이야. {0} 줘.", Winter),
-        ("도적",   "부싯돌",      "손이 얼어서 불도 못 피워. {0} 있지?", Winter),
-        ("도적",   "소금 주머니", "당분간 산에서 못 내려가. {0} 하나 줘.", Winter),
-        ("도적",   "치즈 덩이",   "쥐가 다 먹어 치웠어. {0} 있어?", Winter),
-        ("도적",   "훈제 고기",   "눈이 녹을 때까지 숨어야 해. {0} 좀 줘.", Winter),
+        ("모험가", "아무 무기",   "첫 의뢰를 받았는데 맨손이에요. {0}나 하나 주세요."),
+        ("모험가", "검",          "늑대가 길을 막고 있대요. {0} 있어요?"),
+        ("모험가", "단검",        "좁은 굴에서는 긴 칼을 못 휘둘러요. {0} 하나 주세요."),
+        ("모험가", "활",          "하늘을 나는 놈이라 칼이 안 닿아요. {0} 있나요?"),
+        ("모험가", "화살통",      "뛰다가 화살을 다 쏟았어요. {0} 하나 주세요."),
+        ("모험가", "부싯돌",      "비만 오면 불이 안 붙어요. {0} 있어요?"),
+        ("모험가", "가죽 장화",   "늪을 건너다 신발을 잃어버렸어요. {0} 있나요?"),
+        ("모험가", "털가죽",      "눈 덮인 고개를 넘어야 해요. {0} 하나 살게요."),
+        ("모험가", "호밀빵",      "새벽에 떠나야 해서요. {0} 하나 주세요."),
+        ("모험가", "치즈 덩이",   "동료가 이것만 찾아요. {0} 있어요?"),
+        ("모험가", "말린 생선",   "배를 타고 섬에 들어가요. {0} 좀 주세요."),
+        ("농부",   "가죽 장화",   "밭이 온통 진흙탕이에요. {0} 있어요?"),
+        ("농부",   "양털 담요",   "외양간에서 밤을 새워야 해요. {0} 하나 주세요."),
+        ("농부",   "소금 주머니", "돼지를 잡아서 절여야 해요. {0} 있나요?"),
+        ("농부",   "와인",        "딸이 시집을 가요. {0} 하나 주세요."),
+        ("농부",   "기름",        "수레바퀴가 뻑뻑해서 안 굴러가요. {0} 좀 주세요."),
+        ("도적",   "등불",        "지하실이 어찌나 캄캄한지. {0} 있어?"),
+        ("도적",   "가죽 장화",   "발소리가 안 나는 게 필요해. {0} 있지?"),
+        ("도적",   "호밀빵",      "사흘을 굶었어. {0} 하나 줘."),
+        ("귀족",   "아무 무기",   "서재에 걸어 둘 것을 찾네. {0}나 보여 주게."),
+        ("귀족",   "기사단 문장", "조부께서 기사단에 계셨지. {0}이 있다고 들었네."),
+        ("귀족",   "은 훈장",     "수집품에 하나가 비어 있네. {0}을 넘겨주게."),
     };
     static readonly HashSet<string> toldStories = new HashSet<string>();
     static int toldDay = -1;
@@ -216,7 +194,7 @@ public static class CustomerTypes
     {
         if (c.role != CustomerRole.Buyer || c.display != null || c.pickup || !string.IsNullOrEmpty(c.character)) return;
         if (toldDay != gm.day) { toldDay = gm.day; toldStories.Clear(); }
-        var s = System.Array.Find(Stories, x => x.type == c.typeName && x.item == c.wantText && (x.when == Always || (x.when == Winter) == Season.IsWinter(gm.day)));
+        var s = System.Array.Find(Stories, x => x.type == c.typeName && x.item == c.wantText);
         if (s.line == null || !toldStories.Add(s.line)) return;
         c.story = string.Format(s.line, $"<color=#a03c00><b>{s.item}</b></color>");
     }
@@ -238,12 +216,6 @@ public static class CustomerTypes
         if (rank < 0 && gm.day >= 2 && TryUnaware(c, type, gm)) return; // 둘째 날부터(튜토리얼 중에도) 값을 모르는 손님 인물이면 확률로 강화 단계 모르는 무기를 팖
         switch (type)
         {
-            // 겨울(11월 21일~)엔 모험가·농부·도적 일부가 겨울 물건을 사러 옴 (Season)
-            case "모험가" or "농부" or "도적" when Season.IsWinter(gm.day) && rank < 0 && Random.value < Season.WinterBuyerChance:
-                if (type == "모험가") { string n = c.displayName ?? ""; foreach (var r in Ranks) if (n.StartsWith(r + " ")) n = n.Substring(r.Length + 1); c.rank = n.StartsWith("모험가") ? RollRank() : 1; c.displayName = n; }
-                WinterBuyer(c, gm);
-                break;
-
             case "모험가":
             {
                 // 이름 앞에 예전 실력 칭호가 남아 있으면 뗌 (옛 저장 기록). 인물(루나)은 숙련처럼 거래
@@ -263,7 +235,7 @@ public static class CustomerTypes
             {
                 if (Random.value < 0.5f)
                 {
-                    BuyGoods(c, gm, 1.1f, 1.4f, 0.05f, 0.1f, "도끼", "낫", "바늘과 실", "무쇠 냄비", "양초 묶음", "가죽 장화", "양털 담요", "소금 주머니", "포도주 병", "기름");
+                    BuyGoods(c, gm, 1.1f, 1.4f, 0.05f, 0.1f, "도끼", "낫", "바늘과 실", "무쇠 냄비", "양초 묶음", "가죽 장화", "양털 담요", "소금", "소금 주머니", "후추", "밀가루", "와인", "기름");
                     break;
                 }
                 Seller(c, SellerItem(c, gm), 0.5f, 0.8f, 0.6f, 0.8f, 0.05f, 0.1f);
@@ -275,7 +247,7 @@ public static class CustomerTypes
                 if (Random.value < 0.35f)
                 {
                     if (Random.value < 0.2f) { BuyWeapon(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "단검"); break; }
-                    BuyGoods(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "밧줄", "등불", "여행용 망토", "가죽 장화", "호밀빵", "말린 생선", "기름");
+                    BuyGoods(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "밧줄", "등불", "여행용 망토", "가죽 장화", "호밀빵", "치즈 조각", "말린 생선", "말린 고기", "사과", "럼주", "보드카", "기름");
                     break;
                 }
                 Seller(c, SellerItem(c, gm), 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
@@ -295,7 +267,7 @@ public static class CustomerTypes
                 break;
             }
 
-            case "귀족": // 70%는 사러 옴: 보물·무기·포도주 (비싸게) / 30%는 팔러 옴: 가보·싫증 난 사치품·장식용 무기·남는 포도주. 자존심이 세서 흥정에 쉽게 떠남
+            case "귀족": // 70%는 사러 옴: 보물·무기·와인·고급 와인·후추·설탕·꿀 (비싸게) / 30%는 팔러 옴: 가보·싫증 난 사치품·장식용 무기·남는 와인·고급 와인·후추·설탕. 자존심이 세서 흥정에 쉽게 떠남
             {
                 if (Random.value < 0.3f)
                 {
@@ -320,8 +292,8 @@ public static class CustomerTypes
                 }
                 else
                 {
-                    var wine = GoodsNamed(gm, "포도주 병").recipe;
-                    Buyer(c, wine.name, i => i.recipe == wine, 1.5f, 2.0f, 1.0f, 1.15f, 0.5f, 0.3f);
+                    var food = GoodsNamed(gm, "와인", "후추", "후추통", "설탕", "꿀", "고급 와인").recipe;
+                    Buyer(c, food.name, i => i.recipe == food, 1.5f, 2.0f, 1.0f, 1.15f, 0.5f, 0.3f);
                 }
                 break;
             }
@@ -371,7 +343,7 @@ public static class CustomerTypes
             else if (Random.value < 0.65f)
                 BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "밧줄", "부싯돌", "등불", "여행용 망토");
             else
-                BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "호밀빵", "치즈 덩이", "훈제 고기", "말린 생선"); // 여행 식량
+                BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "호밀빵", "치즈 덩이", "치즈 조각", "훈제 고기", "말린 고기", "말린 생선", "소금", "사과", "우유"); // 여행 식량
             return;
         }
         Seller(c, SellerItem(c, gm), 0.5f, 0.9f, 0.6f, 0.85f, 0.1f, 0.15f);
@@ -382,7 +354,7 @@ public static class CustomerTypes
     {
         if (Random.value < 0.5f)
         {
-            if (Random.value < 0.2f) { BuyGoods(c, gm, 1.1f, 1.4f, 0.2f, 0.2f, "밧줄", "등불", "여행용 망토", "가죽 장화", "훈제 고기", "말린 생선"); return; } // 원정 채비
+            if (Random.value < 0.2f) { BuyGoods(c, gm, 1.1f, 1.4f, 0.2f, 0.2f, "밧줄", "등불", "여행용 망토", "가죽 장화", "훈제 고기", "말린 고기", "말린 생선", "럼주", "보드카"); return; } // 원정 채비
             var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
             var cm = CustomerManager.Instance;
             if (Random.value < 0.5f && cm != null && cm.orders.Count < CustomerManager.MaxOrders && Random.value < OrderChance)
@@ -419,14 +391,6 @@ public static class CustomerTypes
     }
 
 
-
-    // 겨울 물건을 사러 온 손님: 시세보다 비싸게 사 감
-    static void WinterBuyer(Customer c, GameManager gm)
-    {
-        var r = GoodsNamed(gm, Season.WinterGoods).recipe;
-        Buyer(c, r.name, i => i.recipe == r, Season.WinterPayMin, Season.WinterPayMax, 1.1f, 1.25f, 0.15f, 0.15f);
-        c.remark = "(겨울 채비 중)";
-    }
 
     // 값을 모르고 싸게 파는 손님 (틀만 있음): 무기의 강화 단계를 몰라서 +0 값 기준으로 부름. 물건은 '+?'로 보임
     // 누가 이렇게 파는지는 위의 Unaware (직업마다 한 명)
@@ -473,17 +437,17 @@ public static class CustomerTypes
         switch (c.typeName)
         {
             case "농부": // 가끔 밭에서 나온 낡은 무기
-                return r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "포도주 병", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기");
+                return r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "치즈 조각", "와인", "소금", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기", "말린 고기", "밀가루", "꿀", "사과", "우유");
             case "도적":
                 return r < 0.35f ? Treasure(gm, null, 0, 2) : r < 0.6f ? Weapon(gm, 0, 3) : r < 0.8f ? Weapon(gm, 0, 2) : Goods(gm);
             case "기사":
                 return r < 0.5f ? WeaponNamed(gm, 1, 3, "검", "방패", "활") : r < 0.75f ? Treasure(gm, null, 0, 2) : r < 0.9f ? Treasure(gm, "훈장", 0, 2)
-                     : Random.value < 0.5f ? GoodsNamed(gm, "포도주 병") : Treasure(gm, "사치품", 0, 2);
+                     : Random.value < 0.5f ? GoodsNamed(gm, "와인") : Treasure(gm, "사치품", 0, 2);
             case "귀족":
-                return r < 0.45f ? Treasure(gm, null, 0, 2) : r < 0.65f ? Weapon(gm, 0, 2) : r < 0.85f ? WeaponNamed(gm, 1, 3, "방패", "검") : GoodsNamed(gm, "포도주 병");
+                return r < 0.45f ? Treasure(gm, null, 0, 2) : r < 0.65f ? Weapon(gm, 0, 2) : r < 0.85f ? WeaponNamed(gm, 1, 3, "방패", "검") : GoodsNamed(gm, "와인", "후추", "후추통", "설탕", "고급 와인");
         }
         if (c.rank == 0) return r < 0.7f ? Goods(gm) : Weapon(gm, 0, 0);
-        if (c.rank == 1) return r < 0.45f ? Weapon(gm, 1, 3) : r < 0.75f ? Weapon(gm, 0, 2) : r < 0.9f ? Treasure(gm, null, 0, 1) : GoodsNamed(gm, "털가죽"); // 사냥한 털가죽
+        if (c.rank == 1) return r < 0.45f ? Weapon(gm, 1, 3) : r < 0.75f ? Weapon(gm, 0, 2) : r < 0.9f ? Treasure(gm, null, 0, 1) : GoodsNamed(gm, "털가죽", "럼주", "보드카"); // 사냥한 털가죽, 원정에서 남은 술
         return r < 0.5f ? Treasure(gm, null, 0, 2) : r < 0.85f ? Weapon(gm, 3, 5) : GoodsNamed(gm, "털가죽");
     }
 

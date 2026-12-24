@@ -14,26 +14,24 @@ public class GeneralStore : Interactable
     class Goods { public ItemRecipe recipe; public int count; public int price; public bool isLock; }
 
     List<Goods> goods;
-    int builtDay = -1; // 겨울 시세가 바뀌도록 날이 바뀌면 값 다시 매김
     int selected;
 
     void Build()
     {
         var gm = GameManager.Instance;
         goods = new List<Goods>();
-        builtDay = gm.day;
         foreach (var m in gm.materialTypes)
             goods.Add(new Goods { recipe = m, count = bundleSize, price = Mathf.CeilToInt(m.sellPrice * bundleSize * bundleDiscount) });
         goods.Add(new Goods { isLock = true, count = 1, price = LockPrice });
         foreach (var g in gm.goods)
-            goods.Add(new Goods { recipe = g, count = 1, price = Mathf.CeilToInt(g.sellPrice * Season.PriceMul(g) * productMarkup) });
+            goods.Add(new Goods { recipe = g, count = 1, price = Mathf.CeilToInt(g.sellPrice * productMarkup) });
         foreach (var w in gm.weapons)
             goods.Add(new Goods { recipe = w, count = 1, price = Mathf.CeilToInt(w.sellPrice * productMarkup) });
     }
 
     Goods Current
     {
-        get { if (goods == null || builtDay != GameManager.Instance.day) Build(); return goods[selected]; }
+        get { if (goods == null) Build(); return goods[selected]; }
     }
 
     string GoodsName(Goods g) => g.isLock ? (GameManager.Instance.locks > 0 ? "자물쇠 (이미 달려 있음)" : "자물쇠 (도둑을 한 번 막아 줌)") : g.recipe.type == ItemType.Material ? $"{g.recipe.name} ×{g.count}" : g.recipe.name;

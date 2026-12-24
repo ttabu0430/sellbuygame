@@ -16,7 +16,7 @@ for n, q in (('Food', L[:10]), ('Cloth', L[10:])):
     s, c = scene(n); s.world = St.world((.93, .93, .94), .7, 'World_Studio'); St.sun((.42, .6, -.8), 2.4, coll=c, name='Sun_' + n); St.cyclorama('#B9B4AB', 60, -20, 8, 20, 3, c); dx, dy = .74, 1.04
     for i, (_, k) in enumerate(q): r = i // 5; w = min(5, len(q) - r * 5); x, y = (i % 5 - (w - 1) / 2) * dx, -r * dy; item(c, k, (x, y, 0)); St.label(k, (x, y - .40, .004), .060, '#3A332C', (0, 0, 0), c)
     St.cam((0, -5.6, 4.5), (0, -dy / 2 - .02, .06), 18.6, 'Cam_' + n, c)
-for j, ks in enumerate((('포도주 병', '치즈 덩이', '훈제 고기'), ('도끼', '등불', '무쇠 냄비'), ('가죽 장화', '여행용 망토', '털가죽'))):
+for j, ks in enumerate((('와인', '치즈 덩이', '훈제 고기'), ('도끼', '등불', '무쇠 냄비'), ('가죽 장화', '여행용 망토', '털가죽'))):
     s, c = scene('InShop%d' % (j + 1)); s.world = St.sky(1.0, 'World_Day'); St.sun((.45, .62, -.75), 2.5, coll=c, name='Sun_S%d' % j); [put(c, m, (0, 0, 0)) for m in Shop.parts()] if j == 0 else [St.link_obj(bpy.data.objects.new(o.data.name, o.data), c) for o in bpy.data.scenes['InShop1'].objects if o.type == 'MESH' and o.data.name.startswith('Shop_')]
     put(c, F['Prop_DisplayStand'], (2.25, .65, 0), 180); [(put(c, F['Prop_DisplayPad'], (x, .65, 1.0)), item(c, k, (x, .65, 1.04), 195)) for x, k in zip((3.05, 2.25, 1.45), ks)]; l = bpy.data.lights.new('Room_Light%d' % j, 'POINT'); l.energy = 420; l.color = (1, .92, .8); l.shadow_soft_size = .15; St.link_obj(bpy.data.objects.new(l.name, l), c).location = (0, 4.75, 2.3)
     St.cam((2.25, 2.35, 1.72), (2.25, .6, 1.06), 50, 'Cam_Shop%d' % (j + 1), c)

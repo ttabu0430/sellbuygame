@@ -10,7 +10,6 @@ public static class Features
     public static readonly bool Travel  = false;  // 뒷문으로 다른 장소 가기 (일반 상점·암시장·길드·도박장·격투장·경매장, 소문 손님)
     public static readonly bool Bedroom = false;  // 침실과 침대 (끄면 밤에 카운터에서 하루를 마침)
     public static readonly bool Enhance = false;  // 모루 강화
-    public static readonly bool Season  = false;  // 계절 (겨울 시세, 겨울 물건 손님, 겨울 대사, 겨울 알림과 표시)
 
     // 스위치에 따라 켜고 끄는 씬 물건 (경로, 보일 때)
     static readonly (string path, bool on)[] Objects =

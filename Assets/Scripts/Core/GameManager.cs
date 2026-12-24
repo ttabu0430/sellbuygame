@@ -22,7 +22,7 @@ public class ItemRecipe
     public int sellPrice;       // 시세 (재료는 1개 값)
     public Cost[] cost;         // 제작에 드는 재료 (예전 방식. 지금은 안 씀)
     public int craftGold;       // 작업대에서 만들 때 드는 골드
-    public string group;        // 보물 분류 (석상/사치품/훈장), 생필품 분류 (음식/생활용품/옷·천/도구)
+    public string group;        // 보물 분류 (석상/사치품/훈장), 생필품 분류 (음식/재료/생활용품/옷·천/도구)
     public int tier;            // 희귀도 (몬스터 전리품 0 일반 ~ 4 전설, 보물·물약 0~1)
     public PrimitiveType shape;
     public Color color;
@@ -95,7 +95,7 @@ public class Item
     public bool Contraband => recipe.contraband;
 
     // 화면에 보여 줄 시세: 강화 단계를 모르면 +0 값 (진짜 시세가 새지 않게)
-    public int ShownPrice => hiddenLevel ? Mathf.Max(1, Mathf.RoundToInt(recipe.sellPrice * count * Season.PriceMul(recipe))) : SellPrice;
+    public int ShownPrice => hiddenLevel ? Mathf.Max(1, Mathf.RoundToInt(recipe.sellPrice * count)) : SellPrice;
 
     // 강화 단계에 따른 값 배율: 1 + 0.4n + 0.4n² (+1 1.8배, +2 3.4배, +3 5.8배, +5 13배, +7 23.4배, +10 45배)
     // 예전 1 + n²은 높은 단계 값이 너무 빨리 올라 강화만 하면 돈이 너무 남았음 (2026-12-14 시뮬레이션으로 바꿈)
@@ -103,10 +103,9 @@ public class Item
     public static float LevelFactor(int n) => 1 + 0.4f * n + 0.4f * n * n;
 
     // 시세. 무기는 강화할수록 오름 (LevelFactor)
-    // 겨울엔 옷감·음식·양초·기름·장작 시세가 오름 (Season.PriceMul)
     // 감정서가 붙으면 +10%
     public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * LevelFactor(level) * count
-        * (certified ? GuildAppraiser.CertBonus : 1f) * Season.PriceMul(recipe));
+        * (certified ? GuildAppraiser.CertBonus : 1f));
 }
 
 // 게임 상태: 골드, 재료 창고, 칸 인벤토리, 물건 목록
@@ -239,8 +238,6 @@ public class GameManager : MonoBehaviour
         if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
-        string season = Season.OnMorning(this); // 11월 21일: 겨울 알림
-        if (season != null) pendingNote = pendingNote != null ? pendingNote + "\n\n" + season : season;
         StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
     }
@@ -435,13 +432,13 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
     };
 
-    // 생필품 21종 (group: 음식 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
+    // 생필품 34종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
     {
         G("호밀빵",      "음식",     2,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
-        G("소금 주머니", "음식",     6, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
+        G("소금 주머니", "재료",     6, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
         G("치즈 덩이",   "음식",     4,  1, 1, PrimitiveType.Cylinder, new Color(0.98f, 0.82f, 0.35f)),
-        G("포도주 병",   "음식",     9, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
+        G("와인",        "음식",     9, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
         G("양초 묶음",   "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.96f, 0.93f, 0.8f)),
         G("등불",        "생활용품", 7, 1, 2, PrimitiveType.Cube,     new Color(0.95f, 0.7f, 0.25f)),
         G("무쇠 냄비",   "생활용품", 8, 2, 2, PrimitiveType.Cylinder, new Color(0.25f, 0.25f, 0.27f)),
@@ -454,14 +451,28 @@ public class GameManager : MonoBehaviour
         G("낫",          "도구",     5, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
         G("바늘과 실",   "도구",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
         G("부싯돌",      "도구",     3,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
-        // 2026-12-22 추가: 겨울 물건 (겨울 시세가 오름)
+        // 2026-12-22 추가
         G("기름",        "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
         G("장작 묶음",   "생활용품", 3,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
         G("털가죽",      "옷·천",    9, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
         G("훈제 고기",   "음식",     5, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
         G("말린 생선",   "음식",     4,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
+        // 2026-12-24 추가: 모델은 아직 없어서 색칠한 도형으로 보임 (ItemVisual.Models)
+        G("소금",        "재료",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.98f, 1f)),
+        G("후추",        "재료",     3,  1, 1, PrimitiveType.Sphere,   new Color(0.5f, 0.48f, 0.45f)),
+        G("후추통",      "재료",     9,  1, 1, PrimitiveType.Cylinder, new Color(0.62f, 0.38f, 0.2f)),
+        G("치즈 조각",   "음식",     2,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.78f, 0.25f)),
+        G("말린 고기",   "음식",     4,  1, 1, PrimitiveType.Capsule,  new Color(0.45f, 0.17f, 0.13f)),
+        G("설탕",        "재료",     9,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.93f, 0.9f)),
+        G("밀가루",      "재료",     3,  1, 2, PrimitiveType.Capsule,  new Color(0.9f, 0.82f, 0.65f)),
+        G("꿀",          "재료",     7,  1, 1, PrimitiveType.Cylinder, new Color(1f, 0.6f, 0.1f)),
+        G("사과",        "음식",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.85f, 0.15f, 0.12f)),
+        G("럼주",        "음식",     6,  1, 2, PrimitiveType.Cylinder, new Color(0.75f, 0.35f, 0.1f)),
+        G("우유",        "음식",     2,  1, 1, PrimitiveType.Cylinder, new Color(0.95f, 0.97f, 1f)),
+        G("보드카",      "음식",     7,  1, 2, PrimitiveType.Cylinder, new Color(0.6f, 0.8f, 0.9f)),
+        G("고급 와인",   "음식",     15, 1, 2, PrimitiveType.Cylinder, new Color(0.65f, 0.1f, 0.3f)),
     };
-    public static readonly string[] GoodsGroups = { "음식", "생활용품", "옷·천", "도구" };
+    public static readonly string[] GoodsGroups = { "음식", "재료", "생활용품", "옷·천", "도구" };
 
     static ItemRecipe G(string name, string group, int price, int w, int h, PrimitiveType shape, Color color)
     {
@@ -515,6 +526,7 @@ public class GameManager : MonoBehaviour
             ItemType.Goods => goods,
             _ => new List<ItemRecipe>(),
         };
+        if (name == "포도주 병") name = "와인"; // 2026-12-24에 이름을 바꿈 (예전 저장 기록)
         var found = list.Find(r => r.name == name);
         if (found == null && type == ItemType.Weapon) found = WeaponEvolution.Find(name); // 진화 무기
         return found;
@@ -599,7 +611,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(Season.HudTag(this) is var stag && stag != "" ? $"   ·   <color=#bfe3ff>{stag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 

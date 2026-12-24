@@ -147,5 +147,5 @@ def flint():
     n = len(m.f); hull(m, [[(.040, 0, 0), (0, .026, 0), (-.050, .006, 0), (-.010, -.030, 0)], [(.030, .004, .026), (.004, .018, .034), (-.034, .008, .022), (-.006, -.016, .030)]], lambda i, j: ('black2', 'steel2', 'black2', 'bone')[j], 'black2', 'steel2'); turn(m, n, t=(.090, -.010, 0), rz=20)
     n = len(m.f); S = lambda s: [(s * (.150 + .046 * math.cos(t) * r), .046 * r * math.sin(t) + .040, .016) for t, r in [(math.radians(-90 + 45 * i), 1 - .085 * i) for i in range(9)]]; P = S(-1)[::-1] + [(-.120, -.014, .016), (0, -.018, .016), (.120, -.014, .016)] + S(1); m.sweep(P, UP, .017, .032, 'silver', .004); turn(m, n, rz=-16, t=(.060, -.130, 0)); return done(m, 'Flint')      # 양 끝이 말린 부시
 
-GOODS = [('음식', [(rye_bread, '호밀빵'), (salt, '소금 주머니'), (cheese, '치즈 덩이'), (wine, '포도주 병'), (ham, '훈제 고기'), (fish, '말린 생선')]), ('생활용품', [(lantern, '등불'), (pot, '무쇠 냄비'), (oil, '기름'), (firewood, '장작 묶음')]),
+GOODS = [('음식', [(rye_bread, '호밀빵'), (salt, '소금 주머니'), (cheese, '치즈 덩이'), (wine, '와인'), (ham, '훈제 고기'), (fish, '말린 생선')]), ('생활용품', [(lantern, '등불'), (pot, '무쇠 냄비'), (oil, '기름'), (firewood, '장작 묶음')]),
          ('옷·천', [(blanket_wool, '양털 담요'), (linen, '리넨 천'), (boots, '가죽 장화'), (cloak, '여행용 망토'), (pelt, '털가죽')]), ('도구', [(axe, '도끼'), (sickle, '낫'), (thread, '바늘과 실'), (flint, '부싯돌')])]

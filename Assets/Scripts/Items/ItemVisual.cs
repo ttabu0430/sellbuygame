@@ -19,7 +19,7 @@ public static class ItemVisual
         { "호밀빵",      "RyeBread" },
         { "소금 주머니", "Salt" },
         { "치즈 덩이",   "Cheese" },
-        { "포도주 병",   "Wine" },
+        { "와인",        "Wine" },
         { "훈제 고기",   "SmokedMeat" },
         { "말린 생선",   "DriedFish" },
         { "등불",        "Lantern" },
