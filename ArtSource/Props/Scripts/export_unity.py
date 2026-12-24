@@ -2,7 +2,7 @@
 # 게임으로 내보내기: Assets/Objects/<종류>/<이름>.fbx, 색표는 Assets/Objects/Materials/Palette.png
 # 새 모델은 아래 FOLDER에서 알맞은 종류에 이름을 추가 (파일 이름 = 앞의 Item_/Prop_를 뺀 이름)
 # 아이템은 두 부분: 0번 재질 = 몸통(카툰 칠), 1번 재질 = 뒤집은 껍데기(검은 윤곽선)
-# 유리가 있는 아이템(사과주·보드카)은 세 부분: 0번 몸통, 1번 유리(Item_Glass), 2번 윤곽선(Item_GlassOutline)
+# 유리가 있는 아이템(사과주·보드카·우유)은 세 부분: 0번 몸통, 1번 유리(Item_Glass), 2번 윤곽선(Item_GlassOutline)
 # 생필품(goods.py, pantry.py)은 Goods에, 보물(treasures.py)은 Treasures에, 동전(coins.py)은 Coins에, 무기 모양 모음(weapon_variants.py)은 Weapons/Swords, Daggers, Shields, Bows, Quivers에 저장
 # 실행: blender -b --factory-startup -P export_unity.py [-- 이름 이름 ...]  (이름을 적으면 그 글자로 시작하는 모델만 내보냄. 예: Workbench Sword_)
 import sys, os, shutil; sys.dont_write_bytecode = True

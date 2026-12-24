@@ -203,7 +203,7 @@ J 키로 업적 창을 열어요. 달성하면 화면 위쪽에 알림이 떠요
 | `Assets/Resources/Bottles` | 빈 병 기능에 쓰는 프리팹: 손님이 마시는 병 `CiderOpen`, 빈 병 `CiderEmpty`, 빈 병 상자 `BottleCrate` (`EmptyBottles`가 불러옴) |
 | `ArtSource/Props` | 가구·아이템의 블렌더 원본(`Blender`), 만드는 스크립트(`Scripts`, 뒤집힌 면 검사는 `check_faces.py`), 미리보기(`Previews`) |
 | `Assets/Settings` | 렌더링 설정, 입력 설정 |
-| `Assets/Shaders` | `WorldToon`(배경·가구·인물 카툰 칠), `ItemToon`(아이템), `ItemGlass`(사과주·보드카의 비치는 유리), `ToonSky`(하늘: 흘러가는 구름·별·달), `Text3D`(3D 글씨) |
+| `Assets/Shaders` | `WorldToon`(배경·가구·인물 카툰 칠), `ItemToon`(아이템), `ItemGlass`(사과주·보드카·우유 병의 비치는 유리), `ToonSky`(하늘: 흘러가는 구름·별·달), `Text3D`(3D 글씨) |
 | `Assets/Resources/Icons` | 거래 창·가판대·인벤토리에 보이는 아이템 그림. 유니티 메뉴 `Game2 > 아이템 그림 다시 찍기`(`Assets/Editor/ItemIconMaker`)가 위 프리팹을 찍어 만듦. 모델이 없는 아이템은 색칠한 네모 |
 | `Docs` | 기획 문서 (예전 엔딩 기록, 몬스터 전리품, 나중에 할 일, 필요한 에셋 목록 `asset_list.md`) |
 

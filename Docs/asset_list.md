@@ -77,14 +77,16 @@
 - [x] 금화 `GoldCoin`
 - [x] 은화 `SilverCoin`
 
-### 8. 음식·음료·재료와 빈 병 상자 (18개): 2026-12-24 게임에 넣음 (`ArtSource/Props/Scripts/pantry.py`, `Blender/Props_Set8.blend`, 석고 레퍼런스 P45~P48)
+### 8. 음식·음료·재료와 빈 병 상자 (18개): 2026-12-24 게임에 넣음 (`ArtSource/Props/Scripts/pantry.py`, `Blender/Props_Set8.blend`, 석고 레퍼런스 P46~P51)
+같은 날 다시 만듦(P49·P50): 병은 모두 문양 없는 민무늬(사과주·와인·럼주·보드카·고급 와인), 우유는 유리병, 소금·설탕·후추·버터는 종이 위에 올린 모양, 호밀빵은 자르지 않은 통 빵. 와인과 호밀빵은 `goods.py`에 있음.
+그다음 다시 만듦(P51): 설탕과 후추는 알갱이 없는 고운 가루 더미, 우유는 코르크 마개를 꽂은 유리병. 소금은 굵은 알갱이 그대로.
 모델은 `Assets/Objects/Goods`, 상자는 `Assets/Objects/Furniture`. 사고파는 물건의 프리팹은 `Assets/Resources/Items`, 빈 병 기능에 쓰는 것은 `Assets/Resources/Bottles`.
 - 음료: [x] 사과주 `Cider` [x] 빈 사과주 병 `CiderEmpty` [x] 럼주 `Rum` [x] 보드카 `Vodka` [x] 고급 와인 `FineWine` [x] 우유 `Milk`
 - 음식: [x] 치즈 조각 `CheeseSlice` [x] 말린 고기 `DriedMeat` [x] 사과 `Apple` [x] 달걀 `Eggs`
-- 재료: [x] 소금 `SaltBowl` [x] 밀가루 `Flour` [x] 후추 `Pepper` [x] 후추통 `PepperShaker` [x] 설탕 `Sugar` [x] 꿀 `Honey` [x] 버터 `Butter`
+- 재료: [x] 소금 `SaltPaper` [x] 밀가루 `Flour` [x] 후추 `Pepper` [x] 후추통 `PepperShaker` [x] 설탕 `Sugar` [x] 꿀 `Honey` [x] 버터 `Butter`
 - 가구: [x] 빈 병 상자 `BottleCrate` (5 × 4칸, 달력 아래 구석)
 - `CiderOpen`은 사과주에서 마개만 뺀 것. 병나발 손님이 들고 마시는 병이라 개수에 안 셈
-- [x] 유리 재질: 속이 비치는 카툰 유리 `Item_Glass`(`ItemGlass` 셰이더)와 유리병용 윤곽선 `Item_GlassOutline`. 사과주 병과 보드카에 씀. 모델에서 색 이름 끝에 `*`를 붙인 면이 유리가 됨
+- [x] 유리 재질: 속이 비치는 카툰 유리 `Item_Glass`(`ItemGlass` 셰이더)와 유리병용 윤곽선 `Item_GlassOutline`. 사과주·보드카·우유 병에 씀. 모델에서 색 이름 끝에 `*`를 붙인 면이 유리가 됨
 
 ## 모델을 새로 만들지 않는 작업
 - [x] 마당 주변: 가게 앞을 넓은 광장으로 트고, 동쪽 길과 북쪽 골목을 냄. 집은 조금씩 어긋나게 놓음 (씬의 `Yard_Surround`, 바닥은 `Plaza_Floor`)

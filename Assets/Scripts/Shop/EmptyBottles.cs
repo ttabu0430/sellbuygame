@@ -78,7 +78,7 @@ public class EmptyBottles : MonoBehaviour
             int slot = 0;
             while (outside.Exists(b => b.transform.position == Slot(slot))) slot++; // 비어 있는 첫 자리
             var go = Make(null, 0.6f);
-            go.transform.SetPositionAndRotation(Slot(slot), Quaternion.LookRotation(-CoinPay.Forward(CounterGoods.Top(counter), null))); // 사과 그림이 내 쪽을 보게
+            go.transform.SetPositionAndRotation(Slot(slot), Quaternion.LookRotation(-CoinPay.Forward(CounterGoods.Top(counter), null))); // 병에 비친 흰 줄이 내 쪽에 보이게
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(0, 0.18f, 0); box.size = new Vector3(0.24f, 0.38f, 0.24f);
             outside.Add(go.AddComponent<Bottle>());
@@ -120,7 +120,7 @@ public class DrinkingBottle : MonoBehaviour
 {
     static readonly Vector3 Hand = new Vector3(-0.55f, 0.06f, -0.3f), Mouth = new Vector3(-0.55f, 0.5f, 0f); // 손님 몸 기준 (가게 쪽 = -X)
     static readonly Vector3 Neck = new Vector3(0.15f, -0.65f, 0.75f).normalized;  // 마실 때 병목이 향하는 쪽
-    static readonly Quaternion Front = Quaternion.Euler(0, -90, 0); // 사과 그림이 가게 쪽을 보게
+    static readonly Quaternion Front = Quaternion.Euler(0, -90, 0); // 병에 비친 흰 줄이 가게 쪽에 보이게
     const float Length = 0.36f * 0.8f; // 병 바닥에서 주둥이까지
     Customer owner;
     float time, up;
