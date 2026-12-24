@@ -22,7 +22,7 @@ public class CoinPay : MonoBehaviour
     // top = 카운터 위 물건 놓는 자리, amount = 내가 받으면 +, 내면 -
     public static void Show(Vector3 top, Customer c, int amount)
     {
-        bool stacked = CoinPile.HandOver();
+        bool stacked = CoinPile.HandOver(out int gold, out int silver, out int worth);
         if (amount == 0 || c == null) return;
         var p = new GameObject("CoinPay").AddComponent<CoinPay>();
         Vector3 toCustomer = Forward(top, c);
@@ -34,7 +34,8 @@ public class CoinPay : MonoBehaviour
         p.to = amount > 0 ? me : customer;
         if (amount < 0) p.payee = c.transform;
         Pending += amount;
-        p.Build(top, toCustomer);
+        if (!stacked || worth != Mathf.Abs(amount)) { gold = CoinPile.GoldCount(Mathf.Abs(amount)); silver = CoinPile.SilverCount(Mathf.Abs(amount)); } // 쌓여 있던 개수 그대로, 금액이 다르면(사례 등) 새로 셈
+        p.Build(top, toCustomer, gold, silver);
     }
 
     // 카운터에서 손님 쪽 방향 (손님이 걸어오는 중이어도 똑바로)
@@ -45,9 +46,9 @@ public class CoinPay : MonoBehaviour
         return d.normalized;
     }
 
-    void Build(Vector3 top, Vector3 toCustomer)
+    void Build(Vector3 top, Vector3 toCustomer, int gold, int silver)
     {
-        int sum = Mathf.Abs(amount), gold = CoinPile.GoldCount(sum), n = gold + CoinPile.SilverCount(sum);
+        int n = gold + silver;
         float landed = stacked ? 0 : Spread + Fly;
         for (int i = 0; i < n; i++)
         {
