@@ -158,14 +158,14 @@ public class AnvilPanel : MonoBehaviour
         else
         {
             GUI.Label(new Rect(x, y, w, 30), slot.Name, new GUIStyle(body) { fontSize = 24, fontStyle = FontStyle.Bold }); y += 34;
-            GUI.Label(new Rect(x, y, w, 26), $"시세 {slot.SellPrice} G", body); y += 30;
+            GUI.Label(new Rect(x, y, w, 26), $"시세 {Money.T(slot.SellPrice)}", body); y += 30;
             GUI.Label(new Rect(x, y, w, 26), slot.level >= anvil.maxLevel ? "최대 강화!" : anvil.Odds(), gold); y += 32;
             FirstDaysGuide.Mark("anvilInfo", new Rect(x, y - 96, w, 92)); // 튜토리얼 화살표 (이름·시세·확률)
         }
 
         GUI.Label(new Rect(x, y, w, 26), slot != null ? $"망치질 1번: {EnhanceAnvil.CostText(slot)}" : "망치질 1번: 무기 시세에 따라 달라요", body);
         y += 30;
-        GUI.Label(new Rect(x, y, w, 24), $"보유: {gm.gold} G · 지금 {GameManager.ClockText(gm.clock)}", new GUIStyle(body) { fontSize = 15 }); y += 28;
+        GUI.Label(new Rect(x, y, w, 24), $"보유: {Money.T(gm.gold)} · 지금 {GameManager.ClockText(gm.clock)}", new GUIStyle(body) { fontSize = 15 }); y += 28;
         GUI.Label(new Rect(x, y, w, 30), "모루를 클릭하거나 Space를 눌러 망치로 내려치세요", new GUIStyle(body) { fontSize = 15 }); y += 34;
 
         FirstDaysGuide.Mark("hit", new Rect(x, y, w, 50));

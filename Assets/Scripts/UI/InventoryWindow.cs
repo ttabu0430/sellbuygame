@@ -345,7 +345,7 @@ public class InventoryWindow : MonoBehaviour
         }
         var info = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
         string line = hover != null
-            ? $"{hover.Name} · 시세 {hover.SellPrice} G · {hover.W}×{hover.H}칸"
+            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · {hover.W}×{hover.H}칸"
             : "";
         float gw = bagView.grid.width;
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 8, gw, 24), line, info);

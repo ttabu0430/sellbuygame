@@ -67,6 +67,9 @@ public static class FirstDaysGuide
     // 카운터 앞에 와서 거래할 수 있는 손님 (오는 중이면 null)
     static Customer AtCounter { get { if (counter == null) counter = Object.FindAnyObjectByType<SellCounter>(); return counter != null ? counter.Ready() : null; } }
 
+    // 팔거나 맡기러 온 손님이 있는데 아직 물건을 내 쪽으로 안 가져옴
+    static bool NotTaken => AtCounter != null && (AtCounter.role == CustomerRole.Seller || AtCounter.role == CustomerRole.Pawn) && AtCounter.offer == null;
+
     public const string Guest = "[손님]"; // 대화 줄 앞에 붙이면 조수 대신 카운터의 손님이 말함
     public const int PawnStep = 6; // 전당 손님 단계 (SellCounter가 이 단계에 맡은 물건은 꼭 찾으러 오게 함)
 
@@ -89,11 +92,11 @@ public static class FirstDaysGuide
             ready = g => AtCounter != null,
             done = g => g.stats.counterSold > 0 || ClosedToday(g) }, // 못 팔고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 2
-            talk = new[] { "이번엔 물건을 팔러 온 손님이에요.", "'거래한다'를 눌러 사 보세요.\n싸게 사서 비싸게 팔면, 그게 장사예요!\n(사기 싫은 물건이면 '거절'(Q)을 누르면 돼요)", "오늘 장사는 '영업 종료'로 일찍 마쳐도 돼요.\n" + (Features.Enhance ? "장사가 끝나면 보여 드릴 게 있어요!" : "안 닫아도 오후 5시가 되면 알아서 끝나요.") },
-            goal = g => "'거래한다'를 눌러 물건 사기",
+            talk = new[] { "이번엔 물건을 팔러 온 손님이에요.", "손님이 내놓은 물건을 클릭해서 앞으로 가져온 다음,\n'거래한다'를 눌러 사 보세요. 싸게 사서 비싸게 팔면, 그게 장사예요!\n(사기 싫은 물건이면 '거절'(Q)을 누르면 돼요)", "오늘 장사는 '영업 종료'로 일찍 마쳐도 돼요.\n" + (Features.Enhance ? "장사가 끝나면 보여 드릴 게 있어요!" : "안 닫아도 오후 5시가 되면 알아서 끝나요.") },
+            goal = g => NotTaken ? "손님이 내놓은 물건을 클릭해 앞으로 가져오기" : "'거래한다'를 눌러 물건 사기",
             guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Seller,
-            target = g => Ui("trade"),
+            target = g => Ui(NotTaken ? "goods" : "trade"),
             done = g => g.stats.counterBought > 0 || ClosedToday(g) }, // 안 사고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지) 장사를 마치면 조수가 말을 꺼내며 모루로 이끎
             off = !Features.Enhance,
@@ -127,7 +130,7 @@ public static class FirstDaysGuide
         new Step { // 6 (PawnStep) 거래 전엔 짧게. 거래 뒤 이자·기한은 SellCounter가 Say로, 가짜 조심은 Hints가 처음 수상한 물건 때
             talk = new[] { "아, 이분은 전당 손님이에요!", "전당은 손님의 물건을 맡고 돈을 빌려주는 거예요.\n'거래한다'를 눌러 돈을 빌려줘 보세요.\n(밑의 -·+ 버튼으로 빌려줄 돈을 깎을 수도 있어요)" },
             goal = g => Cur != null && Cur.role == CustomerRole.Pawn ? "'거래한다'를 눌러 돈 빌려주기" : "'다음 손님'을 불러 전당 손님 맞기",
-            target = g => Ui(Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
+            target = g => Ui(NotTaken ? "goods" : Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
             guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
@@ -211,7 +214,7 @@ public static class FirstDaysGuide
         else if (slot != null && (lesson & 2) == 0)
         {
             lesson |= 3;
-            SayAt("anvilInfo", $"왼쪽 창을 보세요.\n지금 성공 확률은 {Anvil.Chance}%,\n망치질 한 번에 {EnhanceAnvil.GoldFor(slot)} G가 들어요.",
+            SayAt("anvilInfo", $"왼쪽 창을 보세요.\n지금 성공 확률은 {Anvil.Chance}%,\n망치질 한 번에 {Money.Say(EnhanceAnvil.GoldFor(slot))}가 들어요.",
                   "단계가 오를수록 성공 확률은 내려가고\n망치질 값은 올라가요.\n대신 그만큼 비싸게 팔 수 있죠!");
             SayAt("hit", "자, 모루를 클릭하거나\n'망치로 내려치기'를 눌러 깡! 내려쳐 보세요.");
         }
@@ -232,7 +235,7 @@ public static class FirstDaysGuide
         {
             lesson |= 8;
             int before = new Item(slot.recipe, slot.level - 1).SellPrice;
-            SayAt("anvilInfo", $"깡! {slot.Name} 성공이에요!\n활 시세가 {before} G에서 {slot.SellPrice} G로 올랐어요.");
+            SayAt("anvilInfo", $"깡! {slot.Name} 성공이에요!\n활 시세가 {Money.Say(before)}에서 {Money.Say(slot.SellPrice)}로 올랐어요.");
             Say("그런데 강화엔 위험도 있어요.\n+3부터는 실패하면 단계가 내려갈 수 있고,\n+5부터는 아예 부서질 수도 있어요.",
                 "그래서 어디서 멈출지가 제일 중요해요.\n들인 돈보다 비싸게 팔 수 있을 때까지만요!");
             SayAt("retrieve", "오늘은 +1이면 충분해요.\n'무기 회수'를 눌러 활을 돌려받으세요.");

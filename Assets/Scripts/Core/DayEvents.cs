@@ -37,7 +37,7 @@ public static class DayEvents
         switch (kind)
         {
             case Festival: return "오늘은 마을 축제 날이에요! 손님들이 물건을 20% 더 비싸게 사 가요";
-            case Noble: return $"오늘 귀한 손님이 가게에 들른대요! 시세 {NobleMinPrice} G 넘는 물건을 2배쯤에 사 가요";
+            case Noble: return $"오늘 귀한 손님이 가게에 들른대요! 시세 {Money.T(NobleMinPrice)} 넘는 물건을 2배쯤에 사 가요";
             case Caravan: return "상단이 마을에 도착했어요! 오늘은 물건을 팔러 오는 손님이 많고, 20% 싸게 팔아요";
             default: return Steal(gm);
         }
@@ -65,7 +65,7 @@ public static class DayEvents
         int lost = Mathf.Min(150, Mathf.RoundToInt(gm.gold * 0.1f));
         if (lost <= 0) return "밤사이 도둑이 들었지만 훔쳐 갈 게 없었어요";
         gm.gold -= lost;
-        return $"밤사이 도둑이 들어 {lost} G를 훔쳐 갔어요{tip}";
+        return $"밤사이 도둑이 들어 {Money.Say(lost)}를 훔쳐 갔어요{tip}";
     }
 
     // 손님 종류 고르는 무게 (CustomerManager.Weight): 상단 도착 날엔 물건을 팔러 오는 모험가가 두 배로 자주 옴
@@ -84,7 +84,7 @@ public static class DayEvents
             c.offer = null;
             c.typeName = "귀족";
             c.displayName = "귀한 손님 (대공 레오폴드)";
-            c.wantText = $"값비싼 물건 (시세 {NobleMinPrice} G 이상)";
+            c.wantText = $"값비싼 물건 (시세 {Money.T(NobleMinPrice)} 이상)";
             c.wants = i => i.SellPrice >= NobleMinPrice && !i.Contraband;
             c.priceFactor = Random.Range(1.8f, 2.2f);
             c.maxFactor = c.priceFactor * 1.1f;
@@ -100,6 +100,7 @@ public static class DayEvents
         {
             c.askPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * CaravanMul));
             c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.minPrice * CaravanMul));
+            foreach (var l in c.more) { l.ask = Mathf.Max(1, Mathf.RoundToInt(l.ask * CaravanMul)); l.min = Mathf.Max(1, Mathf.RoundToInt(l.min * CaravanMul)); }
         }
     }
 }

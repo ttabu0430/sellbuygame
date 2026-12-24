@@ -56,7 +56,7 @@ public abstract class PanelStation : Interactable
 
         float x = box.x + 28, w = PanelW - 56, y = box.y + 20;
         GUI.Label(new Rect(x, y, w, 44), Title, Label(32, true));
-        GUI.Label(new Rect(x, y + 6, w, 30), $"가진 돈 {gm.gold} G", Label(22, false, TextAnchor.UpperRight));
+        GUI.Label(new Rect(x, y + 6, w, 30), $"가진 돈 {Money.T(gm.gold)}", Label(22, false, TextAnchor.UpperRight));
         y += 60;
 
         DrawBody(x, y, w);

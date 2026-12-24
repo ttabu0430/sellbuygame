@@ -143,7 +143,7 @@ public class GuildExpeditionLeader : PanelStation
             GUI.Label(new Rect(x + 10, y + 4, w - 200, 80),
                 $"<b>{r.name}</b> <size=14>· {r.desc}</size>\n<size=15>{r.DaysText} · 성공 {r.success + GuildMaster.ExpeditionBonus}% · 성공하면 {string.Join(", ", parts)}\n가끔 {MonsterLoot.TierNames[r.bonusTier]} 1개 더 ({r.bonusChance}%)</size>", Label(18));
             GUI.enabled = gm.gold >= r.cost;
-            if (GUI.Button(new Rect(x + w - 170, y + 20, 150, 44), $"보내기 {r.cost} G", Button(18)))
+            if (GUI.Button(new Rect(x + w - 170, y + 20, 150, 44), $"보내기 {Money.T(r.cost)}", Button(18)))
             {
                 Send(gm, i);
                 Note($"원정대가 {r.name}(으)로 떠났어요. 보통 {r.DaysText} 걸려요", true);

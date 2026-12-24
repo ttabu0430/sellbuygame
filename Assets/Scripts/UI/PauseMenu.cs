@@ -129,7 +129,7 @@ public class PauseMenu : MonoBehaviour
             bool auto = slot == 0;
             string head = auto ? "<b>자동 저장</b> <size=16>(10초마다 저장, 덮어쓰기 불가)</size>" : $"<b>{slot}번 칸</b>";
             string body = d == null ? "<size=18>비어 있음</size>"
-                : $"<size=18>{Calendar.DateString(d.day)} {(d.night ? "밤" : "낮")} · {d.day}일차 · {d.gold} G   <color=#bbbbbb>{d.savedAt}</color></size>";
+                : $"<size=18>{Calendar.DateString(d.day)} {(d.night ? "밤" : "낮")} · {d.day}일차 · {Money.T(d.gold)}   <color=#bbbbbb>{d.savedAt}</color></size>";
 
             // 저장: 자동 칸은 못 누름 / 불러오기: 빈 칸은 못 누름
             // 확인 창이 떠 있으면 뒤의 칸은 모두 못 누름 (먼저 그린 버튼이 클릭을 가져가서 다른 칸에 저장됐음)

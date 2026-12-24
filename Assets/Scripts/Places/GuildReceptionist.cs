@@ -34,7 +34,7 @@ public class GuildReceptionist : PanelStation
             string due = left <= 0 ? "<color=#f99>오늘까지</color>" : $"{left}일 남음";
             string have = q.accepted ? $" · 가진 것 {GuildQuests.Have(gm, q)}/{q.count}" : "";
             GUI.Label(new Rect(10, ry + 6, w - 200, 30), $"<b>{q.Title}</b>", Label(19));
-            GUI.Label(new Rect(10, ry + 38, w - 200, 30), $"{(q.special ? "<color=#fc6>특별</color> · " : "")}보상 {GuildMaster.Reward(q)} G · 명성 +{q.fame} · {due}{have}", Label(15));
+            GUI.Label(new Rect(10, ry + 38, w - 200, 30), $"{(q.special ? "<color=#fc6>특별</color> · " : "")}보상 {Money.T(GuildMaster.Reward(q))} · 명성 +{q.fame} · {due}{have}", Label(15));
 
             var btn = new Rect(w - 170, ry + 16, 140, 44);
             if (!q.accepted)

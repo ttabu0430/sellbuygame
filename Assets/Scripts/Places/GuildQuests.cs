@@ -125,7 +125,7 @@ public static class GuildQuests
         gm.guildDone++;
         Reputation.Add(Reputation.Kind.Fame, q.fame, q.special ? "길드장의 특별 의뢰를 끝냈어요" : "길드 의뢰를 끝냈어요");
         good = true;
-        string msg = $"\"수고하셨어요!\" 보상 +{pay} G" + gm.RecordDeal($"길드 의뢰: {q.Title}", cost, pay, q.kind == Kind.Material);
+        string msg = $"\"수고하셨어요!\" 보상 +{Money.T(pay)}" + gm.RecordDeal($"길드 의뢰: {q.Title}", cost, pay, q.kind == Kind.Material);
         if (GuildMaster.CanPromote(gm)) msg += " · 길드장에게 가 보세요 (승급)";
         return msg;
     }

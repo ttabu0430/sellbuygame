@@ -67,7 +67,7 @@ public class ArenaBooth : PanelStation
         for (int i = 0; i < Bets.Length; i++)
         {
             bool sel = i == betIndex;
-            if (GUI.Button(new Rect(x + 100 + i * (bw + 10), y, bw, 46), sel ? $"<b>▶ {Bets[i]} G</b>" : $"{Bets[i]} G", Button(20))) betIndex = i;
+            if (GUI.Button(new Rect(x + 100 + i * (bw + 10), y, bw, 46), sel ? $"<b>▶ {Money.T(Bets[i])}</b>" : $"{Money.T(Bets[i])}", Button(20))) betIndex = i;
         }
         y += 60;
         int bet = Bets[betIndex];
@@ -86,8 +86,8 @@ public class ArenaBooth : PanelStation
             {
                 float half = (w - 40) / 2;
                 GUI.enabled = gm.gold >= bet;
-                if (GUI.Button(new Rect(x + 14, y + 10, half, 98), $"<b>{m.a}</b>\n배당 ×{m.oddsA:0.0}\n{bet} G 걸기", Button(19))) Fight(m, true, bet);
-                if (GUI.Button(new Rect(x + 26 + half, y + 10, half, 98), $"<b>{m.b}</b>\n배당 ×{m.oddsB:0.0}\n{bet} G 걸기", Button(19))) Fight(m, false, bet);
+                if (GUI.Button(new Rect(x + 14, y + 10, half, 98), $"<b>{m.a}</b>\n배당 ×{m.oddsA:0.0}\n{Money.T(bet)} 걸기", Button(19))) Fight(m, true, bet);
+                if (GUI.Button(new Rect(x + 26 + half, y + 10, half, 98), $"<b>{m.b}</b>\n배당 ×{m.oddsB:0.0}\n{Money.T(bet)} 걸기", Button(19))) Fight(m, false, bet);
                 GUI.enabled = true;
             }
             y += 128;
@@ -115,13 +115,13 @@ public class ArenaBooth : PanelStation
             int pay = Mathf.RoundToInt(bet * (pickA ? m.oddsA : m.oddsB));
             gm.gold += pay;
             gm.stats.arenaWins++;
-            m.result = $"{line}\n<color=#9f9>내기 성공! +{pay} G</color>";
-            Note($"{winner}에게 건 내기 성공! +{pay} G", true);
+            m.result = $"{line}\n<color=#9f9>내기 성공! +{Money.T(pay)}</color>";
+            Note($"{winner}에게 건 내기 성공! +{Money.T(pay)}", true);
         }
         else
         {
-            m.result = $"{line}\n<color=#f99>내기 실패 -{bet} G</color>";
-            Note($"{winner}이(가) 이겼어요... -{bet} G", false);
+            m.result = $"{line}\n<color=#f99>내기 실패 -{Money.T(bet)}</color>";
+            Note($"{winner}이(가) 이겼어요... -{Money.T(bet)}", false);
         }
     }
 }

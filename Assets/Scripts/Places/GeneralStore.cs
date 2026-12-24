@@ -41,7 +41,7 @@ public class GeneralStore : Interactable
     public override string GetPrompt()
     {
         string sell = GameManager.Instance.bag.Count > 0 ? $"   [F] 내 물건 팔기 (시세의 {UnityEngine.Mathf.RoundToInt(buyBackRate * 100)}%)" : "";
-        return $"[E] {GoodsName(Current)} 사기 ({Current.price} G)   [Q] 다른 상품 ({selected + 1}/{goods.Count}){sell}";
+        return $"[E] {GoodsName(Current)} 사기 ({Money.T(Current.price)})   [Q] 다른 상품 ({selected + 1}/{goods.Count}){sell}";
     }
 
     public override void AltInteract()
@@ -54,13 +54,13 @@ public class GeneralStore : Interactable
     {
         var gm = GameManager.Instance;
         var g = Current;
-        if (gm.gold < g.price) { gm.ShowMessage("골드가 부족해요"); return; }
+        if (gm.gold < g.price) { gm.ShowMessage("돈이 부족해요"); return; }
         if (g.isLock)
         {
             if (gm.locks > 0) { gm.ShowMessage("자물쇠는 이미 달려 있어요. 부서지면 다시 사세요"); return; }
             gm.locks = 1;
             gm.gold -= g.price;
-            gm.ShowMessage($"자물쇠를 달았어요 (-{g.price} G). 도둑이 들면 한 번 막아 줘요", 3f);
+            gm.ShowMessage($"자물쇠를 달았어요 (-{Money.T(g.price)}). 도둑이 들면 한 번 막아 줘요", 3f);
             return;
         }
 
@@ -71,7 +71,7 @@ public class GeneralStore : Interactable
 
         gm.stats.storeBuys++;
         gm.gold -= g.price;
-        gm.ShowMessage($"{GoodsName(g)} 구매 (-{g.price} G)");
+        gm.ShowMessage($"{GoodsName(g)} 구매 (-{Money.T(g.price)})");
     }
 
     // 상점 주인은 장물을 받지 않음. 가짜는 판 뒤에야 알아채고 1 G만 줌
@@ -95,12 +95,12 @@ public class GeneralStore : Interactable
         {
             gm.RemoveItem(item);
             gm.gold += 1;
-            gm.ShowMessage("\"어디 보자... 이거 가짜네요. 받긴 했으니 1 G만 드리죠.\" (+1 G)", 3f);
+            gm.ShowMessage("\"어디 보자... 이거 가짜네요. 받긴 했으니 은화 1개만 드리죠.\" (+은화 1)", 3f);
             return;
         }
         int price = SellValue(item);
         gm.RemoveItem(item);
         gm.gold += price;
-        gm.ShowMessage($"{item.Name} 판매 (+{price} G){gm.RecordDeal(item, price)}", 3.5f);
+        gm.ShowMessage($"{item.Name} 판매 (+{Money.T(price)}){gm.RecordDeal(item, price)}", 3.5f);
     }
 }

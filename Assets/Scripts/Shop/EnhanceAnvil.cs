@@ -22,7 +22,7 @@ public class EnhanceAnvil : Interactable
     public static readonly float[] CostRate = { 0.2f, 0.55f, 0.7f, 1.05f, 1.5f, 1.5f, 1.6f, 2f, 2.1f, 2.5f };
     public static float RateAt(int level) => CostRate[Mathf.Clamp(level, 0, CostRate.Length - 1)];
     public static int GoldFor(Item item) => item == null ? 0 : Mathf.Max(1, Mathf.RoundToInt(item.recipe.sellPrice * RateAt(item.level)));
-    public static string CostText(Item item) => $"{GoldFor(item)} G";
+    public static string CostText(Item item) => $"{Money.T(GoldFor(item))}";
 
     [Header("실패 페널티")]
     public int dropStartLevel = 3;      // 이 단계부터 실패 시 하락할 수 있음
@@ -105,7 +105,7 @@ public class EnhanceAnvil : Interactable
         if (slot == null) { gm.ShowMessage("먼저 인벤토리에서 무기를 끌어다 모루에 올려놓으세요"); return; }
         if (slot.level >= maxLevel) { gm.ShowMessage("더 이상 강화할 수 없어요"); return; }
         int price = GoldFor(slot);
-        if (gm.gold < price) { gm.ShowMessage($"골드가 부족해요 (망치질 1번: {price} G)"); return; }
+        if (gm.gold < price) { gm.ShowMessage($"돈이 부족해요 (망치질 1번: {Money.T(price)})"); return; }
         // 망치질은 시간이 안 감 (골드만 듦)
 
         gm.gold -= price;

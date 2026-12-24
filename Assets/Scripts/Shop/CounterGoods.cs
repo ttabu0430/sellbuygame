@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// 손님이 가져온 물건들: 손님 바로 앞 창턱의 왼편에 작게 줄지어 놓임. 클릭하거나 내 쪽으로 끌어오면 그 물건이 가운데에 크게 놓임 (Customer.Take)
+// 가운데 물건을 다시 클릭하거나 손님 쪽으로 끌면 돌려놓음. TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
+public class CounterGoods : MonoBehaviour
+{
+    public const float Small = 0.45f;                     // 손님 쪽에 놓였을 때 크기
+    const float Away = 0.83f, Up = 0.07f;                 // 가운데에서 손님 쪽으로, 창턱 높이 (가판대보다 한 단 높음)
+    const float Left = 0.53f, Apart = 0.34f;              // 첫 물건은 손님 몸 바로 왼쪽, 그다음은 왼쪽으로 하나씩
+    const float DragStart = 8f;                           // 이만큼(픽셀) 움직이면 클릭이 아니라 끌기
+
+    class Piece { public Customer.Lot lot; public GameObject go; public Vector3 size; public Rect screen; }
+    readonly List<Piece> pieces = new List<Piece>();
+    Customer owner;
+    SellCounter counter;
+    Piece held; bool heldBig, dragging; Vector2 pressAt;  // 누르고 있는 물건 (heldBig: 가운데 큰 물건)
+
+    public static Vector3 Top(SellCounter counter) => counter.transform.position + TradePanel.CounterSpot;
+
+    Vector3 PlaceOf(Customer c, Customer.Lot l)
+    {
+        Vector3 top = Top(counter), f = CoinPay.Forward(top, c);
+        return top + f * Away + Vector3.up * Up - Vector3.Cross(Vector3.up, f) * (Left + l.place * Apart);
+    }
+
+    // 가운데로 온 물건이 어디에서 왔는지 (큰 물건이 거기서부터 커지며 옴). 손님이 가져온 게 아니면 null
+    public Vector3? ComesFrom(Item item)
+    {
+        var c = owner;
+        if (c == null || c.taken == null || c.taken.item != item) return null;
+        return dropFrom ?? PlaceOf(c, c.taken);
+    }
+    Vector3? dropFrom; // 끌어다 놓은 자리
+
+    bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
+
+    // TradePanel.Update가 매 프레임 부름. big = 가운데 큰 물건
+    public void Tick(SellCounter sc, Customer c, GameObject big)
+    {
+        counter = sc;
+        if (c != null && c.lots.Count == 0) c = null;
+        if (!ReferenceEquals(owner, c)) { Clear(); owner = c; } // 이미 사라진 손님도 구별하게
+        if (c == null) return;
+
+        // 물건 목록 맞추기: 가운데로 간 것·거래한 것은 치우고, 돌아온 것은 다시 놓음
+        for (int i = pieces.Count - 1; i >= 0; i--)
+            if (!c.lots.Contains(pieces[i].lot) || pieces[i].lot == c.taken) { if (held == pieces[i]) held = null; Destroy(pieces[i].go); pieces.RemoveAt(i); }
+        foreach (var l in c.lots)
+            if (l != c.taken && !pieces.Exists(p => p.lot == l))
+            {
+                var go = ItemVisual.PlaceAt(l.item, PlaceOf(c, l), 285);
+                pieces.Add(new Piece { lot = l, go = go, size = go.transform.localScale });
+                go.transform.localScale *= Small;
+            }
+        foreach (var p in pieces) p.screen = ScreenRect(p.go);
+
+        var mouse = Mouse.current;
+        var cam = Camera.main;
+        if (mouse == null || cam == null || Blocked) { if (held != null) Release(); heldBig = false; return; }
+        Vector2 at = mouse.position.ReadValue();
+
+        if (mouse.leftButton.wasPressedThisFrame && !OverUi(at))
+        {
+            held = Under(at);
+            heldBig = held == null && big != null && c.taken != null && Grow(ScreenRect(big), 6).Contains(at);
+            pressAt = at; dragging = false;
+        }
+        if (held == null && !heldBig) return;
+        if ((at - pressAt).magnitude > DragStart * Mathf.Max(1f, UIScale.S)) dragging = true;
+
+        Vector3 top = Top(counter), f = CoinPay.Forward(top, c), hand = top;
+        var ray = cam.ScreenPointToRay(at);
+        bool hit = new Plane(Vector3.up, top + Vector3.up * 0.06f).Raycast(ray, out float d);
+        if (hit) hand = ray.GetPoint(d);
+        float near = hit ? Mathf.InverseLerp(Away * 0.9f, Away * 0.2f, Vector3.Dot(hand - top, f)) : 0f; // 0 = 손님 쪽, 1 = 내 쪽
+
+        if (held != null && dragging) // 마우스를 따라오며 내 쪽으로 올수록 커짐
+        {
+            hand -= f * Mathf.Max(0, Vector3.Dot(hand - top, f) - Away); // 창밖으로는 안 나가게
+            held.go.transform.position = hand;
+            held.go.transform.localScale = held.size * Mathf.Lerp(Small, 1f, near);
+        }
+        if (!mouse.leftButton.wasReleasedThisFrame) return;
+        if (held != null)
+        {
+            if (!dragging) { dropFrom = null; c.Take(held.lot); }
+            else if (near >= 0.5f && !OverUi(at)) { dropFrom = hand; c.Take(held.lot); }
+            Release();
+        }
+        else
+        {
+            if (!dragging || (near < 0.5f && !OverUi(at))) c.Take(null);
+            heldBig = false;
+        }
+    }
+
+    void Release()
+    {
+        if (held != null && held.go != null && owner != null)
+        {
+            held.go.transform.position = PlaceOf(owner, held.lot);
+            held.go.transform.localScale = held.size * Small;
+        }
+        held = null; dragging = false;
+    }
+
+    void Clear()
+    {
+        foreach (var p in pieces) Destroy(p.go);
+        pieces.Clear();
+        held = null; heldBig = dragging = false; dropFrom = null;
+    }
+
+    public void Hide() { Clear(); owner = null; }
+
+    // 마우스 아래 작은 물건 (겹치면 가운데가 가까운 것)
+    Piece Under(Vector2 at)
+    {
+        Piece best = null; float bestD = float.MaxValue;
+        foreach (var p in pieces)
+        {
+            if (!Grow(p.screen, 14).Contains(at)) continue;
+            float d = (p.screen.center - at).sqrMagnitude;
+            if (d < bestD) { best = p; bestD = d; }
+        }
+        return best;
+    }
+
+    static Rect Grow(Rect r, float m) => new Rect(r.x - m, r.y - m, r.width + m * 2, r.height + m * 2);
+
+    // 왼쪽 거래 패널, 오른쪽 가판대·인벤토리 위
+    static bool OverUi(Vector2 screen)
+    {
+        var gui = new Vector2(screen.x, Screen.height - screen.y) / UIScale.S;
+        return gui.x < 20 + TradePanel.Width || InventoryWindow.Over(gui);
+    }
+
+    // 물체가 화면에서 차지하는 사각형 (왼쪽 아래가 0,0)
+    static Rect ScreenRect(GameObject go)
+    {
+        var cam = Camera.main;
+        if (cam == null || go == null) return default;
+        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+        foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+        {
+            var b = r.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                var s = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                if (s.z <= 0) continue;
+                x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y);
+            }
+        }
+        return x1 < x0 ? default : Rect.MinMaxRect(x0, y0, x1, y1);
+    }
+
+    // 작은 물건 위에 이름과 부르는 값
+    void OnGUI()
+    {
+        if (owner == null || !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || pieces.Count == 0) return;
+        GUI.depth = 1; // 거래 패널보다 뒤
+        UIScale.Apply();
+        var mouse = Mouse.current;
+        Vector2 at = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
+        var hover = held ?? (mouse != null && !Blocked && !OverUi(at) ? Under(at) : null);
+        Rect all = default;
+        foreach (var p in pieces)
+        {
+            if (p.screen.width <= 0) continue;
+            float s = UIScale.S;
+            var body = new Rect(p.screen.x / s, UIScale.H - p.screen.yMax / s, p.screen.width / s, p.screen.height / s);
+            all = all.width <= 0 ? body : Rect.MinMaxRect(Mathf.Min(all.xMin, body.xMin), Mathf.Min(all.yMin, body.yMin), Mathf.Max(all.xMax, body.xMax), Mathf.Max(all.yMax, body.yMax));
+            if (p == held && dragging) continue;
+            var style = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false };
+            string text = $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>";
+            var size = style.CalcSize(new GUIContent(text));
+            var tag = new Rect(body.center.x - size.x / 2 - 8, body.yMin - size.y - 6, size.x + 16, size.y + 2);
+            GUI.color = p == hover ? new Color(0.35f, 0.25f, 0.05f, 0.9f) : new Color(0, 0, 0, 0.65f);
+            GUI.DrawTexture(tag, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(tag, text, style);
+        }
+        if (all.width > 0) FirstDaysGuide.Mark("goods", new Rect(all.x - 6, all.y - 50, all.width + 12, all.height + 56)); // 튜토리얼 화살표
+        UIScale.Reset();
+    }
+}

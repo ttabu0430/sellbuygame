@@ -29,8 +29,8 @@ public class Achievements : MonoBehaviour
         A("trade1",   "첫 거래",         "카운터에서 손님과 처음 거래하기",          10,  g => g.stats.trades >= 1),
         A("trade50",  "단골 장사꾼",     "손님과 50번 거래하기",                     40,  g => g.stats.trades >= 50),
         A("trade300", "거상",            "손님과 300번 거래하기",                    100, g => g.stats.trades >= 300),
-        A("gold1k",   "첫 천 냥",        "골드 1,000 G 모으기",                      30,  g => g.gold >= 1000),
-        A("gold5k",   "부자 전당포",     "골드 5,000 G 모으기",                      70,  g => g.gold >= 5000),
+        A("gold1k",   "첫 금화 백 개",        "금화 100개 모으기",                      30,  g => g.gold >= 1000),
+        A("gold5k",   "부자 전당포",     "금화 500개 모으기",                      70,  g => g.gold >= 5000),
         A("hero10",   "용사의 단골집",   "베테랑 모험가에게 10번 팔기",                       50,  g => g.stats.heroSales >= 10),
         A("coll5",    "수집가의 친구",   "수집가에게 5번 팔기",                      40,  g => g.stats.collectorSales >= 5),
         A("noble5",   "귀족 상대",       "귀족에게 5번 팔기",                        40,  g => g.stats.nobleSales >= 5),
@@ -57,7 +57,7 @@ public class Achievements : MonoBehaviour
         A("auc1",     "첫 낙찰",         "경매에서 처음 낙찰받기",                   30,  g => g.stats.auctionWins >= 1),
         A("auc10",    "경매왕",          "경매에서 10번 낙찰받기",                   70,  g => g.stats.auctionWins >= 10),
         A("arena5",   "격투장 단골",     "격투장 내기에서 5번 이기기",               40,  g => g.stats.arenaWins >= 5),
-        A("dice1k",   "주사위 대박",     "도박장에서 1,000 G 넘게 따기",             40,  g => g.stats.casinoProfit >= 1000),
+        A("dice1k",   "주사위 대박",     "도박장에서 금화 100개 넘게 따기",             40,  g => g.stats.casinoProfit >= 1000),
         // 길드
         A("guild10",  "길드 단골",       "길드 의뢰 10건 끝내기",                    40,  g => g.guildDone >= 10),
         A("rank1",    "은빛 증표",       "길드 은 등급 되기",                        30,  g => g.guildRank >= 1),
@@ -134,7 +134,7 @@ public class Achievements : MonoBehaviour
             if (Got(gm, a.id) || !a.when(gm)) continue;
             gm.stats.achieved.Add(a.id);
             gm.gold += a.gold;
-            instance?.toasts.Enqueue(($"업적 달성! {a.name}", $"{a.desc} · +{a.gold} G"));
+            instance?.toasts.Enqueue(($"업적 달성! {a.name}", $"{a.desc} · +{Money.T(a.gold)}"));
         }
     }
 
@@ -206,7 +206,7 @@ public class Achievements : MonoBehaviour
             GUI.color = Color.white;
             string head = got ? $"<color=#a6ff99>✓ {a.name}</color>" : $"<color=#bbbbbb>{a.name}</color>";
             GUI.Label(new Rect(r.x + 10, r.y + 4, r.width - 110, 28), head, S(19, true));
-            GUI.Label(new Rect(r.xMax - 100, r.y + 4, 92, 28), $"<color=#ffd966>{a.gold} G</color>", S(17, false, TextAnchor.UpperRight));
+            GUI.Label(new Rect(r.xMax - 100, r.y + 4, 92, 28), $"<color=#ffd966>{Money.T(a.gold)}</color>", S(17, false, TextAnchor.UpperRight));
             GUI.Label(new Rect(r.x + 10, r.y + 32, r.width - 20, 26), $"<color=#999999>{a.desc}</color>", S(15));
         }
         return y + ((Shown.Count + cols - 1) / cols) * 66;

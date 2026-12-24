@@ -46,11 +46,11 @@ public class DiceTable : PanelStation
         for (int i = 0; i < Bets.Length; i++)
         {
             GUI.enabled = gm.gold >= Bets[i];
-            if (GUI.Button(new Rect(x + i * (bw + 10), y, bw, 60), $"{Bets[i]} G", Button(24))) Roll(Bets[i]);
+            if (GUI.Button(new Rect(x + i * (bw + 10), y, bw, 60), $"{Money.T(Bets[i])}", Button(24))) Roll(Bets[i]);
         }
         GUI.enabled = true;
         y += 76;
-        GUI.Label(new Rect(x, y, w, 30), $"지금까지 도박 수익: {gm.stats.casinoProfit} G", Label(18, false, TextAnchor.MiddleCenter));
+        GUI.Label(new Rect(x, y, w, 30), $"지금까지 도박 수익: {Money.T(gm.stats.casinoProfit)}", Label(18, false, TextAnchor.MiddleCenter));
     }
 
     public void Roll(int bet)
@@ -63,10 +63,10 @@ public class DiceTable : PanelStation
         int a = mine[0] + mine[1], b = dealer[0] + dealer[1];
 
         int net;
-        if (a == 12) { net = bet * 2; Note($"6·6! 기사의 행운! +{net} G", true); }
-        else if (a > b) { net = bet; Note($"이겼어요! +{net} G", true); }
-        else if (a < b) { net = -bet; Note($"졌어요... -{bet} G", false); }
-        else { net = -bet / 2; Note($"비겼어요. 도박장이 절반을 가져가요 {net} G", false); }
+        if (a == 12) { net = bet * 2; Note($"6·6! 기사의 행운! +{Money.T(net)}", true); }
+        else if (a > b) { net = bet; Note($"이겼어요! +{Money.T(net)}", true); }
+        else if (a < b) { net = -bet; Note($"졌어요... -{Money.T(bet)}", false); }
+        else { net = -bet / 2; Note($"비겼어요. 도박장이 절반을 가져가요 {Money.T(net)}", false); }
 
         gm.gold += net;
         gm.stats.casinoProfit += net;

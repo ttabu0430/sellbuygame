@@ -71,6 +71,11 @@
 - [x] 기사단 문장
 - [x] 은 훈장
 
+### 7. 동전 (2개): 2026-12-24 만들어 거래 성사 순간에 연결함 (`Assets/Scripts/Shop/CoinPay.cs`, `ArtSource/Props/Scripts/coins.py`, `Blender/Props_Set7.blend`)
+모양은 석고 레퍼런스 P36(무늬 없는 두꺼운 원판) 하나로 같고 색만 다름. 지름 0.11, 두께 0.026. 프리팹은 `Assets/Resources/Coins`, 모델은 `Assets/Objects/Coins`. 원점이 바닥이라 0.0265씩 올려 쌓으면 됨. 작은 물건이라 윤곽선이 다른 아이템보다 얇음.
+- [x] 금화 `GoldCoin`
+- [x] 은화 `SilverCoin`
+
 ## 모델을 새로 만들지 않는 작업
 - [x] 마당 주변: 가게 앞을 넓은 광장으로 트고, 동쪽 길과 북쪽 골목을 냄. 집은 조금씩 어긋나게 놓음 (씬의 `Yard_Surround`, 바닥은 `Plaza_Floor`)
 - [x] 하늘: 시간에 따라 변하는 하늘, 흘러가는 구름, 별과 달 (`SkyTime`, `Assets/Materials/Outside/Sky.mat`)

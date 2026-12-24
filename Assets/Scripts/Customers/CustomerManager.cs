@@ -68,7 +68,6 @@ public class CustomerManager : MonoBehaviour
         todayTypes[type] = (todayTypes.TryGetValue(type, out var k) ? k : 0) + 1;
     }
     TextMesh labelTemplate;
-    SellCounter counter;
     bool lastCallWarned;
     // 카운터가 빈 뒤 다음 손님이 알아서 들어오기까지 걸리는 시간 (초). '다음 손님'을 누르면 기다리지 않고 바로 부름
     public const float AutoNextDelay = 4f;
@@ -114,13 +113,6 @@ public class CustomerManager : MonoBehaviour
             emptyTimer = 0f;
             gm.PassMinutes(GameManager.MinutesPerCustomer); // 손님을 맞는 데 드는 시간
             Spawn();
-        }
-
-        // 너무 오래 기다린 손님
-        if (Current != null && Current.Arrived && Current.OutOfPatience)
-        {
-            if (counter == null) counter = FindAnyObjectByType<SellCounter>();
-            if (counter != null) counter.TimeOut(Current);
         }
     }
 
@@ -277,7 +269,7 @@ public class CustomerManager : MonoBehaviour
 
         DayEvents.ApplyToCustomer(c, GameManager.Instance); // 축제 날이면 사는 손님 값 올림
         CustomerTypes.TellStory(c, gm); // 찾는 물건이 다 정해진 뒤에 사정 대사
-        c.patience = Customer.PatienceFor(c); // 기다려 주는 시간
+        c.LayOut(); // 팔러 온 손님이 가져온 물건들을 손님 쪽 카운터에
 
         // 말풍선
         var bubble = Instantiate(labelTemplate.gameObject).GetComponent<TextMesh>();
@@ -465,7 +457,7 @@ public class CustomerManager : MonoBehaviour
             {
                 y += 24;
                 string when = t.dueIn > 1 ? $"{t.dueIn}일 뒤" : t.dueIn == 1 ? "내일" : "오늘";
-                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {t.repay} G)", style);
+                GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {Money.T(t.repay)})", style);
             }
         }
         if (orders.Count > 0)
@@ -478,7 +470,7 @@ public class CustomerManager : MonoBehaviour
                 y += 24;
                 int left = o.dueDay - gm.day;
                 string when = left > 1 ? $"{left}일 뒤" : left == 1 ? "내일" : "오늘";
-                string price = $"{o.Pay(gm)} G";
+                string price = $"{Money.T(o.Pay(gm))}";
                 string have = gm.AnyOwned(o.Matches) ? " · 준비됨" : "";
                 GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.Name} - {o.owner} ({when}, {price}{have})", style);
             }

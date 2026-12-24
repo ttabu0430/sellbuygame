@@ -50,7 +50,7 @@ public class ItemRecipe
 
     public string CostText()
     {
-        if (craftGold > 0) return $"{craftGold} G";
+        if (craftGold > 0) return $"{Money.T(craftGold)}";
         if (cost == null || cost.Length == 0) return "";
         var parts = new List<string>();
         foreach (var c in cost) parts.Add($"{c.material} {c.count}");
@@ -172,7 +172,7 @@ public class GameManager : MonoBehaviour
         if (cost < 0) return "";
         int p = price - cost;
         if (bestDeal == "" || p > bestProfit) { bestProfit = p; bestDeal = name; }
-        return p >= 0 ? $"\n<color=#9f9>들인 돈 {cost} G → <b>+{p} G 남김!</b></color>" : $"\n<color=#f99>들인 돈 {cost} G → {p} G 손해</color>";
+        return p >= 0 ? $"\n<color=#9f9>들인 돈 {Money.T(cost)} → <b>+{Money.T(p)} 남김!</b></color>" : $"\n<color=#f99>들인 돈 {Money.T(cost)} → {Money.T(p)} 손해</color>";
     }
     // 들인 돈 더하기 (하나라도 모르면 모름)
     public static int AddCost(int a, int b) => a < 0 || b < 0 ? -1 : a + b;
@@ -411,55 +411,55 @@ public class GameManager : MonoBehaviour
     {
         new ItemRecipe { name = "단검", type = ItemType.Weapon, sellPrice = 10, craftGold = 5,
                          shape = PrimitiveType.Cube, color = new Color(0.7f, 0.7f, 0.75f), modelScale = new Vector3(0.05f, 0.05f, 0.3f) },
-        new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 15, craftGold = 8,
+        new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 20, craftGold = 10,
                          shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), modelScale = new Vector3(0.06f, 0.06f, 0.5f) },
-        new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 18, craftGold = 10,
+        new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 20, craftGold = 10,
                          shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), modelScale = new Vector3(0.04f, 0.3f, 0.04f) },
-        new ItemRecipe { name = "화살통", type = ItemType.Weapon, sellPrice = 12, craftGold = 6,
+        new ItemRecipe { name = "화살통", type = ItemType.Weapon, sellPrice = 10, craftGold = 5,
                          shape = PrimitiveType.Cylinder, color = new Color(0.5f, 0.32f, 0.18f), modelScale = new Vector3(0.08f, 0.2f, 0.08f) },
-        new ItemRecipe { name = "방패", type = ItemType.Weapon, sellPrice = 22, craftGold = 12,
+        new ItemRecipe { name = "방패", type = ItemType.Weapon, sellPrice = 30, craftGold = 15,
                          shape = PrimitiveType.Cube, color = new Color(0.55f, 0.4f, 0.25f), modelScale = new Vector3(0.4f, 0.45f, 0.05f) },
     };
 
     // 보물: 모험가가 던전에서 가져오는 석상과 사치품 (각 1개). 만들 수 없고 사고팔기만 함. 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
     [System.NonSerialized] public List<ItemRecipe> treasures = new List<ItemRecipe>
     {
-        new ItemRecipe { name = "금 목걸이",      type = ItemType.Treasure, group = "사치품", tier = 1, sellPrice = 60,
+        new ItemRecipe { name = "금 목걸이",      type = ItemType.Treasure, group = "사치품", tier = 1, sellPrice = 80,
                          shape = PrimitiveType.Sphere, color = new Color(1f, 0.8f, 0.2f), modelScale = new Vector3(0.12f, 0.03f, 0.12f) },
-        new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 110,
+        new ItemRecipe { name = "여신 석상",      type = ItemType.Treasure, group = "석상", tier = 1, sellPrice = 150,
                          shape = PrimitiveType.Capsule, color = new Color(0.9f, 0.9f, 0.85f), modelScale = new Vector3(0.12f, 0.2f, 0.12f) },
         // 기사가 가끔 파는 훈장 (group 훈장: 보통 손님·경매에는 안 나옴, 귀족이 비싸게 삼)
-        new ItemRecipe { name = "기사단 문장",    type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 35,
+        new ItemRecipe { name = "기사단 문장",    type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 50,
                          shape = PrimitiveType.Cylinder, color = new Color(0.75f, 0.2f, 0.2f), modelScale = new Vector3(0.12f, 0.01f, 0.12f) },
-        new ItemRecipe { name = "은 훈장",        type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 70,
+        new ItemRecipe { name = "은 훈장",        type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 100,
                          shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
     };
 
     // 생필품 21종 (group: 음식 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
     {
-        G("호밀빵",      "음식",     3,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
-        G("소금 주머니", "음식",     12, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
-        G("치즈 덩이",   "음식",     8,  1, 1, PrimitiveType.Cylinder, new Color(0.98f, 0.82f, 0.35f)),
-        G("포도주 병",   "음식",     20, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
-        G("양초 묶음",   "생활용품", 5,  1, 1, PrimitiveType.Cylinder, new Color(0.96f, 0.93f, 0.8f)),
-        G("등불",        "생활용품", 15, 1, 2, PrimitiveType.Cube,     new Color(0.95f, 0.7f, 0.25f)),
-        G("무쇠 냄비",   "생활용품", 18, 2, 2, PrimitiveType.Cylinder, new Color(0.25f, 0.25f, 0.27f)),
-        G("밧줄",        "생활용품", 6,  1, 1, PrimitiveType.Cylinder, new Color(0.7f, 0.58f, 0.38f)),
-        G("양털 담요",   "옷·천",    14, 2, 2, PrimitiveType.Cube,     new Color(0.92f, 0.9f, 0.84f)),
-        G("리넨 천",     "옷·천",    10, 1, 2, PrimitiveType.Cube,     new Color(0.85f, 0.8f, 0.68f)),
-        G("가죽 장화",   "옷·천",    16, 1, 2, PrimitiveType.Cube,     new Color(0.42f, 0.27f, 0.16f)),
-        G("여행용 망토", "옷·천",    22, 2, 2, PrimitiveType.Cube,     new Color(0.2f, 0.35f, 0.25f)),
-        G("도끼",        "도구",     12, 1, 3, PrimitiveType.Cube,     new Color(0.5f, 0.45f, 0.4f)),
-        G("낫",          "도구",     10, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
-        G("바늘과 실",   "도구",     4,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
-        G("부싯돌",      "도구",     5,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
+        G("호밀빵",      "음식",     2,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
+        G("소금 주머니", "음식",     6, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
+        G("치즈 덩이",   "음식",     4,  1, 1, PrimitiveType.Cylinder, new Color(0.98f, 0.82f, 0.35f)),
+        G("포도주 병",   "음식",     9, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
+        G("양초 묶음",   "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.96f, 0.93f, 0.8f)),
+        G("등불",        "생활용품", 7, 1, 2, PrimitiveType.Cube,     new Color(0.95f, 0.7f, 0.25f)),
+        G("무쇠 냄비",   "생활용품", 8, 2, 2, PrimitiveType.Cylinder, new Color(0.25f, 0.25f, 0.27f)),
+        G("밧줄",        "생활용품", 3,  1, 1, PrimitiveType.Cylinder, new Color(0.7f, 0.58f, 0.38f)),
+        G("양털 담요",   "옷·천",    7, 2, 2, PrimitiveType.Cube,     new Color(0.92f, 0.9f, 0.84f)),
+        G("리넨 천",     "옷·천",    5, 1, 2, PrimitiveType.Cube,     new Color(0.85f, 0.8f, 0.68f)),
+        G("가죽 장화",   "옷·천",    8, 1, 2, PrimitiveType.Cube,     new Color(0.42f, 0.27f, 0.16f)),
+        G("여행용 망토", "옷·천",    9, 2, 2, PrimitiveType.Cube,     new Color(0.2f, 0.35f, 0.25f)),
+        G("도끼",        "도구",     6, 1, 3, PrimitiveType.Cube,     new Color(0.5f, 0.45f, 0.4f)),
+        G("낫",          "도구",     5, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
+        G("바늘과 실",   "도구",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
+        G("부싯돌",      "도구",     3,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
         // 2026-12-22 추가: 겨울 물건 (겨울 시세가 오름)
-        G("기름",        "생활용품", 8,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
-        G("장작 묶음",   "생활용품", 6,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
-        G("털가죽",      "옷·천",    18, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
-        G("훈제 고기",   "음식",     10, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
-        G("말린 생선",   "음식",     7,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
+        G("기름",        "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
+        G("장작 묶음",   "생활용품", 3,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
+        G("털가죽",      "옷·천",    9, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
+        G("훈제 고기",   "음식",     5, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
+        G("말린 생선",   "음식",     4,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
     };
     public static readonly string[] GoodsGroups = { "음식", "생활용품", "옷·천", "도구" };
 
@@ -599,7 +599,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"골드: {gold} G   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(Season.HudTag(this) is var stag && stag != "" ? $"   ·   <color=#bfe3ff>{stag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(Season.HudTag(this) is var stag && stag != "" ? $"   ·   <color=#bfe3ff>{stag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 

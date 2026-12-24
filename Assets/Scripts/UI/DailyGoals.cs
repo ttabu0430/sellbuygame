@@ -18,7 +18,7 @@ public static class DailyGoals
         if (gm.day == 2)
         {
             int net = gm.dayStartGold >= 0 ? gm.gold - gm.dayStartGold : 0;
-            return ($"오늘 {DayProfitGoal} G 남기기 (지금 {(net >= 0 ? "+" : "")}{net} G)", net >= DayProfitGoal);
+            return ($"오늘 {Money.T(DayProfitGoal)} 남기기 (지금 {(net >= 0 ? "+" : "")}{Money.T(net)})", net >= DayProfitGoal);
         }
         if (gm.day == 3)
         {
@@ -26,7 +26,7 @@ public static class DailyGoals
             return ($"무기를 만들어 팔기 (만들기 {(crafted ? "완료" : "아직")} · 무기 팔기 {(sold ? "완료" : "아직")})", crafted && sold);
         }
         int need = FirstBill(gm);
-        return ($"{Calendar.DateString(WeeklyBill.FirstPayDay)} 첫 임대료 준비: {need} G 모으기 (지금 {gm.gold} G)", gm.gold >= need);
+        return ($"{Calendar.DateString(WeeklyBill.FirstPayDay)} 첫 임대료 준비: {Money.T(need)} 모으기 (지금 {Money.T(gm.gold)})", gm.gold >= need);
     }
 
     public static void ResetDay() => doneDay = 0; // 새 게임·불러오기 때 (SaveSystem.Load)

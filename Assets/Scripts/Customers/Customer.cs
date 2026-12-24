@@ -57,6 +57,7 @@ public class Customer : MonoBehaviour
     // 판매·전당: 물건과 부르는 값(전당은 빌려 달라는 돈), 흥정 최저선
     public Item offer;
     public int askPrice, minPrice;
+    public float askLo, askHi, minLo, minHi; // 더 가져온 물건 값도 같은 비율로 매김 (CustomerTypes.AddMore)
 
     // 구매: 원하는 물건 조건, 시세 대비 쳐 주는 비율과 흥정 최대치
     public string wantText;
@@ -90,14 +91,6 @@ public class Customer : MonoBehaviour
 
     public bool Arrived { get; private set; }
 
-    // 기다림: 카운터에 도착한 뒤부터 시간이 흐름. 40% · 65% · 85%에 재촉하고, 다 차면 떠남 (경비병은 바로 검사)
-    public float patience;          // 기다려 주는 시간(초). 0이면 기다림 없음 (전당 찾기·소문 손님)
-    public float waited;
-    public int nagStage;            // 지금까지 한 재촉 수 (0~3)
-    public string nag = "";         // 마지막 재촉 대사
-    public bool OutOfPatience => patience > 0 && waited >= patience;
-    public float PatienceLeft => patience > 0 ? Mathf.Clamp01(1f - waited / patience) : 1f;
-    static readonly float[] NagAt = { 0.4f, 0.65f, 0.85f };
     public bool CanHaggle => role == CustomerRole.Seller || role == CustomerRole.Buyer || role == CustomerRole.Pawn;
 
     Vector3 spot, exit;
@@ -110,6 +103,57 @@ public class Customer : MonoBehaviour
         this.exit = exit;
         this.bubble = bubble;
         bubble.text = "";
+    }
+
+    // ── 손님이 가져온 물건들 (팔러 온·맡기러 온 손님). 손님 쪽 카운터에 작게 놓이고, 내가 하나를 내 쪽으로 가져오면 그게 offer가 됨 ──
+    // offer·askPrice·흥정 상태는 '지금 내 앞에 있는 물건' 것. 다른 물건으로 바꾸면 Lot에 넣어 두었다가 다시 꺼냄
+    public class Lot
+    {
+        public Item item; public int ask, min; public string remark = "";
+        public int place; // 손님 쪽 카운터에서 몇 번째 자리 (손님 가까운 쪽부터)
+        public bool examined, askedAssistant, haggled, closed; public int count, start, limit, now; public Item room;
+    }
+    public readonly System.Collections.Generic.List<Lot> more = new System.Collections.Generic.List<Lot>(); // 첫 물건 말고 더 가져온 것 (CustomerTypes.AddMore)
+    public readonly System.Collections.Generic.List<Lot> lots = new System.Collections.Generic.List<Lot>(); // 아직 거래하지 않은 물건 모두
+    public Lot taken;       // 내 쪽으로 가져온 물건 (없으면 null, 그때 offer도 null)
+    public int traded;      // 이 손님과 거래한 물건 수
+
+    // 카운터에 도착하기 전에 한 번 (CustomerManager.Spawn 끝): 가져온 물건을 모두 손님 쪽에 내려놓음
+    public void LayOut()
+    {
+        lots.Clear(); taken = null; traded = 0;
+        if (!IsSellingSide || offer == null) { more.Clear(); return; }
+        lots.Add(new Lot { item = offer, ask = askPrice, min = minPrice, remark = remark });
+        foreach (var l in more) { l.remark = unaware ? "" : remark; lots.Add(l); } // "값을 잘 모르는 눈치"는 그 무기에만
+        more.Clear();
+        for (int i = 0; i < lots.Count; i++) lots[i].place = i;
+        offer = null;
+    }
+
+    // 하나를 내 쪽으로 가져옴 (있던 것은 손님 쪽으로 돌아감). null이면 돌려놓기만
+    public void Take(Lot l)
+    {
+        if (l == taken) return;
+        if (taken != null)
+        {
+            var t = taken;
+            t.ask = askPrice; t.min = minPrice; t.remark = remark; t.examined = examined; t.askedAssistant = askedAssistant;
+            t.haggled = haggled; t.closed = haggleClosed; t.count = haggleCount; t.room = roomItem; t.start = roomStart; t.limit = roomLimit; t.now = roomNow;
+        }
+        taken = l;
+        offer = l?.item;
+        if (l == null) { haggled = false; return; }
+        askPrice = l.ask; minPrice = l.min; remark = l.remark; examined = l.examined; askedAssistant = l.askedAssistant;
+        haggled = l.haggled; haggleClosed = l.closed; haggleCount = l.count; roomItem = l.room; roomStart = l.start; roomLimit = l.limit; roomNow = l.now;
+    }
+
+    // 지금 물건의 거래가 끝남. 남은 물건이 있으면 true (손님이 더 기다림)
+    public bool DoneWithOffer()
+    {
+        lots.Remove(taken);
+        taken = null; offer = null; haggled = false;
+        traded++;
+        return lots.Count > 0;
     }
 
     public bool Accepts(Item item) => role == CustomerRole.Buyer && item != null && wants(item);
@@ -126,7 +170,7 @@ public class Customer : MonoBehaviour
     public const float TemperWalkOff = 0.6f;  // walkOffBase × 이 값 × 흥정 횟수
     public const float OverWalkOff = 1.5f;    // 한계를 10% 넘은 뒤부터 1%마다 1.5%p 더 (느긋함 0.6배, 자존심 셈 1.5배)
     public enum OfferResult { Accept, Counter, Refuse, WalkOff }
-    static readonly string[] CounterLines = { "음... 그건 좀. {0} G면 어때요?", "으음... {0} G까지는 해 드리죠", "그 값은 무리예요. {0} G로 하죠", "{0} G. 더는 좀 힘들어요" };
+    static readonly string[] CounterLines = { "음... 그건 좀. {0}면 어때요?", "으음... {0}까지는 해 드리죠", "그 값은 무리예요. {0}로 하죠", "{0}. 더는 좀 힘들어요" };
     int haggleCount;           // 한계를 넘겨 부른 횟수
     bool haggleClosed;         // 마지막 값을 불렀음 (더 올려·깎아 부를 수 없음)
     Item roomItem; int roomStart, roomLimit, roomNow; // 기색(Mood) 계산용: 처음 값·한계·지금 값
@@ -136,9 +180,9 @@ public class Customer : MonoBehaviour
     // 지금 손님이 부르는 값 (사는 손님: 이 물건에 낼 값, 파는 손님: 받겠다는 값)
     public int CurrentPrice(Item item) => IsSellingSide ? askPrice : PayFor(item);
     // 손님 한계 (보이지 않음). 사는 손님은 물건을 받아 보면 진짜 값어치(강화 포함 시세)까지는 낼 수 있음
-    // 싼 물건도 흥정할 여지가 있게: 처음 값에서 최소 MinRoom G(또는 처음 값의 15%)는 물러설 수 있음
+    // 싼 물건도 흥정할 여지가 있게: 처음 값에서 최소 은화 MinRoom개(은화 5개 이하는 1개, 또는 처음 값의 15%)는 물러설 수 있음
     public const int MinRoom = 2;
-    int RoomFor(int start) => Mathf.Max(MinRoom, Mathf.RoundToInt(start * 0.15f));
+    int RoomFor(int start) => Mathf.Max(start <= 5 ? 1 : MinRoom, Mathf.RoundToInt(start * 0.15f));
     int LimitPrice(Item item) => IsSellingSide ? Mathf.Max(1, Mathf.Min(minPrice, roomStart - RoomFor(roomStart)))
                                                : Mathf.Max(Mathf.FloorToInt(item.SellPrice * maxFactor), roomStart + RoomFor(roomStart));
 
@@ -165,13 +209,13 @@ public class Customer : MonoBehaviour
                 {
                     haggleCount++;
                     SetPrice(item, mid);
-                    say = $"{price} G요? 으음... 조금만 봐 주세요. {mid} G 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
+                    say = $"{Money.Say(price)}요? 으음... 조금만 봐 주세요. {Money.T(mid)} 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
                     RefreshBubble();
                     return OfferResult.Counter;
                 }
             }
             SetPrice(item, price);
-            say = $"{price} G라... 좋아요, 그렇게 하죠";
+            say = $"{Money.Say(price)}라... 좋아요, 그렇게 하죠";
             if (left >= Mathf.Max(2, price * 0.15f)) say += IsSellingSide ? "\n(손님 얼굴이 밝아요. 더 깎아도 됐겠는데?)" : "\n(손님 얼굴이 밝아요. 더 불러도 됐겠는데?)";
             return OfferResult.Accept;
         }
@@ -183,7 +227,7 @@ public class Customer : MonoBehaviour
         if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
         if (Random.value < walk)
         {
-            say = $"{price} G? 장난해요? 됐어요!";
+            say = $"{Money.T(price)}? 장난해요? 됐어요!";
             return OfferResult.WalkOff;
         }
         bool last = haggleCount >= MaxHaggles || Mathf.Abs(cur - limit) <= 1;
@@ -191,7 +235,7 @@ public class Customer : MonoBehaviour
         if (next == cur) { next = limit; last = true; }
         SetPrice(item, next);
         if (last) haggleClosed = true;
-        say = string.Format(CounterLines[Random.Range(0, CounterLines.Length)], next) + (last ? "\n이게 마지막이에요" : "");
+        say = string.Format(CounterLines[Random.Range(0, CounterLines.Length)], Money.Say(next)) + (last ? "\n이게 마지막이에요" : "");
         RefreshBubble();
         return OfferResult.Counter;
     }
@@ -216,7 +260,7 @@ public class Customer : MonoBehaviour
 
     void RefreshBubble()
     {
-        // 머리 위엔 이름만 (원하는 것·값·기색·재촉은 왼쪽 거래 패널에 나와서 화면 가운데를 가리지 않게)
+        // 머리 위엔 이름만 (원하는 것·값·기색은 왼쪽 거래 패널에 나와서 화면 가운데를 가리지 않게)
         bubble.text = displayName;
     }
 
@@ -276,62 +320,16 @@ public class Customer : MonoBehaviour
             if (!string.IsNullOrEmpty(pitch)) Say(pitch);
             else if (!FirstDaysGuide.Talking) Say(Greeting());
         }
-
-        // 기다리는 동안 재촉. 흥정을 시작하면 이야기 중이므로 기다림이 멈춤 (흥정 실패로 떠날 수는 있음)
-        if (Arrived && patience > 0 && !haggled && TradePanel.IsOpen) // 가게 문을 열기 전(오프닝 뒤 첫 손님)에는 기다림이 안 감
-        {
-            waited += Time.deltaTime;
-            if (nagStage < NagAt.Length && waited >= patience * NagAt[nagStage])
-            {
-                nag = NagLines(this)[nagStage];
-                nagStage++;
-                Say(nag);
-                RefreshBubble();
-            }
-        }
     }
 
     // 카운터에 와서 하는 첫마디 (능청스러운 한마디 pitch가 없을 때). 사고팔고 맡기는 손님만
     string Greeting() => role switch
     {
-        CustomerRole.Seller when offer != null => $"{offer.Name}, 사 주실래요?",
+        CustomerRole.Seller when lots.Count > 1 => $"물건 {lots.Count}개를 가져왔어요. 골라 보세요",
+        CustomerRole.Seller when lots.Count == 1 => $"{lots[0].item.Name}, 사 주실래요?",
         CustomerRole.Buyer when !string.IsNullOrEmpty(story) => story,
         CustomerRole.Buyer when !string.IsNullOrEmpty(wantText) => $"{wantText} 있어요?",
         CustomerRole.Pawn => "이걸 맡기고 돈 좀 빌릴 수 있을까요?",
         _ => null,
     };
-
-    // 손님 종류별 기다림 시간(초). 0이면 재촉하지 않음
-    public static float PatienceFor(Customer c)
-    {
-        if (c.role == CustomerRole.Redeem || c.role == CustomerRole.Rumor) return 0f;
-        if (!string.IsNullOrEmpty(c.character)) return 60f;
-        return c.typeName switch
-        {
-            "귀족" => 40f, "경비병" => 40f, "농부" => 55f, _ => 45f,
-        };
-    }
-
-    // 재촉 대사 3개 + 떠날 때 대사 1개
-    public static string[] NagLines(Customer c)
-    {
-        switch (c.character)
-        {
-            case "루나":   return new[] { "(책을 읽으며 기다린다)", "바쁘신가 봐요... 괜찮아요.", "오늘은 이만 가 볼까 봐요.", "다음에 또 올게요." };
-            case "클라라": return new[] { "흥, 날 이렇게 세워 두다니.", "...기다리는 거 아니에요. 그냥 서 있는 거예요.", "이제 정말 갈 거예요!", "흥! 다음엔 빨리 봐 줘요." };
-            case "레이븐": return new[] { "어이, 졸고 있어?", "여기 오래 서 있으면 곤란하다고.", "...먼저 간다.", "다음엔 빨리 해." };
-            case "왕녀":   return new[] { "(창밖을 구경한다)", "가게 구경도 재밌네요.", "슬슬 궁... 아니, 집에 가야 해서요.", "또 올게요!" };
-            case "세실리아": return new[] { "(팔짱을 끼고 기다린다)", "순찰 시간이 다 돼 간다.", "…다음에 다시 오지.", "기사는 오래 기다리지 않는다." };
-        }
-        return c.typeName switch
-        {
-            "도적"       => new[] { "이봐, 오래 서 있으면 눈에 띈다고.", "경비병 지나가기 전에 빨리 좀...", "마지막이다. 살 거야 말 거야?", "쳇, 시간 낭비했군." },
-            "사기꾼"     => new[] { "급한데... 빨리 좀 봐 주시죠?", "이 가격, 오늘만이에요!", "다른 가게도 탐내는 물건인데...", "흥, 기회를 놓치셨네요." },
-            "농부"       => new[] { "밭일이 밀려 있는데...", "해 지기 전에 돌아가야 해요.", "소 여물 줄 시간이 다 됐네.", "다음에 올게요. 밭이 기다려서요." },
-            "귀족"       => new[] { "이 가게는 손님을 세워 두는 게 예법인가요?", "제 시간은 비싸답니다.", "더는 못 기다리겠군요. 실망이에요.", "다시는 안 와요!" },
-            "전당 손님"  => new[] { "저... 급하게 돈이 필요해서요.", "아이들이 기다리고 있어요...", "다른 데라도 알아봐야 하나...", "...알겠어요. 다른 데 가 볼게요." },
-            "경비병"     => new[] { "검사에 협조하시오.", "경비대를 기다리게 할 셈이오?", "마지막 경고요!", "더는 못 기다리오. 검사를 시작하겠소!" },
-            _            => new[] { "저기요, 주인장?", "아직 멀었어요? 던전 가야 하는데...", "에이, 다른 가게 가 볼까...", "됐어요, 딴 데 갈게요!" },
-        };
-    }
 }

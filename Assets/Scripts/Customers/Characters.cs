@@ -275,6 +275,7 @@ public static class Characters
             var item = CustomerTypes.Treasure(gm, null, 0, 2);
             c.role = CustomerRole.Seller;
             c.offer = item;
+            c.more.Clear();
             c.display = null;
             c.askPrice = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(0.7f, 0.8f)));
             c.minPrice = c.askPrice;
@@ -291,13 +292,17 @@ public static class Characters
 
         // 세실리아 3단계: 도적이 장물 값을 올려 부르지 못함 (처음부터 가장 낮은 값)
         if (c.typeName == "도적" && c.role == CustomerRole.Seller && Has(gm, "세실리아", 3))
+        {
             c.askPrice = Mathf.Max(1, c.minPrice);
+            foreach (var l in c.more) l.ask = l.min;
+        }
 
         // 레이븐 1단계: 도적의 장물을 20% 싸게
         if (c.typeName == "도적" && c.role == CustomerRole.Seller && Has(gm, "레이븐", 1))
         {
             c.askPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * 0.8f));
             c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.minPrice * 0.8f));
+            foreach (var l in c.more) { l.ask = Mathf.Max(1, Mathf.RoundToInt(l.ask * 0.8f)); l.min = Mathf.Max(1, Mathf.RoundToInt(l.min * 0.8f)); }
         }
     }
 

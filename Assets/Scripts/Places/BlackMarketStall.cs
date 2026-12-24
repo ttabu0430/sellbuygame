@@ -81,12 +81,12 @@ public class BlackMarketStall : PanelStation
             var r = o.item.recipe;
             GUI.Label(new Rect(lx + 10, ly + 4, colW - 20, 26), $"<b>{r.name}</b>", Label(19));
             GUI.Label(new Rect(lx + 10, ly + 30, colW - 140, 48),
-                $"{MonsterLoot.TierNames[r.tier]} · {r.group}\n시세 {o.item.SellPrice} G · {r.Size.x}×{r.Size.y}칸", Label(15));
+                $"{MonsterLoot.TierNames[r.tier]} · {r.group}\n시세 {Money.T(o.item.SellPrice)} · {r.Size.x}×{r.Size.y}칸", Label(15));
             if (o.sold) GUI.Label(new Rect(lx + colW - 130, ly + 28, 120, 30), "<color=#9f9>샀어요</color>", Label(18, false, TextAnchor.MiddleCenter));
             else
             {
                 GUI.enabled = gm.gold >= o.price;
-                if (GUI.Button(new Rect(lx + colW - 130, ly + 24, 120, 40), $"{o.price} G", Button(19))) Buy(o);
+                if (GUI.Button(new Rect(lx + colW - 130, ly + 24, 120, 40), $"{Money.T(o.price)}", Button(19))) Buy(o);
                 GUI.enabled = true;
             }
             ly += 92;
@@ -109,10 +109,10 @@ public class BlackMarketStall : PanelStation
             GUI.color = new Color(1, 1, 1, 0.08f);
             GUI.DrawTexture(new Rect(0, sy, colW - 20, 58), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(8, sy + 4, colW - 160, 50), $"{it.Name}\n<size=14>시세 {it.SellPrice} G{(DarkEvolved(it) ? " · <color=#f88>탐내는 무기</color>" : "")}</size>", Label(16));
+            GUI.Label(new Rect(8, sy + 4, colW - 160, 50), $"{it.Name}\n<size=14>시세 {Money.T(it.SellPrice)}{(DarkEvolved(it) ? " · <color=#f88>탐내는 무기</color>" : "")}</size>", Label(16));
             bool full = left <= 0 && Evolved(it) && !it.Contraband && !it.stolen;
             if (full) GUI.Label(new Rect(colW - 150, sy + 9, 120, 40), "<color=#aaa>오늘은 그만</color>", Label(16, false, TextAnchor.MiddleCenter));
-            else if (GUI.Button(new Rect(colW - 150, sy + 9, 120, 40), $"+{SellValue(it)} G", Button(18))) { Sell(it); break; }
+            else if (GUI.Button(new Rect(colW - 150, sy + 9, 120, 40), $"+{Money.T(SellValue(it))}", Button(18))) { Sell(it); break; }
             sy += 64;
         }
         GUI.EndScrollView();
@@ -128,7 +128,7 @@ public class BlackMarketStall : PanelStation
         gm.RecordBuy();
         o.sold = true;
         Reputation.Add(Reputation.Kind.Shady, 2, "암시장에서 유통 금지 물건을 샀어요");
-        Note($"{o.item.recipe.name}을(를) {o.price} G에 샀어요. 경비병을 조심하세요", true);
+        Note($"{o.item.recipe.name}을(를) {Money.Say(o.price)}에 샀어요. 경비병을 조심하세요", true);
     }
 
     void Sell(Item it)
@@ -154,6 +154,6 @@ public class BlackMarketStall : PanelStation
         }
         else if (it.stolen) Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
         else Reputation.Add(Reputation.Kind.Shady, DarkEvolved(it) ? 2 : 1, "암시장에 합성 무기를 넘겼어요");
-        Note($"{it.Name} 판매 (+{pay} G){profit}", true);
+        Note($"{it.Name} 판매 (+{Money.T(pay)}){profit}", true);
     }
 }

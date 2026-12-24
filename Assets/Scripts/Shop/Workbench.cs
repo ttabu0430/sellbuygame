@@ -17,7 +17,7 @@ public class Workbench : Interactable
     {
         var gm = GameManager.Instance;
         if (!gm.CanFit(Current)) { gm.ShowMessage($"인벤토리에 {Current.Size.x}×{Current.Size.y}칸 자리가 없어요"); return; }
-        if (gm.gold < Current.craftGold) { gm.ShowMessage($"골드가 부족해요 ({Current.craftGold} G)"); return; }
+        if (gm.gold < Current.craftGold) { gm.ShowMessage($"돈이 부족해요 ({Money.T(Current.craftGold)})"); return; }
         if (!gm.SpendTime(GameManager.CraftMinutes)) return; // 30분
 
         gm.gold -= Current.craftGold;

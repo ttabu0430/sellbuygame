@@ -57,7 +57,7 @@ public class GuildDismantler : PanelStation
         var gm = GameManager.Instance;
         if (Idle) { GUI.Label(new Rect(x, y, w, 80), "<i>\"지금은 할 일이 없어요. 나중에 다시 와 보게.\"</i>", Label(18)); return; }
         GUI.Label(new Rect(x, y, w, 50),
-            $"<i>\"가죽이든 뼈든, 쓸 만한 건 다 발라내 주지.\"</i>\n<size=16>일반·고급 전리품만 · 수수료 일반 {FeeOf(0)} G, 고급 {FeeOf(1)} G · 한 번에 {Minutes}분</size>", Label(18));
+            $"<i>\"가죽이든 뼈든, 쓸 만한 건 다 발라내 주지.\"</i>\n<size=16>일반·고급 전리품만 · 수수료 일반 {Money.T(FeeOf(0))}, 고급 {Money.T(FeeOf(1))} · 한 번에 {Minutes}분</size>", Label(18));
         y += 60;
 
         var mine = gm.bag.FindAll(CanTake);
@@ -86,7 +86,7 @@ public class GuildDismantler : PanelStation
             GUI.color = Color.white;
             var (mat, n) = Yield(it);
             GUI.Label(new Rect(8, ry + 4, w - 220, 50),
-                $"{it.Name} <size=14>({MonsterLoot.TierNames[it.recipe.tier]})</size>\n<size=14>→ {mat} ×{n} · 수수료 {FeeOf(it.recipe.tier)} G · 시세 {it.SellPrice} G</size>", Label(16));
+                $"{it.Name} <size=14>({MonsterLoot.TierNames[it.recipe.tier]})</size>\n<size=14>→ {mat} ×{n} · 수수료 {Money.T(FeeOf(it.recipe.tier))} · 시세 {Money.T(it.SellPrice)}</size>", Label(16));
             GUI.enabled = gm.gold >= FeeOf(it.recipe.tier);
             if (GUI.Button(new Rect(w - 170, ry + 9, 140, 40), "분해", Button(18))) { Dismantle(it); GUI.enabled = true; break; }
             GUI.enabled = true;

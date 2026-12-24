@@ -50,7 +50,7 @@ public class GuildAppraiser : PanelStation
             GUI.color = new Color(1, 1, 1, 0.08f);
             GUI.DrawTexture(new Rect(0, ry, w - 20, rowH), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(8, ry + 4, w - 330, 50), $"{it.Name}\n<size=14>시세 {it.SellPrice} G</size>", Label(16));
+            GUI.Label(new Rect(8, ry + 4, w - 330, 50), $"{it.Name}\n<size=14>시세 {Money.T(it.SellPrice)}</size>", Label(16));
 
             var certBtn = new Rect(w - 170, ry + 9, 140, 40);
             var checkBtn = new Rect(w - 320, ry + 9, 140, 40);
@@ -59,14 +59,14 @@ public class GuildAppraiser : PanelStation
             {
                 int fee = CheckFee(it);
                 GUI.enabled = gm.gold >= fee;
-                if (GUI.Button(checkBtn, $"가짜 확인 {fee} G", Button(16))) { Check(it); acted = true; }
+                if (GUI.Button(checkBtn, $"가짜 확인 {Money.T(fee)}", Button(16))) { Check(it); acted = true; }
                 GUI.enabled = true;
             }
             if (!acted && CanCertify(it))
             {
                 int fee = CertFee(it);
                 GUI.enabled = gm.gold >= fee;
-                if (GUI.Button(certBtn, $"감정서 {fee} G", Button(16))) { Certify(it); acted = true; }
+                if (GUI.Button(certBtn, $"감정서 {Money.T(fee)}", Button(16))) { Certify(it); acted = true; }
                 GUI.enabled = true;
             }
             if (acted) break;
@@ -83,7 +83,7 @@ public class GuildAppraiser : PanelStation
         gm.gold -= fee;
         it.appraised = true;
         if (it.fake) Note($"\"...안타깝지만 가짜예요.\" {it.recipe.name}은(는) 가짜예요", false);
-        else Note($"\"틀림없는 진품이에요.\" {it.recipe.name} 확인 (-{fee} G)", true);
+        else Note($"\"틀림없는 진품이에요.\" {it.recipe.name} 확인 (-{Money.T(fee)})", true);
     }
 
     public void Certify(Item it)
@@ -95,6 +95,6 @@ public class GuildAppraiser : PanelStation
         it.appraised = true;
         if (it.fake) { Note($"\"이건 감정서를 써 줄 수 없어요. 가짜예요.\" {it.recipe.name}은(는) 가짜예요", false); return; }
         it.certified = true;
-        Note($"감정서를 붙였어요 → {it.Name} · 시세 {it.SellPrice} G", true);
+        Note($"감정서를 붙였어요 → {it.Name} · 시세 {Money.T(it.SellPrice)}", true);
     }
 }

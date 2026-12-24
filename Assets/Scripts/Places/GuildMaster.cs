@@ -99,7 +99,7 @@ public class GuildMaster : PanelStation
         else if (mine != null)
         {
             int left = mine.dueDay - gm.day;
-            GUI.Label(new Rect(x + 10, y + 6, w - 200, boxH), $"<b>특별 의뢰: {mine.Title}</b>\n<size=15>보상 {Reward(mine)} G · 명성 +{mine.fame} · {(left <= 0 ? "오늘까지" : $"{left}일 남음")} · 가진 것 {GuildQuests.Have(gm, mine)}/{mine.count}</size>", Label(18));
+            GUI.Label(new Rect(x + 10, y + 6, w - 200, boxH), $"<b>특별 의뢰: {mine.Title}</b>\n<size=15>보상 {Money.T(Reward(mine))} · 명성 +{mine.fame} · {(left <= 0 ? "오늘까지" : $"{left}일 남음")} · 가진 것 {GuildQuests.Have(gm, mine)}/{mine.count}</size>", Label(18));
             GUI.enabled = GuildQuests.CanDeliver(gm, mine);
             if (GUI.Button(new Rect(x + w - 170, y + 15, 150, 44), "납품", Button(19)))
                 Note(GuildQuests.Deliver(gm, mine, out bool good), good);
@@ -108,7 +108,7 @@ public class GuildMaster : PanelStation
         else if (gm.specialOffer != null && gm.specialOffer.count > 0) // 저장했다 불러오면 빈 의뢰(count 0)가 될 수 있음
         {
             var o = gm.specialOffer;
-            GUI.Label(new Rect(x + 10, y + 6, w - 200, boxH), $"<b>이번 주 특별 의뢰: {o.Title}</b>\n<size=15>보상 {Reward(o)} G · 명성 +{o.fame} · 7일 안에 · 못 하면 신뢰 {SpecialFailTrust}</size>", Label(18));
+            GUI.Label(new Rect(x + 10, y + 6, w - 200, boxH), $"<b>이번 주 특별 의뢰: {o.Title}</b>\n<size=15>보상 {Money.T(Reward(o))} · 명성 +{o.fame} · 7일 안에 · 못 하면 신뢰 {SpecialFailTrust}</size>", Label(18));
             if (GUI.Button(new Rect(x + w - 170, y + 15, 150, 44), "받기", Button(19)))
             {
                 o.accepted = true;
