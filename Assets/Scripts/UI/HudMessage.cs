@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 화면 알림 글 (GameManager.ShowMessage). 인벤토리 같은 창 뒤에 가려지지 않게 따로 창들 위에 그림
 // - 보통: 화면 가운데 조준점 아래
-// - 가운데에 창이 열려 있으면: 어두운 띠를 깔고 인벤토리 창 바로 아래 (다른 창이면 위쪽 할 일 안내 바로 아래)
+// - 가운데에 창이 열려 있으면: 어두운 띠를 깔고 인벤토리 창 바로 아래 (하루 정산 같은 시설 창이면 그 창 바로 위, 다른 창이면 위쪽 할 일 안내 바로 아래)
 // - 영업·모루 화면은 그 패널 안에 알림이 나오므로 여기선 안 그림
 // GameManager가 같은 오브젝트에 붙임
 public class HudMessage : MonoBehaviour
@@ -27,6 +27,8 @@ public class HudMessage : MonoBehaviour
             float y = 150;
             if (InventoryWindow.IsOpen && InventoryWindow.PanelRect.width > 0)
                 y = Mathf.Min(Mathf.Max(InventoryWindow.PanelRect.yMax, InventoryWindow.ShelfRect.yMax) + 16, sh - 60 - h);
+            else if (PanelStation.Current != null)
+                y = (sh - PanelStation.PanelH) / 2 - h - 8; // 창 제목을 가리지 않게
             var r = new Rect((sw - w) / 2, y, w, h);
             GUI.color = new Color(0, 0, 0, 0.75f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);

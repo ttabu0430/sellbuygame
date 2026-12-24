@@ -42,7 +42,7 @@ public abstract class PanelStation : Interactable
         new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal, alignment = a, wordWrap = true, richText = true };
     protected GUIStyle Button(int size = 20) => new GUIStyle(GUI.skin.button) { fontSize = size, wordWrap = true, richText = true };
 
-    protected const float PanelW = 820, PanelH = 720;
+    public const float PanelW = 820, PanelH = 720;
 
     void OnGUI()
     {
