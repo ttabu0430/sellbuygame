@@ -92,11 +92,11 @@ public static class FirstDaysGuide
             ready = g => AtCounter != null,
             done = g => g.stats.counterSold > 0 || ClosedToday(g) }, // 못 팔고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 2
-            talk = new[] { "이번엔 물건을 팔러 온 손님이에요.", "손님이 내놓은 물건을 클릭해서 앞으로 가져온 다음,\n'거래한다'를 눌러 사 보세요. 싸게 사서 비싸게 팔면, 그게 장사예요!\n(사기 싫은 물건이면 '거절'(Q)을 누르면 돼요)", "오늘 장사는 '영업 종료'로 일찍 마쳐도 돼요.\n" + (Features.Enhance ? "장사가 끝나면 보여 드릴 게 있어요!" : "안 닫아도 오후 5시가 되면 알아서 끝나요.") },
-            goal = g => NotTaken ? "손님이 내놓은 물건을 클릭해 앞으로 가져오기" : "'거래한다'를 눌러 물건 사기",
+            talk = new[] { "이번엔 물건을 팔러 온 손님이에요.", "'거래한다'를 누르면 손님 물건이 앞으로 와요.\n한 번 더 누르면 그 값에 사요. 싸게 사서 비싸게 팔면, 그게 장사예요!\n(사기 싫은 물건이면 '거절'(Q)을 누르면 돼요)", "오늘 장사는 '영업 종료'로 일찍 마쳐도 돼요.\n" + (Features.Enhance ? "장사가 끝나면 보여 드릴 게 있어요!" : "안 닫아도 오후 5시가 되면 알아서 끝나요.") },
+            goal = g => NotTaken ? "'거래한다'를 눌러 손님 물건을 앞으로 가져오기" : "'거래한다'를 눌러 물건 사기",
             guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Seller,
-            target = g => Ui(NotTaken ? "goods" : "trade"),
+            target = g => Ui("trade"),
             done = g => g.stats.counterBought > 0 || ClosedToday(g) }, // 안 사고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지) 장사를 마치면 조수가 말을 꺼내며 모루로 이끎
             off = !Features.Enhance,
@@ -128,9 +128,9 @@ public static class FirstDaysGuide
             item = IsEnhanced,
             done = g => g.stats.soldEnhanced || g.firstDayStep >= 5 || g.day > 2 }, // 강화 무기 손님이 그냥 갔으면 전당 손님이 올 때 넘어감
         new Step { // 6 (PawnStep) 거래 전엔 짧게. 거래 뒤 이자·기한은 SellCounter가 Say로, 가짜 조심은 Hints가 처음 수상한 물건 때
-            talk = new[] { "아, 이분은 전당 손님이에요!", "전당은 손님의 물건을 맡고 돈을 빌려주는 거예요.\n'거래한다'를 눌러 돈을 빌려줘 보세요.\n(밑의 -·+ 버튼으로 빌려줄 돈을 깎을 수도 있어요)" },
+            talk = new[] { "아, 이분은 전당 손님이에요!", "전당은 손님의 물건을 맡고 돈을 빌려주는 거예요.\n'거래한다'를 눌러 돈을 빌려줘 보세요.\n(옆의 ▲▼로 빌려줄 돈을 깎을 수도 있어요)" },
             goal = g => Cur != null && Cur.role == CustomerRole.Pawn ? "'거래한다'를 눌러 돈 빌려주기" : "'다음 손님'을 불러 전당 손님 맞기",
-            target = g => Ui(NotTaken ? "goods" : Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
+            target = g => Ui(Cur != null && Cur.role == CustomerRole.Pawn ? "trade" : "next"),
             guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },

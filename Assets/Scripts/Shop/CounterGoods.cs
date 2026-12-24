@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 손님이 가져온 물건들: 손님 바로 앞 창턱의 왼편에 작게 줄지어 놓임. 클릭하거나 내 쪽으로 끌어오면 그 물건이 가운데에 크게 놓임 (Customer.Take)
-// 가운데 물건을 다시 클릭하거나 손님 쪽으로 끌면 돌려놓음. TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
+// 가운데 물건을 다시 클릭하면 돌려놓음 (누른 채 움직이면 돌려 보기: TradePanel.Spin). TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
 public class CounterGoods : MonoBehaviour
 {
     public const float Small = 0.45f;                     // 손님 쪽에 놓였을 때 크기
     const float Away = 0.83f, Up = 0.07f;                 // 가운데에서 손님 쪽으로, 창턱 높이 (가판대보다 한 단 높음)
     const float Left = 0.53f, Apart = 0.34f;              // 첫 물건은 손님 몸 바로 왼쪽, 그다음은 왼쪽으로 하나씩
-    const float DragStart = 8f;                           // 이만큼(픽셀) 움직이면 클릭이 아니라 끌기
+    public const float DragStart = 8f;                         // 이만큼(픽셀) 움직이면 클릭이 아니라 끌기
 
     class Piece { public Customer.Lot lot; public GameObject go; public Vector3 size; public Rect screen; }
     readonly List<Piece> pieces = new List<Piece>();
@@ -30,11 +30,14 @@ public class CounterGoods : MonoBehaviour
     {
         var c = owner;
         if (c == null || c.taken == null || c.taken.item != item) return null;
-        return dropFrom ?? PlaceOf(c, c.taken);
+        var from = dropFrom ?? PlaceOf(c, c.taken);
+        dropFrom = null;
+        return from;
     }
     Vector3? dropFrom; // 끌어다 놓은 자리
 
-    bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
+    public bool Holding => held != null; // 작은 물건을 누르고 있는가
+    public static bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
 
     // TradePanel.Update가 매 프레임 부름. big = 가운데 큰 물건
     public void Tick(SellCounter sc, Customer c, GameObject big)
@@ -64,7 +67,7 @@ public class CounterGoods : MonoBehaviour
         if (mouse.leftButton.wasPressedThisFrame && !OverUi(at))
         {
             held = Under(at);
-            heldBig = held == null && big != null && c.taken != null && Grow(ScreenRect(big), 6).Contains(at);
+            heldBig = held == null && big != null && c.taken != null && On(big, at);
             pressAt = at; dragging = false;
         }
         if (held == null && !heldBig) return;
@@ -85,13 +88,13 @@ public class CounterGoods : MonoBehaviour
         if (!mouse.leftButton.wasReleasedThisFrame) return;
         if (held != null)
         {
-            if (!dragging) { dropFrom = null; c.Take(held.lot); }
+            if (!dragging) c.Take(held.lot);
             else if (near >= 0.5f && !OverUi(at)) { dropFrom = hand; c.Take(held.lot); }
             Release();
         }
         else
         {
-            if (!dragging || (near < 0.5f && !OverUi(at))) c.Take(null);
+            if (!dragging) c.Take(null);
             heldBig = false;
         }
     }
@@ -127,6 +130,9 @@ public class CounterGoods : MonoBehaviour
         }
         return best;
     }
+
+    // 화면의 그 자리가 물건 위인가 (창에 가린 곳은 빼고)
+    public static bool On(GameObject go, Vector2 at) => go != null && !OverUi(at) && Grow(ScreenRect(go), 6).Contains(at);
 
     static Rect Grow(Rect r, float m) => new Rect(r.x - m, r.y - m, r.width + m * 2, r.height + m * 2);
 
@@ -165,13 +171,11 @@ public class CounterGoods : MonoBehaviour
         var mouse = Mouse.current;
         Vector2 at = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
         var hover = held ?? (mouse != null && !Blocked && !OverUi(at) ? Under(at) : null);
-        Rect all = default;
         foreach (var p in pieces)
         {
             if (p.screen.width <= 0) continue;
             float s = UIScale.S;
             var body = new Rect(p.screen.x / s, UIScale.H - p.screen.yMax / s, p.screen.width / s, p.screen.height / s);
-            all = all.width <= 0 ? body : Rect.MinMaxRect(Mathf.Min(all.xMin, body.xMin), Mathf.Min(all.yMin, body.yMin), Mathf.Max(all.xMax, body.xMax), Mathf.Max(all.yMax, body.yMax));
             if (p == held && dragging) continue;
             var style = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false };
             string text = $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>";
@@ -182,7 +186,6 @@ public class CounterGoods : MonoBehaviour
             GUI.color = Color.white;
             GUI.Label(tag, text, style);
         }
-        if (all.width > 0) FirstDaysGuide.Mark("goods", new Rect(all.x - 6, all.y - 50, all.width + 12, all.height + 56)); // 튜토리얼 화살표
         UIScale.Reset();
     }
 }

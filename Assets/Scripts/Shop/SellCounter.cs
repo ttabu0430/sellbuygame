@@ -123,7 +123,7 @@ public class SellCounter : Interactable
         var held = SaleItem(c);
         switch (c.role)
         {
-            case CustomerRole.Seller or CustomerRole.Pawn when c.offer == null: return "거래한다 (물건을 먼저 가져오세요)";
+            case CustomerRole.Seller or CustomerRole.Pawn when c.offer == null: return "거래한다 (물건 가져오기)";
             case CustomerRole.Seller: return $"거래한다 (구매 -{Money.T(c.askPrice)})";
             case CustomerRole.Buyer:
                 if (c.display != null) return $"거래한다 (진열품 판매 +{Money.T(c.PayFor(c.display.item))})";
@@ -165,7 +165,11 @@ public class SellCounter : Interactable
         var c = Ready();
         if (c == null) return;
         var gm = GM;
-        if ((c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer == null) { gm.ShowMessage("손님 쪽에 있는 물건을 클릭하거나 끌어서 내 앞으로 가져오세요"); return; }
+        if ((c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer == null) // 아직 내 앞에 물건이 없으면 거래 대신 손님 물건을 가져옴 (여러 개면 손님 가까운 것부터). 한 번 더 누르면 거래
+        {
+            if (c.lots.Count > 0) c.Take(c.lots[0]);
+            return;
+        }
 
         switch (c.role)
         {

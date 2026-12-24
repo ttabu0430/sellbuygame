@@ -129,7 +129,13 @@ public class TradePanel : MonoBehaviour
             shownAt = Time.time;
             shownFrom = goods.ComesFrom(item);
             shownModel = item != null ? ItemVisual.PlaceAt(item, counter.transform.position + CounterSpot, 285) : null;
-            if (shownModel != null) shownSize = shownModel.transform.localScale;
+            spin = Quaternion.identity; spinPress = null;
+            if (shownModel != null)
+            {
+                shownSize = shownModel.transform.localScale;
+                shownRot = shownModel.transform.rotation;
+                shownMiddle = BoundsOf(shownModel).center - shownModel.transform.position;
+            }
             foreach (var s in DisplayStand.All) s.Show(item == null || s.item != item); // 진열품이면 진열대에서 카운터로 옮겨 온 것처럼
         }
         if (shownModel != null && shownFrom != null) // 손님 쪽에 작게 있던 물건이 커지며 내 앞으로 옴 (0.22초)
@@ -144,6 +150,44 @@ public class TradePanel : MonoBehaviour
             float t = Mathf.Clamp01((Time.time - shownAt) / 0.18f);
             shownModel.transform.position = counter.transform.position + CounterSpot + Vector3.up * (0.25f * (1 - t * t));
         }
+    }
+
+    // 내 앞 물건을 마우스 왼쪽 버튼으로 누른 채 움직이면 그쪽으로 돌아감 (뒤·밑까지 살펴볼 수 있음). 놓으면 그대로 있고, 물건이 바뀌면 처음 모습으로
+    const float SpinSpeed = 0.4f; // 1픽셀(1920×1080 기준)에 몇 도
+    Quaternion spin = Quaternion.identity, shownRot;
+    Vector3 shownMiddle; // 물건 원점에서 가운데까지
+    Vector2? spinPress; Vector2 spinLast; bool spinning;
+
+    void Spin()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        var cam = Camera.main;
+        if (shownModel == null || mouse == null || cam == null) { spinPress = null; return; }
+        Vector2 at = mouse.position.ReadValue();
+        if (CounterGoods.Blocked || !mouse.leftButton.isPressed) spinPress = null;
+        else if (mouse.leftButton.wasPressedThisFrame && !goods.Holding && CounterGoods.On(shownModel, at)) { spinPress = at; spinning = false; }
+        if (spinPress != null && !spinning && (at - spinPress.Value).magnitude > CounterGoods.DragStart * Mathf.Max(1f, UIScale.S)) { spinning = true; spinLast = at; } // 살짝 누른 건 클릭
+        if (spinPress != null && spinning)
+        {
+            Vector2 d = (at - spinLast) * (SpinSpeed / UIScale.S);
+            spinLast = at;
+            spin = Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * spin;
+        }
+        if (spin == Quaternion.identity || Time.time - shownAt < 0.25f) return; // 놓이는 움직임이 끝난 뒤에
+        // 물건 가운데를 중심으로 돌리고, 카운터에 파묻히지 않게 그만큼 들어 올림
+        Vector3 top = counter.transform.position + CounterSpot;
+        shownModel.transform.SetPositionAndRotation(top + shownMiddle - spin * shownMiddle, spin * shownRot);
+        float sink = top.y - BoundsOf(shownModel).min.y;
+        if (sink > 0) shownModel.transform.position += Vector3.up * sink;
+    }
+
+    static Bounds BoundsOf(GameObject go)
+    {
+        var rs = go.GetComponentsInChildren<MeshRenderer>();
+        if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        var b = rs[0].bounds;
+        foreach (var r in rs) b.Encapsulate(r.bounds);
+        return b;
     }
 
     // 내가 부른 값만큼 물건 오른쪽에 동전을 쌓아 보여 줌 (사는 손님이면 손님이 낼 돈, 파는 손님이면 내가 낼 돈)
@@ -208,6 +252,7 @@ public class TradePanel : MonoBehaviour
             var here = counter.Ready();
             goods.Tick(counter, here, shownModel);
             ShowOnCounter(CounterItem());
+            Spin();
             ShowCoins(here);
         }
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
