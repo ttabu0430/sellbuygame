@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 카운터: E로 가게를 열면 TradePanel 버튼으로 거래. 버튼은 아래 함수를 부름
 //  - Interact(거래한다): 판매 손님 구매 / 구매 손님에게 판매 / 전당 빌려주기·돌려주기 / 경비병 검사 / 거지 돈 주기
-//  - 값 부르기(AskPrice): 거래 패널의 ± 버튼으로 부른 값을 거래한다로 제안 (흥정 버튼은 없앰)
+//  - 값 부르기(AskPrice): 거래 패널의 금화 칸·은화 칸에서 부른 값을 거래한다로 제안 (흥정 버튼은 없앰)
 //  - AltInteract(거절): 거절·돌려보내기 / 경비병 뇌물 / 거지 쫓아내기
 //  - 손님이 없을 때: 고른 물건을 도매상에 헐값(시세 50%) 처분 (WholesaleItem)
 public class SellCounter : Interactable

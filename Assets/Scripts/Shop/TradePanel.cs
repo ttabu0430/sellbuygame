@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 가게 영업 화면: 카운터에서 E로 열면 손님 얼굴이 화면 가운데 위쪽에 오도록 시점을 고정하고,
 // 왼쪽에 거래 패널, 오른쪽 아래에 인벤토리를 띄움 (가운데는 손님 얼굴을 보도록 비워 둠)
-// 버튼: 거래한다(E, 초록, ±로 부른 값이 반영됨) / 거절(Q, 빨강) / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
+// 버튼: 거래한다(E, 초록, 금화 칸·은화 칸에서 부른 값이 반영됨) / 거절(Q, 빨강) / 다음 손님 / 도매 처분(손님 없을 때) / 영업 종료 (종료하면 밤이 되고 다음 날까지 다시 못 엶)
 // 가게 시계: 아침 9시 ~ 오후 5시 (GameManager.clock). 5시가 지나면 지금 손님까지만 받고 자동으로 문을 닫음
 // 카운터가 비면 잠시 뒤 다음 손님이 알아서 들어옴 (CustomerManager.AutoNextDelay). '다음 손님'은 바로 부르기
 // (영업 시작할 때 첫 손님은 바로 부름)
@@ -216,7 +216,7 @@ public class TradePanel : MonoBehaviour
         else if (kb.qKey.wasPressedThisFrame && counter.RefuseLabel(c) != null) counter.AltInteract();
     }
 
-    // ± 버튼으로 손님 값과 다른 값을 불러 둔 상태면 그 값 (아니면 null). '거래한다'가 이 값으로 바뀜
+    // 금화 칸·은화 칸에서 손님 값과 다른 값을 불러 둔 상태면 그 값 (아니면 null). '거래한다'가 이 값으로 바뀜
     int? MyAsk(Customer c)
     {
         if (c == null || askFor != c || !counter.CanAsk(c)) return null;
@@ -250,6 +250,56 @@ public class TradePanel : MonoBehaviour
             CustomerRole.Pawn => $"거래한다 (빌려주기 -{Money.T(my.Value)})",
             _ => $"거래한다 (구매 -{Money.T(my.Value)})",
         };
+    }
+
+    // 부르는 값 바꾸기. 은화가 9를 넘으면 금화가 되고, 0 아래로 내리면 금화 하나를 헐어 씀. 값이 은화 1개보다 작아지는 건 안 됨
+    void AddAsk(int d) { if (ask + d >= 1) ask += d; }
+
+    // 금화 칸 또는 은화 칸: ▲ 금화 3 ▼
+    // - ▲▼ 누르기, 칸 위에서 휠 굴리기 (위로 올림)
+    // - 가운데를 누른 채 끌기: 오른쪽·위로 끌면 늘고, 왼쪽·아래로 끌면 줆 (DragStep만큼 움직일 때마다 하나씩. 칸 밖으로 나가도 놓을 때까지 이어짐)
+    const float DragStep = 14f;
+    float dragSum;
+    int dragId; bool dragSeen; // 끄는 중에 칸이 사라지면(손님이 가거나 창을 닫으면) 마우스를 놓아 줌
+    void DropDrag() { if (dragId != 0 && GUIUtility.hotControl == dragId) GUIUtility.hotControl = 0; dragId = 0; }
+    void CoinBox(Rect r, bool gold)
+    {
+        int unit = gold ? Money.Gold : 1;
+        var mid = new Rect(r.x, r.y + 20, r.width, r.height - 40);
+        int id = GUIUtility.GetControlID(gold ? 7101 : 7102, FocusType.Passive);
+        bool dragging = GUIUtility.hotControl == id;
+        if (dragging) dragSeen = true;
+        var e = Event.current;
+        switch (e.GetTypeForControl(id))
+        {
+            case EventType.ScrollWheel when GUI.enabled && r.Contains(e.mousePosition):
+                AddAsk(e.delta.y < 0 ? unit : -unit);
+                e.Use();
+                break;
+            case EventType.MouseDown when GUI.enabled && e.button == 0 && mid.Contains(e.mousePosition):
+                GUIUtility.hotControl = dragId = id; dragSum = 0; dragSeen = true;
+                e.Use();
+                break;
+            case EventType.MouseDrag when dragging:
+                dragSum += e.delta.x - e.delta.y; // 화면 좌표는 아래가 +
+                for (; dragSum >= DragStep; dragSum -= DragStep) AddAsk(unit);
+                for (; dragSum <= -DragStep; dragSum += DragStep) AddAsk(-unit);
+                e.Use();
+                break;
+            case EventType.MouseUp when dragging:
+                GUIUtility.hotControl = 0;
+                e.Use();
+                break;
+        }
+        var color = gold ? new Color(1f, 0.82f, 0.35f) : new Color(0.86f, 0.9f, 0.96f);
+        GUI.color = new Color(color.r, color.g, color.b, dragging ? 0.35f : mid.Contains(e.mousePosition) ? 0.24f : 0.12f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        var arrow = new GUIStyle(GUI.skin.button) { fontSize = 12, padding = new RectOffset(0, 0, 0, 0) };
+        if (GUI.Button(new Rect(r.x, r.y, r.width, 20), "▲", arrow)) AddAsk(unit);
+        if (GUI.Button(new Rect(r.x, r.yMax - 20, r.width, 20), "▼", arrow)) AddAsk(-unit);
+        string text = gold ? $"금화 {ask / Money.Gold}" : $"은화 {ask % Money.Gold}";
+        GUI.Label(mid, text, new GUIStyle(GUI.skin.label) { fontSize = text.Length > 5 ? 15 : 17, wordWrap = false, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = color } });
     }
 
     // "거래한다 (방패 판매 +금화 3)" → 두 줄로 (금액이 단어 중간에서 안 잘리게)
@@ -292,14 +342,15 @@ public class TradePanel : MonoBehaviour
     void OnGUI()
     {
         GUI.depth = 0; // 튜토리얼 대화(TutorialOverlay)보다 아래
-        if (!IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
+        if (!IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen) { DropDrag(); return; }
+        dragSeen = false;
         var gm = GameManager.Instance;
         var cm = CustomerManager.Instance;
         if (counter == null) counter = FindAnyObjectByType<SellCounter>();
 
         GUI.enabled = !FirstDaysGuide.Talking; // 조수가 말하는 동안엔 버튼이 안 눌림
         UIScale.Apply();
-        try { Draw(gm, cm); }
+        try { Draw(gm, cm); if (!dragSeen) DropDrag(); }
         finally { GUI.enabled = true; UIScale.Reset(); } // 그리다 오류가 나도 화면 배율을 되돌려 다른 창·조수 대화가 안 멈추게
     }
 
@@ -358,45 +409,19 @@ public class TradePanel : MonoBehaviour
         {
             // 거래한다 (크게, 초록) → 바로 아래 거절(빨강). 단축키 E · Q. 값은 오른쪽 ▲ 값 ▼(휠)로 불러서 거래한다에 반영
             const float mainH = 68;
-            // 오른쪽 옆 작은 ▲ 값 ▼: 화살표를 누르거나 그 위에서 마우스 휠을 굴리면 은화 1개씩 바뀜
+            // 오른쪽 옆 금화 칸 · 은화 칸 (CoinBox): ▲▼ 누르기, 휠 굴리기, 누른 채 끌기로 바꿈
             bool canAsk = counter.CanAsk(c);
-            const float spinW = 128;
+            const float boxW = 72, spinW = boxW * 2 + 4;
             float tradeW = canAsk ? w - spinW - 6 : w;
             if (canAsk)
             {
                 SyncAsk(c);
-                var spin = new Rect(x + w - spinW, y, spinW, mainH);
-                var e = Event.current;
-                if (e.type == EventType.ScrollWheel && GUI.enabled && spin.Contains(e.mousePosition))
-                {
-                    ask = Mathf.Max(1, ask + (e.delta.y < 0 ? 1 : -1)); // 휠 위로 = 올림
-                    e.Use();
-                }
-                GUI.color = new Color(1, 1, 1, 0.12f);
-                GUI.DrawTexture(spin, Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                var arrow = new GUIStyle(GUI.skin.button) { fontSize = 12, padding = new RectOffset(0, 0, 0, 0) };
-                if (GUI.Button(new Rect(spin.x, spin.y, spin.width, 20), "▲", arrow)) ask++;
-                var num = new GUIStyle(GUI.skin.label) { fontSize = Money.T(ask).Length > 9 ? 15 : 17, wordWrap = false, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = ask != askBase ? new Color(1f, 0.85f, 0.45f) : Color.white } };
-                GUI.Label(new Rect(spin.x, spin.y + 20, spin.width, mainH - 40), Money.T(ask), num);
-                if (GUI.Button(new Rect(spin.x, spin.yMax - 20, spin.width, 20), "▼", arrow)) ask--;
-                ask = Mathf.Max(1, ask);
+                CoinBox(new Rect(x + w - spinW, y, boxW, mainH), true);
+                CoinBox(new Rect(x + w - boxW, y, boxW, mainH), false);
             }
             FirstDaysGuide.Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표 (▲값▼ 바깥을 가리키게 패널 너비로)
             if (GUI.Button(new Rect(x, y, tradeW, mainH), TwoLines(TradeLabel(c)), ColorButton(TradeColor, canAsk ? 19 : 24))) Trade(c);
-            y += mainH + 4;
-            // 거래한다 바로 밑 작은 값 조정 버튼: 금화 한 개씩·은화 한 개씩
-            if (canAsk && counter.CanAsk(c) && counter.OfferItem(c) != null) // 방금 거래한다로 팔렸으면 (같은 프레임) 다시 확인
-            {
-                const float smallH = 28;
-                float sw = (w - 6 * 3) / 4;
-                var sb = new GUIStyle(btn) { fontSize = 14, padding = new RectOffset(0, 0, 0, 0) };
-                int[] deltas = { -Money.Gold, -1, 1, Money.Gold };
-                for (int i = 0; i < 4; i++)
-                    if (GUI.Button(new Rect(x + (sw + 6) * i, y, sw, smallH), (deltas[i] > 0 ? "+" : "") + Money.T(deltas[i]), sb)) ask += deltas[i];
-                ask = Mathf.Max(1, ask);
-                y += smallH;
-            }
+            y += mainH;
             y += gap;
 
             string refuse = counter.RefuseLabel(c);
