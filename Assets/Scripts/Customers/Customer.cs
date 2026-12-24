@@ -11,6 +11,7 @@ public enum CustomerRole
     Beggar, // 구걸 (거지)
     Rumor,  // 이야기만 하고 감. 처음 듣는 장소(도박장·경매장)를 알려 줌
     Order,  // 강화한 무기를 미리 주문하고 감 (모험가). 정한 날 찾으러 옴
+    Collector, // 모아 둔 빈 병을 사 감 (토요일마다, EmptyBottles)
 }
 
 // 전당표: 맡아 둔 물건과 갚을 돈
@@ -88,6 +89,7 @@ public class Customer : MonoBehaviour
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
     public string rumorText;    // 소문 손님이 하는 이야기
     public string character;    // 다시 찾아오는 인물이면 그 이름 (Characters)
+    [System.NonSerialized] public DrinkingBottle bottle; // 병나발을 불며 온 손님이 든 병 (EmptyBottles)
 
     public bool Arrived { get; private set; }
 
@@ -277,6 +279,12 @@ public class Customer : MonoBehaviour
         if (display != null) { display.reserved = false; display = null; } // 안 사고 가면 다시 진열
         leaving = true;
         Arrived = false;
+        if (bottle != null && traded > 0) // 거래를 마친 손님은 빈 병을 카운터에 두고 감. 그냥 가면 들고 감
+        {
+            Destroy(bottle.gameObject);
+            GameManager.Instance.bottlesOut++;
+            line += "\n빈 병은 여기 두고 갈게요";
+        }
         Say(line);
     }
 

@@ -74,7 +74,7 @@ public class CustomerManager : MonoBehaviour
     float emptyTimer;
     public float NextIn => Mathf.Max(0f, AutoNextDelay - emptyTimer); // 다음 손님이 오기까지 남은 시간
 
-    void Awake() { Instance = this; }
+    void Awake() { Instance = this; gameObject.AddComponent<EmptyBottles>(); }
 
     void Start()
     {
@@ -220,6 +220,15 @@ public class CustomerManager : MonoBehaviour
             c.displayName = due.owner;
             c.ticket = due;
         }
+        else if (EmptyBottles.CollectorComes(gm))
+        {
+            c = CreateBody(new Color(0.3f, 0.5f, 0.45f));
+            c.role = CustomerRole.Collector;
+            c.typeName = "상인";
+            c.displayName = "빈 병 수거 상인";
+            c.pitch = "빈 병 삽니다! 모아 둔 병 있으면 주세요";
+            gm.bottleDay = gm.day; // 하루에 한 번. 돌려보내면 다음 주에 다시 옴
+        }
         else
         {
             var first = FirstDayType(gm);
@@ -270,6 +279,7 @@ public class CustomerManager : MonoBehaviour
         DayEvents.ApplyToCustomer(c, GameManager.Instance); // 축제 날이면 사는 손님 값 올림
         CustomerTypes.TellStory(c, gm); // 찾는 물건이 다 정해진 뒤에 사정 대사
         c.LayOut(); // 팔러 온 손님이 가져온 물건들을 손님 쪽 카운터에
+        if (EmptyBottles.Drinks(c, gm)) DrinkingBottle.Give(c); // 병나발을 불며 오는 손님
 
         // 말풍선
         var bubble = Instantiate(labelTemplate.gameObject).GetComponent<TextMesh>();

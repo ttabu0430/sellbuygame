@@ -235,7 +235,7 @@ public static class CustomerTypes
             {
                 if (Random.value < 0.5f)
                 {
-                    BuyGoods(c, gm, 1.1f, 1.4f, 0.05f, 0.1f, "도끼", "낫", "바늘과 실", "무쇠 냄비", "양초 묶음", "가죽 장화", "양털 담요", "소금", "소금 주머니", "후추", "밀가루", "와인", "기름");
+                    BuyGoods(c, gm, 1.1f, 1.4f, 0.05f, 0.1f, "도끼", "낫", "바늘과 실", "무쇠 냄비", "양초 묶음", "가죽 장화", "양털 담요", "소금", "소금 주머니", "후추", "밀가루", "버터", "사과주", "와인", "기름");
                     break;
                 }
                 Seller(c, SellerItem(c, gm), 0.5f, 0.8f, 0.6f, 0.8f, 0.05f, 0.1f);
@@ -247,7 +247,7 @@ public static class CustomerTypes
                 if (Random.value < 0.35f)
                 {
                     if (Random.value < 0.2f) { BuyWeapon(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "단검"); break; }
-                    BuyGoods(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "밧줄", "등불", "여행용 망토", "가죽 장화", "호밀빵", "치즈 조각", "말린 생선", "말린 고기", "사과", "럼주", "보드카", "기름");
+                    BuyGoods(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "밧줄", "등불", "여행용 망토", "가죽 장화", "호밀빵", "치즈 조각", "말린 생선", "말린 고기", "사과", "사과주", "럼주", "보드카", "기름");
                     break;
                 }
                 Seller(c, SellerItem(c, gm), 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
@@ -343,7 +343,7 @@ public static class CustomerTypes
             else if (Random.value < 0.65f)
                 BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "밧줄", "부싯돌", "등불", "여행용 망토");
             else
-                BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "호밀빵", "치즈 덩이", "치즈 조각", "훈제 고기", "말린 고기", "말린 생선", "소금", "사과", "우유"); // 여행 식량
+                BuyGoods(c, gm, 1.1f, 1.4f, 0.1f, 0.15f, "호밀빵", "치즈 덩이", "치즈 조각", "훈제 고기", "말린 고기", "말린 생선", "소금", "사과", "우유", "달걀", "사과주"); // 여행 식량
             return;
         }
         Seller(c, SellerItem(c, gm), 0.5f, 0.9f, 0.6f, 0.85f, 0.1f, 0.15f);
@@ -437,7 +437,7 @@ public static class CustomerTypes
         switch (c.typeName)
         {
             case "농부": // 가끔 밭에서 나온 낡은 무기
-                return r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "치즈 조각", "와인", "소금", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기", "말린 고기", "밀가루", "꿀", "사과", "우유");
+                return r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "치즈 조각", "와인", "소금", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기", "말린 고기", "밀가루", "꿀", "사과", "우유", "달걀", "버터", "사과주");
             case "도적":
                 return r < 0.35f ? Treasure(gm, null, 0, 2) : r < 0.6f ? Weapon(gm, 0, 3) : r < 0.8f ? Weapon(gm, 0, 2) : Goods(gm);
             case "기사":

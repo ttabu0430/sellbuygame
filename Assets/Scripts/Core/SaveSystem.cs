@@ -72,7 +72,7 @@ public static class SaveSystem
         public int questsDay;
         public int consignDay;
         public int bmEvolvedDay, bmEvolvedCount;
-        public int eventDay, eventKind, eventUsed, locks, firstDayStep, tutorialStep;
+        public int eventDay, eventKind, eventUsed, locks, bottles, bottlesOut, bottleDay, firstDayStep, tutorialStep;
         public int dayStartGold = -1, daySold, dayBought, bestProfit, dayMaterials, yesterdayNet = int.MinValue; // 하루 기록 (옛 기록은 -1 → 불러온 돈으로 시작)
         public string bestDeal = "";
         public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State();
@@ -140,7 +140,7 @@ public static class SaveSystem
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
-            quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, bmEvolvedDay = gm.bmEvolvedDay, bmEvolvedCount = gm.bmEvolvedCount, eventDay = gm.eventDay, eventKind = gm.eventKind, eventUsed = gm.eventUsed, locks = gm.locks, firstDayStep = gm.firstDayStep, tutorialStep = gm.tutorialStep, dayStartGold = gm.dayStartGold, daySold = gm.daySold, dayBought = gm.dayBought, bestProfit = gm.bestProfit, bestDeal = gm.bestDeal, dayMaterials = gm.dayMaterials, yesterdayNet = gm.yesterdayNet, expedition = gm.expedition,
+            quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, bmEvolvedDay = gm.bmEvolvedDay, bmEvolvedCount = gm.bmEvolvedCount, eventDay = gm.eventDay, eventKind = gm.eventKind, eventUsed = gm.eventUsed, locks = gm.locks, bottles = gm.bottles, bottlesOut = gm.bottlesOut, bottleDay = gm.bottleDay, firstDayStep = gm.firstDayStep, tutorialStep = gm.tutorialStep, dayStartGold = gm.dayStartGold, daySold = gm.daySold, dayBought = gm.dayBought, bestProfit = gm.bestProfit, bestDeal = gm.bestDeal, dayMaterials = gm.dayMaterials, yesterdayNet = gm.yesterdayNet, expedition = gm.expedition,
             guildDone = gm.guildDone, guildRank = gm.guildRank, specialWeek = gm.specialWeek, specialOffer = gm.specialOffer,
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
@@ -256,7 +256,7 @@ public static class SaveSystem
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();
-        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay; gm.bmEvolvedDay = d.bmEvolvedDay; gm.bmEvolvedCount = d.bmEvolvedCount; gm.eventDay = d.eventDay; gm.eventKind = d.eventKind; gm.eventUsed = d.eventUsed; gm.locks = d.locks; gm.firstDayStep = d.firstDayStep; gm.tutorialStep = d.tutorialStep; gm.dayStartGold = d.dayStartGold; gm.daySold = d.daySold; gm.dayBought = d.dayBought; gm.bestProfit = d.bestProfit; gm.bestDeal = d.bestDeal ?? ""; gm.dayMaterials = d.dayMaterials; gm.yesterdayNet = d.yesterdayNet;
+        gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay; gm.bmEvolvedDay = d.bmEvolvedDay; gm.bmEvolvedCount = d.bmEvolvedCount; gm.eventDay = d.eventDay; gm.eventKind = d.eventKind; gm.eventUsed = d.eventUsed; gm.locks = d.locks; gm.bottles = d.bottles; gm.bottlesOut = d.bottlesOut; gm.bottleDay = d.bottleDay; gm.firstDayStep = d.firstDayStep; gm.tutorialStep = d.tutorialStep; gm.dayStartGold = d.dayStartGold; gm.daySold = d.daySold; gm.dayBought = d.dayBought; gm.bestProfit = d.bestProfit; gm.bestDeal = d.bestDeal ?? ""; gm.dayMaterials = d.dayMaterials; gm.yesterdayNet = d.yesterdayNet;
         gm.expedition = d.expedition ?? new GuildExpeditionLeader.State();
         gm.guildDone = d.guildDone; gm.guildRank = d.guildRank; gm.specialWeek = d.specialWeek; gm.specialOffer = d.specialOffer;
         gm.knownPlaces.Clear();

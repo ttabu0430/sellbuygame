@@ -18,7 +18,7 @@ static class ItemIconMaker
         {
             case "Sword": case "Bow": case "Axe": return new Vector2Int(1, 3);
             case "Dagger": case "Quiver": case "Sickle":
-            case "Wine": case "Lantern": case "Linen": case "LeatherBoots": return new Vector2Int(1, 2);
+            case "Wine": case "Cider": case "Rum": case "Vodka": case "FineWine": case "Flour": case "Lantern": case "Linen": case "LeatherBoots": return new Vector2Int(1, 2);
             case "Shield": case "IronPot": case "WoolBlanket": case "TravelCloak": case "FurPelt": return new Vector2Int(2, 2);
             case "Firewood": return new Vector2Int(2, 1);
             case "GoddessStatue": return new Vector2Int(2, 3);

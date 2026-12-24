@@ -19,7 +19,7 @@ PALETTE2 = [('leather', '#D98E4A'), ('leather2', '#8A4B2C'), ('black', '#33313D'
             ('amethyst2', '#C58BEF'), ('leaf', '#5FBF4A'), ('leaf2', '#2F8A3E'), ('mint', '#8FE0B0'), ('bone', '#F4E8C8'), ('bone2', '#D8C08E'), ('sky', '#4E9BE8'), ('navy', '#27408B'), ('rose', '#E86A8E'), ('bronze', '#D07F3A'), ('bronze2', '#9C5527'),
             ('white', '#FFFFFF'), ('fur', '#F7F1E6'), ('fur2', '#D9CDBB'), ('lime', '#B6E04A'), ('scale', '#2FA36B'), ('scale2', '#1E7A55'), ('jade', '#3CC9A0'), ('silver', '#C9D6E2'), ('plum', '#5B2A6E'), ('orange', '#F2922F')]
 IDX2 = {k: i for i, (k, _) in enumerate(PALETTE2)}
-def cell(c, sh): return ((sh + 2.5) / 8, (IDX[c] + .5) / ROWS) if c in IDX else ((max(-1, min(1, sh)) + 6.5) / 8, (IDX2[c] + .5) / ROWS)
+def cell(c, sh): c = c.rstrip('*'); return ((sh + 2.5) / 8, (IDX[c] + .5) / ROWS) if c in IDX else ((max(-1, min(1, sh)) + 6.5) / 8, (IDX2[c] + .5) / ROWS)
 
 def materials():
     W, H, c = 128, ROWS * 8, 8; px = [.5, .5, .5, 1.] * (W * H)
@@ -35,6 +35,8 @@ def materials():
     # 카툰 느낌: 빛과 그늘이 두 단계로 딱 나뉘는 칠 + 뒤집은 껍데기로 그리는 윤곽선
     m = bpy.data.materials.new('Props_Toon'); m.use_nodes = True; nt = m.node_tree; o = nt.nodes['Material Output']; nt.nodes.remove(nt.nodes['Principled BSDF']); t = tex(m); d = nt.nodes.new('ShaderNodeBsdfToon'); d.inputs['Size'].default_value = .8; d.inputs['Smooth'].default_value = .04; e = nt.nodes.new('ShaderNodeEmission'); e.inputs[1].default_value = .42; a = nt.nodes.new('ShaderNodeAddShader')
     for p, q in ((t.outputs[0], d.inputs['Color']), (t.outputs[0], e.inputs[0]), (d.outputs[0], a.inputs[0]), (e.outputs[0], a.inputs[1]), (a.outputs[0], o.inputs[0])): nt.links.new(p, q)
+    m = bpy.data.materials.new('Props_Glass'); m.use_nodes = True; nt = m.node_tree; o = nt.nodes['Material Output']; nt.nodes.remove(nt.nodes['Principled BSDF']); t = tex(m); e = nt.nodes.new('ShaderNodeEmission'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); x = nt.nodes.new('ShaderNodeMixShader'); x.inputs[0].default_value = .4
+    for p, q in ((t.outputs[0], e.inputs[0]), (tr.outputs[0], x.inputs[1]), (e.outputs[0], x.inputs[2]), (x.outputs[0], o.inputs[0])): nt.links.new(p, q)
     m = bpy.data.materials.new('Props_Outline'); m.use_nodes = True; nt = m.node_tree; o = nt.nodes['Material Output']; nt.nodes.remove(nt.nodes['Principled BSDF']); g = nt.nodes.new('ShaderNodeNewGeometry'); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.012, .008, .008, 1); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); x = nt.nodes.new('ShaderNodeMixShader')
     for p, q in ((g.outputs['Backfacing'], x.inputs[0]), (e.outputs[0], x.inputs[1]), (tr.outputs[0], x.inputs[2]), (x.outputs[0], o.inputs[0])): nt.links.new(p, q)
 
@@ -57,6 +59,7 @@ class Prop(Mesh):
         for f, (c, sh) in zip(s.f, s.c): fs.append(range(len(vs), len(vs) + len(f))); vs += f; uv += cell(c, sh) * len(f)
         me.from_pydata(vs, [], fs); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv); me.materials.append(bpy.data.materials['Props_LowPoly']); g = [c == 'glow' for c, _ in s.c]
         if any(g): me.materials.append(bpy.data.materials['Props_Glow'])
+        if any(c[-1] == '*' for c, _ in s.c): me.materials.append(bpy.data.materials['Props_Glass']); g = [c[-1] == '*' for c, _ in s.c]      # 색 이름 끝의 * = 유리
         me.polygons.foreach_set('material_index', [int(q) for q in g]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); outward(bm); bm.to_mesh(me); bm.free(); me.shade_flat(); me.update(); return me
     def bar(s, x0, y0, z0, x1, y1, z1, col, bev=.015, sh=0): s.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), bev, col, sh)
     def lathe(s, prof, k, c=(0, 0, 0), rot=0., ax='z'):

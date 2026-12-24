@@ -144,7 +144,7 @@ public class CounterGoods : MonoBehaviour
     }
 
     // 물체가 화면에서 차지하는 사각형 (왼쪽 아래가 0,0)
-    static Rect ScreenRect(GameObject go)
+    public static Rect ScreenRect(GameObject go)
     {
         var cam = Camera.main;
         if (cam == null || go == null) return default;
@@ -173,19 +173,24 @@ public class CounterGoods : MonoBehaviour
         var hover = held ?? (mouse != null && !Blocked && !OverUi(at) ? Under(at) : null);
         foreach (var p in pieces)
         {
-            if (p.screen.width <= 0) continue;
-            float s = UIScale.S;
-            var body = new Rect(p.screen.x / s, UIScale.H - p.screen.yMax / s, p.screen.width / s, p.screen.height / s);
             if (p == held && dragging) continue;
-            var style = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false };
-            string text = $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>";
-            var size = style.CalcSize(new GUIContent(text));
-            var tag = new Rect(body.center.x - size.x / 2 - 8, body.yMin - size.y - 6, size.x + 16, size.y + 2);
-            GUI.color = p == hover ? new Color(0.35f, 0.25f, 0.05f, 0.9f) : new Color(0, 0, 0, 0.65f);
-            GUI.DrawTexture(tag, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(tag, text, style);
+            DrawTag(p.screen, $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>", p == hover);
         }
         UIScale.Reset();
+    }
+
+    // 카운터에 놓인 것 위의 이름표 (screen = 화면에서 차지하는 사각형. UIScale.Apply 뒤에 부름)
+    public static void DrawTag(Rect screen, string text, bool hot)
+    {
+        if (screen.width <= 0) return;
+        float s = UIScale.S;
+        var body = new Rect(screen.x / s, UIScale.H - screen.yMax / s, screen.width / s, screen.height / s);
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false };
+        var size = style.CalcSize(new GUIContent(text));
+        var tag = new Rect(body.center.x - size.x / 2 - 8, body.yMin - size.y - 6, size.x + 16, size.y + 2);
+        GUI.color = hot ? new Color(0.35f, 0.25f, 0.05f, 0.9f) : new Color(0, 0, 0, 0.65f);
+        GUI.DrawTexture(tag, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(tag, text, style);
     }
 }

@@ -109,6 +109,8 @@ public class SellCounter : Interactable
                 return $"구걸 중이에요\n{Money.Say(c.beggarAsk)}만 달래요";
             case CustomerRole.Rumor:
                 return c.rumorText;
+            case CustomerRole.Collector:
+                return $"{N($"빈 병 {GM.bottles}개")}를 사러 왔어요 · {Money.T(GM.bottles * EmptyBottles.PricePer)}에 사겠대요";
             case CustomerRole.Order:
             {
                 return $"{N(c.order.Name)}을(를) 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {Money.Say(c.order.Pay(GM))}(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
@@ -134,6 +136,7 @@ public class SellCounter : Interactable
             case CustomerRole.Beggar: return $"돈 주기 (-{Money.T(c.beggarAsk)})";
             case CustomerRole.Rumor:  return "이야기 듣기";
             case CustomerRole.Order:  return "주문 받기";
+            case CustomerRole.Collector: return $"거래한다 (빈 병 {GM.bottles}개 판매 +{Money.T(GM.bottles * EmptyBottles.PricePer)})";
         }
         return "거래한다";
     }
@@ -148,6 +151,7 @@ public class SellCounter : Interactable
             case CustomerRole.Beggar: return "쫓아내기";
             case CustomerRole.Rumor:  return "돌려보내기";
             case CustomerRole.Buyer:  return "돌려보내기";
+            case CustomerRole.Collector: return "돌려보내기";
             case CustomerRole.Seller when c.lots.Count > 1 || c.traded > 0: return "돌려보내기";
             default:                  return "거절";
         }
@@ -220,6 +224,7 @@ public class SellCounter : Interactable
                     return;
                 }
                 int pay = c.PayFor(held);
+                c.traded++; // 거래를 마친 손님 (병나발 손님이면 빈 병을 두고 감)
                 gm.stats.counterSold++;
                 if (held.recipe.type == ItemType.Weapon && held.level > 0 && !gm.stats.soldEnhanced) // 처음 강화 무기를 팔 때: 조수가 등급 높은 물건을 설명
                     FirstDaysGuide.Say($"이건 등급이 높은 아이템이에요! (+{held.level} 강화)\n그냥 {held.recipe.name}보다 더 높은 가격에 팔 수 있어요.\n" + (Features.Enhance ? "작업대에서 만들고 모루에서 강화해야 생기는 물건이에요." : "가끔 손님이 팔러 오니 놓치지 마세요!")); // 한 쪽으로
@@ -308,6 +313,18 @@ public class SellCounter : Interactable
                 gm.ShowMessage($"{c.order.Name} 주문을 받았어요. {c.order.dueDay - gm.day}일 뒤에 찾으러 와요 (오른쪽 위 목록)", 3.5f);
                 CM.Finish("그럼 그날 뵙죠!");
                 break;
+
+            case CustomerRole.Collector:
+            {
+                int n = gm.bottles, paid = n * EmptyBottles.PricePer;
+                gm.bottles = 0;
+                gm.gold += paid;
+                CoinPay.Show(transform.position + TradePanel.CounterSpot, c, paid);
+                gm.RecordSale(paid);
+                gm.ShowMessage($"빈 병 {n}개를 팔았어요! +{Money.T(paid)}", 3.5f);
+                CM.Finish("고마워요! 다음 토요일에 또 올게요");
+                break;
+            }
 
             case CustomerRole.Rumor:
                 gm.Learn(c.rumorPlace);
@@ -511,6 +528,10 @@ public class SellCounter : Interactable
                     c.Say("감히 경비병을 매수하려 들어?!");
                     Inspect(c, 2);
                 }
+                return;
+
+            case CustomerRole.Collector:
+                CM.Finish("그럼 다음 토요일에 또 올게요");
                 return;
 
             case CustomerRole.Beggar:

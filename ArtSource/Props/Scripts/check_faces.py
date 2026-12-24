@@ -4,10 +4,11 @@
 import sys, os; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from treasures import *
+from pantry import *
 from mathutils.bvhtree import BVHTree
 import stage as St
 St.wipe(); materials(); D = [V((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) for e in (.15, .6, 1.1, 1.5) for a in [2 * PI * i / 12 + .1 for i in range(12)]]; bad = 0
-for f in ITEMS + [f for _, _, L in SETS for f, _ in L] + [f for _, L in GOODS for f, _ in L] + [f for f, _ in TREASURES]:
+for f in ITEMS + [f for _, _, L in SETS for f, _ in L] + [f for _, L in GOODS + PANTRY for f, _ in L] + [f for f, _ in TREASURES] + [bottle_crate]:
     me = f(); T = BVHTree.FromPolygons([v.co for v in me.vertices], [list(p.vertices) for p in me.polygons]); hit = {}
     for p in me.polygons:
         if p.area < 2e-5: continue

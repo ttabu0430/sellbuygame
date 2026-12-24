@@ -14,12 +14,12 @@
 ## 끝난 것
 - [x] 골목: 벽·문·창문·바닥·지도 그림, 간판, 차양, 상자, 담 (`Assets/Art/Town`)
 - [x] 내 가게 건물 (`Assets/Art/Shop`), 실내 벽: 흙손 자국 회벽(`Shop_Plain_Wall` 재질) + 나무 띠·기둥(`Shop_InsideTrim`)
-- [x] 1번 묶음 9개, 2번 묶음 3개와 나무통, 3번 묶음 3개, 4번 묶음 3개, 5번 묶음 19개, 6번 묶음 4개 (`Assets/Objects`, 아이템 프리팹은 `Assets/Resources/Items`)
+- [x] 1번 묶음 9개, 2번 묶음 3개와 나무통, 3번 묶음 3개, 4번 묶음 3개, 5번 묶음 19개, 6번 묶음 4개, 7번 묶음 2개, 8번 묶음 18개 (`Assets/Objects`, 아이템 프리팹은 `Assets/Resources/Items`)
 - [x] 무기 모양 50가지 (아래 '무기 모양')
 - [x] 석고 레퍼런스로 다시 만들기 — 검 11개 (2026-12-24, `swords.py`와 `prop_parts.py`의 `sword`)
 - [x] 석고 레퍼런스로 다시 만들기 — 나머지: 단검·방패·활·화살통, 생필품, 보물, 가구·도구, 가게 건물, 골목 (2026-12-24, 석고 레퍼런스 24장 P01~P24, 전후 비교는 `ArtSource/Props/Previews/Plaster_*.jpg`)
 
-## 만들 모델: 41개 (가구·소품 11, 아이템 30) — 모두 끝남
+## 만들 모델: 41개 (가구·소품 11, 아이템 30) — 모두 끝남 (7번·8번 묶음 20개는 그 뒤에 더함)
 
 ### 1. 드워프와 만나는 장면 ~ 첫 장사 (9개)
 - [x] 거래 카운터: 3.0 × 1.0 × 1.0
@@ -60,9 +60,8 @@
 - [x] 화살통 `Weapons/Quivers`: Leather, Twin, Fur, Birch, Leaf, Hip, Keg, Dragon, Basket, Royal
 
 ### 5. 생필품 (19개): 2026-12-23 게임에 넣음 (`ArtSource/Props/Scripts/goods.py`, `Blender/Props_Set5.blend`)
-- 음식: [x] 호밀빵 [x] 치즈 덩이 [x] 와인 [x] 훈제 고기 [x] 말린 생선 [ ] 치즈 조각 [ ] 말린 고기 [ ] 사과 [ ] 럼주 [ ] 우유 [ ] 보드카 [ ] 고급 와인
-- 재료: [x] 소금 주머니 [ ] 소금 [ ] 밀가루 [ ] 후추 [ ] 후추통 [ ] 설탕 [ ] 꿀
-- 음식·재료의 [ ] 13개는 2026-12-24에 게임 목록에만 추가함. 모델은 나중에 한꺼번에
+- 음식: [x] 호밀빵 [x] 치즈 덩이 [x] 와인 [x] 훈제 고기 [x] 말린 생선 (나머지 음식은 8번 묶음)
+- 재료: [x] 소금 주머니 (나머지 재료는 8번 묶음)
 - 생활용품: [x] 등불 [x] 무쇠 냄비 [x] 기름 [x] 장작 묶음
 - 옷·천: [x] 양털 담요 [x] 리넨 천 [x] 가죽 장화 [x] 여행용 망토 [x] 털가죽
 - 도구: [x] 도끼 [x] 낫 [x] 바늘과 실 [x] 부싯돌
@@ -77,6 +76,15 @@
 모양은 석고 레퍼런스 P36(무늬 없는 두꺼운 원판) 하나로 같고 색만 다름. 지름 0.11, 두께 0.026. 프리팹은 `Assets/Resources/Coins`, 모델은 `Assets/Objects/Coins`. 원점이 바닥이라 0.0265씩 올려 쌓으면 됨. 작은 물건이라 윤곽선이 다른 아이템보다 얇음.
 - [x] 금화 `GoldCoin`
 - [x] 은화 `SilverCoin`
+
+### 8. 음식·음료·재료와 빈 병 상자 (18개): 2026-12-24 게임에 넣음 (`ArtSource/Props/Scripts/pantry.py`, `Blender/Props_Set8.blend`, 석고 레퍼런스 P45~P48)
+모델은 `Assets/Objects/Goods`, 상자는 `Assets/Objects/Furniture`. 사고파는 물건의 프리팹은 `Assets/Resources/Items`, 빈 병 기능에 쓰는 것은 `Assets/Resources/Bottles`.
+- 음료: [x] 사과주 `Cider` [x] 빈 사과주 병 `CiderEmpty` [x] 럼주 `Rum` [x] 보드카 `Vodka` [x] 고급 와인 `FineWine` [x] 우유 `Milk`
+- 음식: [x] 치즈 조각 `CheeseSlice` [x] 말린 고기 `DriedMeat` [x] 사과 `Apple` [x] 달걀 `Eggs`
+- 재료: [x] 소금 `SaltBowl` [x] 밀가루 `Flour` [x] 후추 `Pepper` [x] 후추통 `PepperShaker` [x] 설탕 `Sugar` [x] 꿀 `Honey` [x] 버터 `Butter`
+- 가구: [x] 빈 병 상자 `BottleCrate` (5 × 4칸, 달력 아래 구석)
+- `CiderOpen`은 사과주에서 마개만 뺀 것. 병나발 손님이 들고 마시는 병이라 개수에 안 셈
+- [x] 유리 재질: 속이 비치는 카툰 유리 `Item_Glass`(`ItemGlass` 셰이더)와 유리병용 윤곽선 `Item_GlassOutline`. 사과주 병과 보드카에 씀. 모델에서 색 이름 끝에 `*`를 붙인 면이 유리가 됨
 
 ## 모델을 새로 만들지 않는 작업
 - [x] 마당 주변: 가게 앞을 넓은 광장으로 트고, 동쪽 길과 북쪽 골목을 냄. 집은 조금씩 어긋나게 놓음 (씬의 `Yard_Surround`, 바닥은 `Plaza_Floor`)

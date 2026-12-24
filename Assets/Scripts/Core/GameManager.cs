@@ -182,6 +182,7 @@ public class GameManager : MonoBehaviour
     public int MaterialPrice(string name) { var r = materialTypes.Find(m => m.name == name); return r != null ? r.sellPrice : 0; }
     public int MaterialValue(Cost[] cost) { int v = 0; if (cost != null) foreach (var c in cost) v += MaterialPrice(c.material) * c.count; return v; }
     [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
+    [System.NonSerialized] public int bottles, bottlesOut, bottleDay; // 모은 빈 병, 카운터에 놓인 빈 병, 수거 상인이 마지막으로 온 날 (EmptyBottles)
     string pendingNote; // 주간 정산 창이 닫히면 보여 줄 아침 사건 알림
     bool pendingWaited; // 그 알림이 창이 닫히길 기다렸는지
     [System.NonSerialized] public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State(); // 길드 원정
@@ -432,7 +433,7 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
     };
 
-    // 생필품 34종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
+    // 생필품 37종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
     {
         G("호밀빵",      "음식",     2,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
@@ -467,10 +468,13 @@ public class GameManager : MonoBehaviour
         G("밀가루",      "재료",     3,  1, 2, PrimitiveType.Capsule,  new Color(0.9f, 0.82f, 0.65f)),
         G("꿀",          "재료",     7,  1, 1, PrimitiveType.Cylinder, new Color(1f, 0.6f, 0.1f)),
         G("사과",        "음식",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.85f, 0.15f, 0.12f)),
+        G("사과주",      "음식",     3,  1, 2, PrimitiveType.Cylinder, new Color(0.95f, 0.72f, 0.2f)),
         G("럼주",        "음식",     6,  1, 2, PrimitiveType.Cylinder, new Color(0.75f, 0.35f, 0.1f)),
         G("우유",        "음식",     2,  1, 1, PrimitiveType.Cylinder, new Color(0.95f, 0.97f, 1f)),
         G("보드카",      "음식",     7,  1, 2, PrimitiveType.Cylinder, new Color(0.6f, 0.8f, 0.9f)),
         G("고급 와인",   "음식",     15, 1, 2, PrimitiveType.Cylinder, new Color(0.65f, 0.1f, 0.3f)),
+        G("달걀",        "음식",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.9f, 0.78f)),
+        G("버터",        "재료",     3,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.92f, 0.5f)),
     };
     public static readonly string[] GoodsGroups = { "음식", "재료", "생활용품", "옷·천", "도구" };
 
@@ -611,7 +615,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(bottles > 0 ? $"   ·   빈 병 {bottles}개" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 
