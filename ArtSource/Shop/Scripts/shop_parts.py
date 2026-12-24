@@ -114,7 +114,7 @@ def chip(p, r):
     p = [V(q) for q in p]; o = []
     for i in range(len(p)):
         a, b, c = p[i - 1], p[i], p[(i + 1) % len(p)]
-        for q in (a, c): d = q - b; o.append(b + d.normalized() * min(r.uniform(.03, .065), d.length * .3))
+        for q in (a, c): d = q - b; o.append(b + d.normalized() * min(r.uniform(.05, .09), d.length * .3))
     return o
 
 GROUND, ANNEX = -.01, 3.6  # 게임 마당의 높이, 오른쪽 벽에서 침실이 붙기 시작하는 자리(앞면에서 안쪽으로)
@@ -127,7 +127,7 @@ def base():
     w = .5; X, Y0, Y1 = HW, 0, D
     for o, ax, ay, L in ((V((-X - w, Y0, 0)), V((1, 0, 0)), V((0, -1, 0)), 2 * X + w), (V((X, Y0 - w, 0)), V((0, 1, 0)), V((1, 0, 0)), ANNEX + w), (V((X, Y1, 0)), V((-1, 0, 0)), V((0, 1, 0)), 2 * X), (V((-X, Y1 + w, 0)), V((0, -1, 0)), V((-1, 0, 0)), Y1 - Y0 + w)):
         c = round(L / .85); ws = [m.r.uniform(.85, 1.15) for _ in range(c)]; f = L / sum(ws); u = 0
-        for q in ws: last = m.r.choice([c for c in FLOORS if c != last]); m.block(u + .012, -.05, u + q * f - .012, w - .012, -.17, GROUND + .022, .018, last, (o, ax, ay)); u += q * f
+        for q in ws: last = m.r.choice([c for c in FLOORS if c != last]); m.block(u + .012, -.05, u + q * f - .012, w - .012, -.17, GROUND + .035, .040, last, (o, ax, ay)); u += q * f
     return m.build('Shop_Base')
 
 LOW, BAND = 2, .935        # 아래 돌벽: 줄 수와 높이(창턱 바로 밑까지)
@@ -144,13 +144,13 @@ def walls():
     sides = [  # 원점(바깥 왼쪽 아래), 가로 방향, 안쪽 방향, 길이, 구멍
         (V((-HW, 0, 0)), V((1, 0, 0)), V((0, 1, 0)), 2 * HW, [[(x + HW, z) for x, z in arch(COUNTER)], [(x + HW, z) for x, z in arch(DISPLAY)]]), (V((HW, 0, 0)), V((0, 1, 0)), V((-1, 0, 0)), D, [rect(*BED_DOOR)]),
         (V((HW, D, 0)), V((-1, 0, 0)), V((0, -1, 0)), 2 * HW, [rect(HW - BACK_DOOR[0], *BACK_DOOR[1:])]), (V((-HW, D, 0)), V((0, -1, 0)), V((1, 0, 0)), D, [[(D - y, z) for y, z in arch(SIDE)][::-1]])]
-    LONG, SHORT, PR, G = .74, .34, .06, .011
+    LONG, SHORT, PR, G = .74, .34, .075, .012
     def lay(si, q, W, inn, n1, col):
         """돌 한 장. 침실에 걸리면 그 부분을 잘라 냄 (다른 벽의 돌 모양이 바뀌지 않게 난수는 그대로 씀)"""
-        k = len(m.f); m.stone(chip(q, m.r), W, -inn, n1, .032, col)
+        k = len(m.f); m.stone(chip(q, m.r), W, -inn, n1, .046, col)
         if si != 1 or max(x for x, _ in q) <= ROOM: return
         del m.f[k:], m.c[k:]; st = m.r.getstate(); q = cut(q, (ROOM, 0), (ROOM, 1), 1)
-        if len(q) > 2 and area(q) > .035: m.stone(chip(q, m.r), W, -inn, n1, .032, col)
+        if len(q) > 2 and area(q) > .035: m.stone(chip(q, m.r), W, -inn, n1, .046, col)
         m.r.setstate(st)
     for si, (o, ax, inn, L, holes) in enumerate(sides):
         P = lambda u, z, d=0.: o + ax * u + inn * d + UP * z; W = lambda u, z, n: P(u, z, -n)
@@ -178,34 +178,63 @@ def walls():
                 q = [(u + G, Z[k] + G), (u + w * fw - G, Z[k] + G), (u + w * fw - G, Z[k + 1] - G), (u + G, Z[k + 1] - G)]; u += w * fw
                 for h in holes: q = avoid(q, h) if len(q) > 2 else q
                 if len(q) < 3 or area(q) < .035 or max(x for x, _ in q) - min(x for x, _ in q) < .1: continue
-                last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .045, last)
+                last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .058, last)
         for k, u, ws in ACCENT[si]:
             if u == 'S': u = (LONG if (k + si) % 2 else SHORT) - PR
             elif u == 'E': u = L - ((LONG if (k + si + 1) % 2 == 0 else SHORT) - PR) - sum(ws)
             for w in ws:
                 q = [(u + G, Z[k] + G), (u + w - G, Z[k] + G), (u + w - G, Z[k + 1] - G), (u + G, Z[k + 1] - G)]; u += w
                 for h in holes: q = avoid(q, h) if len(q) > 2 else q
-                if len(q) > 2 and area(q) > .07: last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .04, last)
+                if len(q) > 2 and area(q) > .07: last = m.r.choice([c for c in STONES if c != last]); lay(si, q, W, inn, .052, last)
     for ci, (sx, sy) in enumerate(((-1, 0), (1, 0), (1, 1), (-1, 1))):  # 모서리에 엇갈려 쌓은 돌. x방향 벽은 앞(si 0)·뒤(si 2)
         for k in range(COURSES):
             xl = {0: (k + 0) % 2 == 1, 1: (k + 0 + 1) % 2 == 0, 2: (k + 2) % 2 == 1, 3: (k + 2 + 1) % 2 == 0}[ci]; lx = LONG if xl else SHORT; ly = {0: LONG if (k + 3 + 1) % 2 == 0 else SHORT, 1: LONG if (k + 1) % 2 else SHORT, 2: LONG if (k + 1 + 1) % 2 == 0 else SHORT, 3: LONG if (k + 3) % 2 else SHORT}[ci]
             x0, x1 = HW + PR - lx, HW - .005 if ci == 2 else HW + PR     # 침실 쪽 모서리는 벽 밖으로 나오지 않게
-            m.box((sx * (x0 + x1) / 2, (-PR + ly / 2) if sy == 0 else (D + PR - ly / 2), (Z[k] + Z[k + 1]) / 2), x1 - x0, ly, Z[k + 1] - Z[k] - .02, .04, m.r.choice(('stone1', 'stone3') if k % 2 else ('stone2', 'stone4')))
+            m.box((sx * (x0 + x1) / 2, (-PR + ly / 2) if sy == 0 else (D + PR - ly / 2), (Z[k] + Z[k + 1]) / 2), x1 - x0, ly, Z[k + 1] - Z[k] - .022, .058, m.r.choice(('stone1', 'stone3') if k % 2 else ('stone2', 'stone4')))
     return m.build('Shop_Walls')
 
-def window(o, name, sill, glass, side=False, w=.18, bars=()):
-    """아치 창틀 + 창턱 + 받침. sill=(앞으로 나온 길이, 두께)"""
-    m = Mesh(); P = (lambda x, z, d: V((-HW + d, x, z))) if side else (lambda x, z, d: V((x, d, z))); fw = V((-1, 0, 0)) if side else V((0, -1, 0)); d0, d1 = -.09, TH + .02
-    m.sweep([P(x, z, (d0 + d1) / 2) for x, z in arch(o, -w / 2 + .06)], fw, w, d1 - d0, 'frame', .025); hw = o['w'] / 2 + .14; so, sh = sill; a, b = -so, TH + .05; m.sweep([P(o['cx'] - hw, o['z0'], (a + b) / 2), P(o['cx'] + hw, o['z0'], (a + b) / 2)], UP, b - a, sh, 'frame', .03)
-    for sx in ((-1, 1) if o['w'] > 1 else ()): x = o['cx'] + sx * (hw - .3); z = o['z0'] - sh / 2; m.sweep([P(x, z - .06, .0), P(x, z - .06, -so + .07)], UP, .13, .12, 'wood')
-    if glass: m.face([P(x, z, .1) for x, z in arch(o, -w + .07)], 'glass', 0, fw)
+def corbel(m, W, w, prof, col, bev=.018):
+    """벽에서 나온 받침돌: 옆모습 prof=(앞으로 나온 길이, 높이)를 폭 w만큼 밀어냄. W(가로, 앞으로, 높이) → 자리"""
+    n = len(prof); a, z = [sum(p[i] for p in prof) / n for i in (0, 1)]; I = [(p[0] + math.copysign(min(bev, abs(a - p[0]) * .5), a - p[0]) if p[0] > .001 else p[0], p[1] + math.copysign(min(bev, abs(z - p[1]) * .5), z - p[1])) for p in prof]; c = W(0, a, z); h = w / 2
+    for s in (-1, 1):
+        m.face([W(s * h, *p) for p in I], col, 0, W(s, a, z) - c)
+        for i in range(n): j = (i + 1) % n; q = [W(s * h, *I[i]), W(s * h, *I[j]), W(s * (h - bev), *prof[j]), W(s * (h - bev), *prof[i])]; o = sum(q, V((0, 0, 0))) / 4 - c; m.face(q, col, 1 if o.z > 0 else -1, o)
+    for i in range(n): j = (i + 1) % n; q = [W(-h + bev, *prof[i]), W(h - bev, *prof[i]), W(h - bev, *prof[j]), W(-h + bev, *prof[j])]; o = sum(q, V((0, 0, 0))) / 4 - c; m.face(q, col, 1 if o.z > abs(o.x + o.y) else -1 if o.z < -.02 else 0, o)
+
+def window(o, name, sill, glass, side=False, w=.20, bars=()):
+    """아치 창틀(조각조각 이은 아치 + 이맛돌 + 굽 달린 기둥) + 두꺼운 창턱 + 곡선 받침. sill=(앞으로 나온 길이, 두께)"""
+    m = Mesh(); P = (lambda x, z, d: V((-HW + d, x, z))) if side else (lambda x, z, d: V((x, d, z))); fw = V((-1, 0, 0)) if side else V((0, -1, 0)); d0, d1 = -.11, TH + .02; big = o['w'] > 1; dm = (d0 + d1) / 2
+    A = arch(o, -w / 2 + .07, 24); C = [P(x, z, dm) for x, z in A]; J, R = 5 if big else 3, 26; g = .012; bv = .035 if big else .025
+    ln = [0.]; Q = A[1:-1]
+    for a, b in zip(Q, Q[1:]): ln.append(ln[-1] + math.dist(a, b))
+    def at(l):
+        i = max(0, next((i for i in range(len(Q) - 1) if ln[i + 1] >= l - 1e-9), len(Q) - 2)); k = (l - ln[i]) / max(1e-6, ln[i + 1] - ln[i]); return tuple(Q[i][q] + (Q[i + 1][q] - Q[i][q]) * k for q in (0, 1))
+    m.sweep(C, fw, w - .07, d1 - d0 - .07, 'wood')      # 조각 사이 틈으로 바깥이 비치지 않게 채우는 심
+    k0 = .17 if big else .09; L = ln[-1]; half = L / 2 - k0 / 2
+    for s in (0, 1):                      # 이맛돌 양옆의 아치 조각
+        for i in range(J // 2): a, b = half * i / (J // 2) + g / 2, half * (i + 1) / (J // 2) - g / 2; pt = [at(a + (b - a) * t / 5) for t in range(6)]; pt = [(2 * o['cx'] - x, z) for x, z in pt] if s else pt; m.sweep([P(x, z, dm) for x, z in pt], fw, w, d1 - d0, 'frame', bv)
+    x, z = at(L / 2); t, r = k0 * .40, k0 * .62; h = w / 2; K = [(-t, z - h - .02), (t, z - h - .02), (r, z + h + (.05 if big else .03)), (-r, z + h + (.05 if big else .03))]; f0, f1 = d0 - .035, d1; e = .022; I = [(-t + e, K[0][1] + e), (t - e, K[0][1] + e), (r - e, K[2][1] - e), (-r + e, K[2][1] - e)]
+    m.face([P(x + a, b, f0) for a, b in I], 'frame', 1, fw); m.face([P(x + a, b, f1) for a, b in K], 'frame', 0, -fw)
+    for i in range(4): j = (i + 1) % 4; mid = P(x + (K[i][0] + K[j][0]) / 2, (K[i][1] + K[j][1]) / 2, 0) - P(x, z, 0); m.face([P(x + I[i][0], I[i][1], f0), P(x + I[j][0], I[j][1], f0), P(x + K[j][0], K[j][1], f0 + e), P(x + K[i][0], K[i][1], f0 + e)], 'frame', (-1, 0, 1, 0)[i], fw * .05 + mid); m.face([P(x + K[i][0], K[i][1], f0 + e), P(x + K[j][0], K[j][1], f0 + e), P(x + K[j][0], K[j][1], f1), P(x + K[i][0], K[i][1], f1)], 'frame', (-1, 0, 1, 0)[i], mid)
+    for a, b in ((A[0], A[1]), (A[-1], A[-2])): m.sweep([P(*a, dm), P(b[0], b[1] - g, dm)], fw, w, d1 - d0, 'frame', bv)
+    hw = o['w'] / 2 + (.20 if big else .15); so, sh = sill; a, b = -so, TH + .06; m.sweep([P(o['cx'] - hw, o['z0'], (a + b) / 2), P(o['cx'] + hw, o['z0'], (a + b) / 2)], UP, b - a, sh, 'frame', .035)
+    if big:
+        for x in (o['cx'] - hw + .32, o['cx'] + hw - .32): corbel(m, lambda u, f, z, x=x: P(x + u, z, -f), .17, [(.0, o['z0'] - sh / 2 + .01), (so - .05, o['z0'] - sh / 2 + .01), (so - .05, o['z0'] - sh / 2 - .10), (so - .11, o['z0'] - sh / 2 - .13), (so - .17, o['z0'] - sh / 2 - .20), (.10, o['z0'] - sh / 2 - .30), (.0, o['z0'] - sh / 2 - .33)], 'wood', .022)
+    if glass: m.face([P(x, z, .1) for x, z in arch(o, -w + .08)], 'glass', 0, fw)
     for k in bars:
-        if k[0] == 'v': x = o['cx'] + k[1]; m.sweep([P(x, o['z0'], .1), P(x, o['z2'] - .1, .1)], fw, .05, .06, 'frame')
-        else: m.sweep([P(o['cx'] - o['w'] / 2 + .08, k[1], .1), P(o['cx'] + o['w'] / 2 - .08, k[1], .1)], fw, .05, .055, 'frame')
+        if k[0] == 'v': x = o['cx'] + k[1]; m.sweep([P(x, o['z0'], .1), P(x, o['z2'] - .1, .1)], fw, .06, .07, 'frame', .014)
+        else: m.sweep([P(o['cx'] - o['w'] / 2 + .08, k[1], .1), P(o['cx'] + o['w'] / 2 - .08, k[1], .1)], fw, .06, .065, 'frame', .014)
     return m.build(name)
 
 def post():
-    m = Mesh(); x = POST_X; fw = V((0, -1, 0)); m.sweep([(x, -.07, 0), (x, -.07, 2.98)], fw, .26, .22, 'wood', .025); m.sweep([(x, -.09, 0), (x, -.09, .24)], fw, .36, .28, 'wood', .03); m.sweep([(x, -.09, 2.7), (x, -.09, 2.9)], fw, .36, .28, 'wood', .03); return m.build('Shop_CenterPost')
+    """가운데 기둥: 두 단으로 벌어진 머리와 발"""
+    m = Mesh(); x, y = POST_X, -.075; m.sweep([(x, y, 0), (x, y, 2.98)], V((0, -1, 0)), .26, .22, 'wood', .032)
+    def ring(L, col):          # L=(높이, 반폭, 반두께): 여러 높이의 사각 단면을 이어 붙임
+        c = lambda i: [V((x + sx * L[i][1], y + sy * L[i][2], L[i][0])) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; S = [c(i) for i in range(len(L))]; m.face(S[0], col, -1, -UP); m.face(S[-1], col, 1, UP)
+        for i in range(len(L) - 1):
+            d = L[i][1] - L[i + 1][1]; sh = 1 if d > .004 else -1 if d < -.004 else 0
+            for k in range(4): q = (k + 1) % 4; f = [S[i][k], S[i][q], S[i + 1][q], S[i + 1][k]]; o = sum(f, V((0, 0, 0))) / 4 - V((x, y, 0)); o.z = 0; m.face(f, col, sh, o.normalized() + UP * (1 if d > .004 else -1 if d < -.004 else 0) * .5)
+    ring(((0, .215, .185), (.20, .215, .185), (.235, .19, .16), (.30, .178, .15), (.335, .145, .125)), 'wood'); ring(((2.60, .145, .125), (2.64, .175, .15), (2.72, .185, .16), (2.755, .215, .185), (2.87, .215, .185), (2.90, .195, .165)), 'wood'); return m.build('Shop_CenterPost')
 
 def roof_frame():
     m = Mesh(11); T = lambda a, b, k: [a + (b - a) * i / k for i in range(k + 1)]; DK = .09
@@ -237,28 +266,28 @@ def roof_frame():
 
 def roof():
     m = Mesh(21); r = m.r; last = None
-    def shing(a, b, c, d, N, col, th=.06):
-        """a=왼쪽위 b=오른쪽위 c=오른쪽아래 d=왼쪽아래. 큰 너와 한 장: 단색 윗면 + 밝은 아래 모서리"""
-        ex = (c - d).normalized(); dn = ((d - a) + (c - b)).normalized(); q = min(.07, (c - d).length * .14); bv = .02; e = [a, d - dn * q, d + ex * q, c - ex * q, c - dn * q, b]; top = [a, d - dn * (q + bv * .4), d + ex * q - dn * bv, c - ex * q - dn * bv, c - dn * (q + bv * .4), b]; rim = [p - N * bv for p in e]; bot = [p - N * th for p in e]; ctr = (a + b + c + d) / 4
-        m.face(top, col, 0, N)
-        for k in range(5):
-            o = (e[k] + e[k + 1]) / 2 - ctr
-            if 0 < k < 4: m.face([rim[k], rim[k + 1], top[k + 1], top[k]], col, 1, N + o.normalized())
-            m.face([bot[k], bot[k + 1], rim[k + 1], rim[k]] if 0 < k < 4 else [bot[k], bot[k + 1], top[k + 1], top[k]], col, -1, o)
-        m.face([bot[5], bot[0], top[0], top[5]], col, -1, (a + b) / 2 - ctr); m.face(bot, col, -2, -N)
-    for sd, rows in (('F', 8), ('B', 8), ('L', 4), ('R', 4)):
+    def shing(a, b, c, d, N, col, th=.10, dip=.20):
+        """a=왼쪽위 b=오른쪽위 c=오른쪽아래 d=왼쪽아래. 두툼한 너와 한 장: 단색 윗면 + 끝이 둥근 밝은 모서리 + 그늘진 두께"""
+        w = c - d; ex = w.normalized(); dn = ((d - a) + (c - b)).normalized(); q = min(dip, w.length * .22); bv = .034; K = [(0, 1.), (.07, .52), (.22, .15), (.5, 0), (.78, .15), (.93, .52), (1, 1.)]; e = [a] + [d + w * u - dn * q * v for u, v in K] + [b]; ctr = (a + b + c + d) / 4; I = [a] + [p + (-ex if u > .5 else ex if u < .5 else V((0, 0, 0))) * bv * (.9 if 0 < i < 6 and i != 3 else .75) * (v > .1) - dn * bv * (.6 if v > .5 else 1) for i, (p, (u, v)) in enumerate(zip(e[1:-1], K))] + [b]; rim = [p - N * bv for p in e]; bot = [p - N * (th if 0 < i < len(e) - 1 else .012) for i, p in enumerate(e)]; n = len(e)
+        I[0] = a + ex * bv * .7; I[-1] = b - ex * bv * .7; m.face(I, col, 0, N)
+        for k in range(n - 1):
+            o = (e[k] + e[k + 1]) / 2 - ctr; m.face([rim[k], rim[k + 1], I[k + 1], I[k]], col, 1, N * .6 + o.normalized()); m.face([bot[k], bot[k + 1], rim[k + 1], rim[k]], col, -1, o)
+        m.face(bot, col, -2, -N)
+    for sd, rows in (("F", 6), ("B", 6), ("L", 3), ("R", 3)):
         dt = 1 / rows
         for k in range(-1, rows):          # -1 = 처마 끝에 한 겹 더
-            t0 = max(-.012, k * dt - .004) if k >= 0 else -.004; t1 = min(.995, t0 + dt * 1.3) if k >= 0 else dt * .7; tt = max(t0, 0); L = sum((surf(sd, (i + 1) / 12, tt) - surf(sd, i / 12, tt)).length for i in range(12)); c = max(1, round(L / .86)); ws = [r.uniform(.8, 1.2) for _ in range(c)]; tot = sum(ws); s = 0
+            t0 = max(-.012, k * dt - .004) if k >= 0 else -.022; t1 = min(.995, t0 + dt * 1.42) if k >= 0 else dt * .7; tt = max(t0, 0); L = sum((surf(sd, (i + 1) / 12, tt) - surf(sd, i / 12, tt)).length for i in range(12)); c = max(1, round(L / 1.12)); ws = [r.uniform(.8, 1.2) for _ in range(c)]; tot = sum(ws); s = 0
             for w in ws:
-                s0, s1 = s / tot, (s + w) / tot; s += w; g = .008 / max(L, .3); ta = max(-.012, t0 + (r.uniform(-.05, .02) * dt if k > 0 else 0)); hi, lo = .02, (.105 if k >= 0 else .04); N = nrm(sd, (s0 + s1) / 2, max(0, (ta + t1) / 2)); last = r.choice([x for x in ROOFS if x != last])
-                a, b, c_, d = surf(sd, s0 + g, t1) + N * hi, surf(sd, s1 - g, t1) + N * hi, surf(sd, s1 - g, ta) + N * lo, surf(sd, s0 + g, ta) + N * lo; shing(a, b, c_, d, N, last)
+                s0, s1 = s / tot, (s + w) / tot; s += w; g = .008 / max(L, .3); ta = max(-.012, t0 + (r.uniform(-.05, .02) * dt if k > 0 else 0)); hi, lo = (.09 if k == rows - 1 else .0), (.155 if k >= 0 else .075); N = nrm(sd, (s0 + s1) / 2, max(0, (ta + t1) / 2))
+                last = r.choice([x for x in ROOFS if x != last]); at = lambda u, v: surf(sd, s0 + (s1 - s0) * u, max(-.022, ta) + (t1 - ta) * v)
+                bow = max(0, max((at(u, v) - ((at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v)).dot(N) for u in (.2, .5, .8) for v in (.25, .5, .75))); hi += bow * .55; lo += bow * .8     # 볼록한 자리는 띄움
+                a, b, c_, d = surf(sd, s0 + g, t1) + N * hi, surf(sd, s1 - g, t1) + N * hi, surf(sd, s1 - g, ta) + N * lo, surf(sd, s0 + g, ta) + N * lo; shing(a, b, c_, d, N, last, dip=.20 if k >= 0 else .05)
     for sd in 'FBLR':                      # 너와 밑의 판 (아래에서 올려다볼 때 보임)
         ns, nt = (16, 7) if sd in 'FB' else (4, 4); S_ = [i / ns for i in range(ns + 1)]; T_ = [i / nt * .999 for i in range(nt + 1)]; o = {'F': (0, -1, 0), 'B': (0, 1, 0), 'L': (-1, 0, 0), 'R': (1, 0, 0)}[sd]
         for i in range(ns):
-            for j in range(nt): q = [(S_[i], T_[j]), (S_[i + 1], T_[j]), (S_[i + 1], T_[j + 1]), (S_[i], T_[j + 1])]; N = nrm(sd, (S_[i] + S_[i + 1]) / 2, (T_[j] + T_[j + 1]) / 2); m.face([surf(sd, *p) - UP * .035 for p in q], 'deck', 0, N); m.face([surf(sd, *p) - UP * .10 for p in q], 'deck', 0, -N)
+            for j in range(nt): q = [(S_[i], T_[j]), (S_[i + 1], T_[j]), (S_[i + 1], T_[j + 1]), (S_[i], T_[j + 1])]; N = nrm(sd, (S_[i] + S_[i + 1]) / 2, (T_[j] + T_[j + 1]) / 2); m.face([surf(sd, *p) - UP * .085 for p in q], 'deck', 0, N); m.face([surf(sd, *p) - UP * .10 for p in q], 'deck', 0, -N)
             p, q = surf(sd, S_[i], 0), surf(sd, S_[i + 1], 0); m.face([p - UP * .10, q - UP * .10, q + UP * .03, p + UP * .03], 'wood', 0, o)
-    def caps(path, da, db, w=.24):         # 용마루·귀마루를 덮는 꺾인 너와
+    def caps(path, da, db, w=.29):         # 용마루·귀마루를 덮는 꺾인 너와
         n = 60; pts = [path(i / n) for i in range(n + 1)]; ln = [0.]
         for i in range(n): ln.append(ln[-1] + (pts[i + 1] - pts[i]).length)
         def at(l): l = max(0, min(ln[-1], l)); i = next((i for i in range(n) if ln[i + 1] >= l), n - 1); return (i + (l - ln[i]) / max(1e-6, ln[i + 1] - ln[i])) / n
@@ -266,7 +295,7 @@ def roof():
         for i in range(c):
             f0, f1 = at(i * st - .03), at((i + 1) * st + .10); p0, p1 = path(f0), path(f1); ax = (p1 - p0).normalized(); fm = min(.98, max(.02, (f0 + f1) / 2)); u_ = (UP - ax * UP.dot(ax)).normalized(); col = ROOFS[1 + i % 3]; th = .06
             for dv in (da(fm), db(fm)):
-                dv = (dv - ax * dv.dot(ax)).normalized(); N = ax.cross(dv).normalized(); N = N if N.dot(u_) > 0 else -N; lo, hi = .175, .125; K0, K1 = p0 + u_ * lo, p1 + u_ * hi; E0, E1 = p0 + dv * w + N * (lo - .03), p1 + dv * w + N * (hi - .03); top = [K0, E0, E1, K1]; m.face(top, col, 1, N); m.face([q - N * th for q in top], col, -2, -N)
+                dv = (dv - ax * dv.dot(ax)).normalized(); N = ax.cross(dv).normalized(); N = N if N.dot(u_) > 0 else -N; lo, hi = .205, .15; K0, K1 = p0 + u_ * lo, p1 + u_ * hi; E0, E1 = p0 + dv * w + N * (lo - .03), p1 + dv * w + N * (hi - .03); top = [K0, E0, E1, K1]; m.face(top, col, 1, N); m.face([q - N * th for q in top], col, -2, -N)
                 for a_, b_, o, sh in ((K0, E0, -ax, 0), (E0, E1, dv, -1), (E1, K1, ax, -1)): m.face([a_ - N * th, b_ - N * th, b_, a_], col, sh, o)
     h = .02
     for sd, sf, s0 in (('L', 'F', 0), ('R', 'F', 1), ('L', 'B', 0), ('R', 'B', 1)): e = h if s0 == 0 else 1 - h; ls = h if sf == 'F' else 1 - h; caps(lambda t: surf(sf, s0, t * .99), lambda t: surf(sf, e, t) - surf(sf, s0, t), lambda t: surf(sd, ls, t) - surf(sd, round(ls), t))
@@ -278,18 +307,19 @@ RAIL = (.84, .93)      # 허리 높이 나무 띠 (아래, 위). 띠 아래 회�
 def inside_trim():
     """가게와 침실 안쪽 벽의 바닥 몰딩, 허리 띠, 모서리 기둥. 문 자리는 비움"""
     m = Mesh(17); door = .69; I = HW - TH
-    def run(a, b, inn, gaps=()):
+    def run(a, b, inn, gaps=(), top=0):
         """a→b 벽을 따라 몰딩과 띠. inn=방 안쪽 방향, gaps=[(문 가운데까지 거리, 반폭)]"""
         a, b, inn = V((*a, 0)), V((*b, 0)), V((*inn, 0)); L = (b - a).length; d = (b - a) / L; u = [0.]
         for c, w in gaps: u += [c - w, c + w]
         for s, e in zip(u[::2], u[1::2] + [L]):
-            for z0, z1, t, col, bev in ((-.01, .15, .042, 'wood', .012), (RAIL[0], RAIL[1] - .02, .030, 'wood', .008), (RAIL[1] - .025, RAIL[1], .043, 'frame', .008)):
+            for z0, z1, t, col, bev in (((WALL_H - .15, WALL_H + .01, .050, 'wood', .014),) if top else ((-.01, .15, .042, 'wood', .012), (RAIL[0], RAIL[1] - .02, .030, 'wood', .008), (RAIL[1] - .025, RAIL[1], .043, 'frame', .008))):
                 c = a + d * ((s + e) / 2) + inn * ((t - .02) / 2) + UP * ((z0 + z1) / 2); q = abs(d.x) > .5; m.box(c, e - s if q else t + .02, t + .02 if q else e - s, z1 - z0, bev, col)
     def room(x0, x1, y0, y1, top, gaps):
         run((x0, y0), (x1, y0), (0, 1), gaps.get('front', ())); run((x0, y1), (x1, y1), (0, -1), gaps.get('back', ())); run((x0, y0), (x0, y1), (1, 0), gaps.get('left', ())); run((x1, y0), (x1, y1), (-1, 0), gaps.get('right', ()))
         for x, sx in ((x0, 1), (x1, -1)):
             for y, sy in ((y0, 1), (y1, -1)): m.box((x + sx * .06, y + sy * .06, top / 2), .16, .16, top + .02, .02, 'wood'); m.box((x + sx * .068, y + sy * .068, .09), .19, .19, .2, .018, 'wood', -1)
     room(-I, I, TH, D - TH, WALL_H, {'back': ((BACK_DOOR[0] + I, door),), 'right': ((BED_DOOR[0] - TH, door),)})
+    run((-I, TH), (I, TH), (0, 1), top=1); run((-I, D - TH), (I, D - TH), (0, -1), top=1); run((-I, TH), (-I, D - TH), (1, 0), top=1); run((I, TH), (I, D - TH), (-1, 0), top=1)      # 천장 밑의 나무 띠
     room(HW, 9.5, 3.75, 9.25, 2.95, {'left': ((BED_DOOR[0] - 3.75, door),)}); return m.build('Shop_InsideTrim')
 
 def parts():

@@ -19,7 +19,6 @@ public static class Characters
         public string[] smallTalk;   // 단계별 평소 대사 (0~3단계)
         public string[] stageEvents; // 1·2·3단계에 들려주는 이야기
         public string[] perks;       // 1·2·3단계 이야기를 들으면 열리는 효과 (설명)
-        public string[] epilogue;    // 엔딩 후일담: 친한 사이, 특별한 사이, 다시 오지 않음
     }
 
     public static readonly string[] StageNames = { "처음 본 사이", "아는 사이", "친한 사이", "특별한 사이" };
@@ -31,7 +30,6 @@ public static class Characters
         {
             id = "루나", displayName = "마법사 루나", customerType = "모험가", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
             perks = new[] { "아침에 무기 손님 귀띔", "모험가 손님이 흥정에 덜 떠남", "보물을 싸게" },
-            epilogue = new[] { "루나는 가끔 가게에 들러 새로 배운 마법 이야기를 하고 간다.", "루나는 지금도 매주 가게에 들러, 차 한잔과 함께 책 이야기를 늘어놓는다.", null },
             smallTalk = new[]
             {
                 "이 가게… 예전에 자주 왔었어요. 책 냄새는 그대로네요.",
@@ -50,7 +48,6 @@ public static class Characters
         {
             id = "클라라", displayName = "영애 클라라", customerType = "귀족", color = new Color(0.8f, 0.3f, 0.55f), fromDay = 4,
             perks = new[] { "귀족 손님이 흥정에 덜 떠남", "귀족 손님이 자주 옴", "경매 경쟁자 한도 귀띔" },
-            epilogue = new[] { "클라라는 \"지나가던 길\"이라며 여전히 가게에 들른다.", "클라라는 사교 모임마다 이 가게를 자랑하고 다닌다. 물론 본인은 절대 인정하지 않는다.", null },
             smallTalk = new[]
             {
                 "흥, 전당포치고는 깔끔하네요. 칭찬은 아니에요.",
@@ -70,7 +67,6 @@ public static class Characters
             // 레이븐: 여자 도적 (2026-12-22 정함. 대사는 성별 표현이 없어 그대로)
             id = "레이븐", displayName = "도적 레이븐", customerType = "도적", color = new Color(0.15f, 0.15f, 0.2f), fromDay = 3,
             perks = new[] { "도적의 장물을 20% 싸게", "경비병 검사 때 장물을 숨겨 줌 (주 1번)", "뇌물이 반드시 통함" },
-            epilogue = new[] { "레이븐은 여전히 밤이면 뒷문을 두드린다. 이번엔 빵 한 조각만 달라며.", "레이븐은 결국 손을 씻고, 가게 뒷문을 지키는 사람이 되었다.", "뒷골목 어딘가에서 레이븐이 이 가게 이름을 저주하고 있다고 한다." },
             smallTalk = new[]
             {
                 "물건 좋은 거 알잖아. 묻지 말고 사.",
@@ -89,7 +85,6 @@ public static class Characters
         {
             id = "왕녀", displayName = "수상한 여행자", customerType = "귀족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
             perks = new[] { "왕족 사례금 1.5배", "주간 세금 10% 할인", "압류를 한 번 막아 줌" },
-            epilogue = new[] { "수상한 여행자는 가끔 편지를 보낸다. 봉투에는 왕실 문장이 찍혀 있다.", "왕녀는 진짜 모습으로 가게를 찾아와, 약속대로 똑같이 대해 달라며 웃었다.", null },
             smallTalk = new[]
             {
                 "이 마을은 처음이에요. 물건 구경 좀 해도 될까요?",
@@ -109,7 +104,6 @@ public static class Characters
             // 세실리아: 여자 기사 (2026-12-22). 기사 손님처럼 무기를 사러 옴
             id = "세실리아", displayName = "기사 세실리아", customerType = "기사", color = new Color(0.55f, 0.6f, 0.7f), fromDay = 5,
             perks = new[] { "기사 손님에게 무기를 10% 비싸게 팔기", "강화에서 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)", "도적 손님이 장물 값을 올려 부르지 못함" },
-            epilogue = new[] { "세실리아는 기사단장이 되어, 취임식 날 이 가게의 검을 찼다.", "세실리아는 갑옷을 벗고 가게 앞 벤치에 앉아 있는 날이 많아졌다.", "세실리아는 더 이상 이 가게에 오지 않는다." },
             smallTalk = new[]
             {
                 "검 손질용 기름 있나? …아니, 그냥 둘러보는 거다.",
@@ -202,9 +196,19 @@ public static class Characters
         if (reach > s.stage)
         {
             s.stage++;
-            return $"{d.displayName}: {d.stageEvents[s.stage - 1]}\n(새 효과: {d.perks[s.stage - 1]})";
+            return $"{d.displayName}: {d.stageEvents[s.stage - 1]}" + (PerkOff(d.id, s.stage) ? "" : $"\n(새 효과: {d.perks[s.stage - 1]})");
         }
         return $"{d.displayName}: {d.smallTalk[Mathf.Min(s.stage, d.smallTalk.Length - 1)]}";
+    }
+
+    // 지금 빼 둔 기능에만 쓰는 효과인가 (클라라 3단계: 경매, 세실리아 2단계: 강화)
+    public static bool PerkOff(string id, int stage) => (id == "클라라" && stage == 3 && !Features.Travel) || (id == "세실리아" && stage == 2 && !Features.Enhance);
+    // 평판 창에 보여 줄 열린 효과 (없으면 빈 문자열)
+    public static string PerkText(Def d, int stage)
+    {
+        var list = new List<string>();
+        for (int i = 1; i <= stage; i++) if (!PerkOff(d.id, i)) list.Add(d.perks[i - 1]);
+        return list.Count > 0 ? "효과: " + string.Join(" · ", list) : "";
     }
 
     // 고발당함: 다시 오지 않음
@@ -338,19 +342,5 @@ public static class Characters
         if (s.perkUsed) return false;
         s.perkUsed = true;
         return true;
-    }
-
-    // 엔딩 후일담: 친한 사이 이상이거나 다시 오지 않게 된 인물
-    public static List<string> Epilogues(GameManager gm)
-    {
-        var lines = new List<string>();
-        foreach (var d in All)
-        {
-            var s = gm.people.Find(p => p.id == d.id);
-            if (s == null || !s.met) continue;
-            string line = s.gone ? d.epilogue[2] : s.stage >= 3 ? d.epilogue[1] : s.stage >= 2 ? d.epilogue[0] : null;
-            if (!string.IsNullOrEmpty(line)) lines.Add(line);
-        }
-        return lines;
     }
 }

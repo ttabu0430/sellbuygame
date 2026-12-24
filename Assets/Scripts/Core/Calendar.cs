@@ -2,14 +2,13 @@ using UnityEngine;
 
 // 카운터 옆 벽 월달력: 오늘(GameManager.day)이 든 달을 일~토 칸으로 보여 주고 오늘 칸을 표시함
 // 게임 첫날(1일차) = 1년 10월 1일 (일요일). 달 길이는 실제 달력과 같음 (윤년 없음)
-// 본편 기간: 10월 1일 ~ 다음 해 1월 1일 (93일, 약 13주). 1월 1일을 보내고 잠들면 엔딩. 그 뒤(1월 2일~)는 겨울 DLC 예정
+// 정해진 끝 없이 계속 장사함 (2026-12-24: 1월 1일 엔딩을 지움, Docs/endings.md)
 public class Calendar : Interactable
 {
     public static readonly int[] MonthDays = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
     public static readonly string[] WeekNames = { "일", "월", "화", "수", "목", "금", "토" };
     public const int StartMonth = 10;  // 첫날의 달
     public const int StartWeekday = 0; // 첫날(10월 1일)의 요일 (0=일요일). 첫 월요일 = 10월 2일, 첫 임대료 = 10월 23일 월요일
-    public const int SeasonEndDay = 93; // 본편 마지막 날 (1월 1일 = 10월 31 + 11월 30 + 12월 31 + 1)
 
     public Font font;
     public Material fontMaterial;

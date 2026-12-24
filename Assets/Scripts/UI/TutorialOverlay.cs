@@ -11,7 +11,7 @@ public class TutorialOverlay : MonoBehaviour
     {
         var gm = GameManager.Instance;
         bool done = gm != null && FirstDaysGuide.Done(gm); // 끝난 뒤에도 조수의 따로 할 말(Say)·한마디(React)는 그림
-        if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen) return;
+        if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen) return;
         bool react = !FirstDaysGuide.Talking && Time.unscaledTime < FirstDaysGuide.ReactUntil;
         if (done && !FirstDaysGuide.Talking && !react) return;
         GUI.depth = -100; // 맨 위
@@ -122,7 +122,7 @@ public class TutorialOverlay : MonoBehaviour
         GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.9f);
         GUI.DrawTexture(new Rect(x, y, w, 3), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(x, y + 6, w, 22), $"{FirstDaysGuide.AssistantName}의 안내 {gm.tutorialStep + 1} / {FirstDaysGuide.Count}", head);
+        GUI.Label(new Rect(x, y + 6, w, 22), $"{FirstDaysGuide.AssistantName}의 안내 {FirstDaysGuide.ShownNumber(gm)} / {FirstDaysGuide.ShownCount}", head);
         GUI.Label(new Rect(x + 12, y + 30, w - 24, h - 30), FirstDaysGuide.Goal(gm), line);
     }
 

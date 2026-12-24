@@ -146,7 +146,7 @@ public class BlackMarketStall : PanelStation
             gm.bmEvolvedCount++;
         }
         gm.gold += pay;
-        if (it.Contraband && Evolved(it)) Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 저주받은 합성 무기를 넘겼어요"); // 내가 만든 무기라 밀수 기록(밀수왕 엔딩)에는 안 셈
+        if (it.Contraband && Evolved(it)) Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 저주받은 합성 무기를 넘겼어요"); // 내가 만든 무기라 밀수 기록에는 안 셈
         else if (it.Contraband)
         {
             gm.stats.contrabandSold++;

@@ -46,7 +46,7 @@ public abstract class PanelStation : Interactable
 
     void OnGUI()
     {
-        if (Current != this || PauseMenu.IsOpen || Ending.IsOpen) return;
+        if (Current != this || PauseMenu.IsOpen) return;
         var gm = GameManager.Instance;
         UIScale.Apply();
         var box = new Rect((UIScale.W - PanelW) / 2, (UIScale.H - PanelH) / 2, PanelW, PanelH);

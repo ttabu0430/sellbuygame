@@ -52,6 +52,7 @@ public static class DayEvents
             return "밤사이 도둑이 들었지만 자물쇠가 막아 줬어요 (자물쇠는 부서졌어요)";
         }
         string tip = $"\n<size=18>신뢰가 {GuardTrust} 이상이거나 자물쇠(일반 상점)가 있으면 막을 수 있어요</size>";
+        if (!Features.Travel) tip = $"\n<size=18>신뢰가 {GuardTrust} 이상이면 막을 수 있어요</size>"; // 자물쇠를 살 곳이 없음
         // 싼 물건 하나, 가방이 비었거나 반반 확률로 돈 일부
         Item pick = null;
         foreach (var it in gm.AllOwned(_ => true)) // 가방·가판대

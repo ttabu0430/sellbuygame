@@ -67,6 +67,12 @@ public class Achievements : MonoBehaviour
         A("friend",   "특별한 사이",     "단골 인물 한 명과 특별한 사이 되기",       50,  g => Characters.All.Exists(d => Characters.Has(g, d.id, 3))),
     };
 
+    // 빼 둔 기능으로만 이룰 수 있는 업적은 창에서 숨김 (Features)
+    static readonly string[] EnhanceIds = { "enh5", "enh7", "enh10", "shatter1", "shatter20" };
+    static readonly string[] TravelIds = { "smug5", "auc1", "auc10", "arena5", "dice1k", "guild10", "rank1", "rank2", "rank3" };
+    static readonly List<Def> Shown = All.FindAll(a =>
+        (Features.Enhance || System.Array.IndexOf(EnhanceIds, a.id) < 0) && (Features.Travel || System.Array.IndexOf(TravelIds, a.id) < 0));
+
     static bool Got(GameManager gm, string id) => gm.stats.achieved != null && gm.stats.achieved.Contains(id);
 
     // ── 알림 ──
@@ -112,7 +118,7 @@ public class Achievements : MonoBehaviour
         if (kb != null && kb.jKey.wasPressedThisFrame)
         {
             if (IsOpen) Close();
-            else if (!OpeningCutscene.Playing && !PauseMenu.IsOpen && !Ending.IsOpen && !TravelMenu.IsOpen && !WeeklyBill.IsOpen && PanelStation.Current == null && !TradePanel.IsOpen && !EvolutionGuide.IsOpen) Open();
+            else if (!OpeningCutscene.Playing && !PauseMenu.IsOpen && !TravelMenu.IsOpen && !WeeklyBill.IsOpen && PanelStation.Current == null && !TradePanel.IsOpen && !EvolutionGuide.IsOpen) Open();
         }
 
         if (Time.unscaledTime >= nextCheck) { nextCheck = Time.unscaledTime + 1f; Check(gm); }
@@ -171,9 +177,9 @@ public class Achievements : MonoBehaviour
         GUI.color = Color.white;
 
         float x = box.x + 28, w = W - 56, y = box.y + 18;
-        int done = 0; foreach (var a in All) if (Got(gm, a.id)) done++;
+        int done = 0; foreach (var a in Shown) if (Got(gm, a.id)) done++;
         GUI.Label(new Rect(x, y, w, 44), "업적", S(32, true));
-        GUI.Label(new Rect(x, y + 8, w, 30), $"업적 {done} / {All.Count}  ·  J 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
+        GUI.Label(new Rect(x, y + 8, w, 30), $"업적 {done} / {Shown.Count}  ·  J 또는 Esc로 닫기", S(18, false, TextAnchor.UpperRight));
         y += 56;
 
         var view = new Rect(x, y, w, box.yMax - 84 - y);
@@ -190,9 +196,9 @@ public class Achievements : MonoBehaviour
         float y = 0;
         const int cols = 2;
         float cw = w / cols;
-        for (int i = 0; i < All.Count; i++)
+        for (int i = 0; i < Shown.Count; i++)
         {
-            var a = All[i];
+            var a = Shown[i];
             bool got = Got(gm, a.id);
             var r = new Rect((i % cols) * cw, y + (i / cols) * 66, cw - 10, 60);
             GUI.color = got ? new Color(0.2f, 0.3f, 0.15f, 0.9f) : new Color(0.15f, 0.15f, 0.17f, 0.9f);
@@ -203,6 +209,6 @@ public class Achievements : MonoBehaviour
             GUI.Label(new Rect(r.xMax - 100, r.y + 4, 92, 28), $"<color=#ffd966>{a.gold} G</color>", S(17, false, TextAnchor.UpperRight));
             GUI.Label(new Rect(r.x + 10, r.y + 32, r.width - 20, 26), $"<color=#999999>{a.desc}</color>", S(15));
         }
-        return y + ((All.Count + cols - 1) / cols) * 66;
+        return y + ((Shown.Count + cols - 1) / cols) * 66;
     }
 }

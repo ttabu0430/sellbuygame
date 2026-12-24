@@ -43,7 +43,7 @@ public class WeeklyBill : MonoBehaviour
         {
             if (!FirstDaysGuide.Done(gm))
                 FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
-                    $"참, 드워프님 말씀대로 임대료는 {Calendar.StartMonth}월 {FirstPayDay}일부터\n3주마다 월요일 아침에 내요. 첫 임대료는 {RentFor(FirstPayDay)} G예요.",
+                    (Features.Opening ? "참, 드워프님 말씀대로 " : "참, ") + $"임대료는 {Calendar.StartMonth}월 {FirstPayDay}일부터\n3주마다 월요일 아침에 내요. 첫 임대료는 {RentFor(FirstPayDay)} G예요.",
                     $"세금은 따로, 달마다 마지막 날 아침에\n그달 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%를 내요. 첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이에요.");
             else
                 Show($"<b>알림</b>\n\n임대료: {Calendar.DateString(FirstPayDay)}부터 3주마다 월요일 아침\n" +
@@ -51,7 +51,7 @@ public class WeeklyBill : MonoBehaviour
                      $"세금: 달마다 마지막 날 아침, 그달 가게 매출의 {Mathf.RoundToInt(taxRate * 100)}%");
         }
         // 첫 임대료 전날 아침: 조수가 낼 돈과 가진 돈을 알려 줌 (튜토리얼이 끝났어도)
-        if (gm.day == FirstPayDay - 1)
+        if (gm.day == FirstPayDay - 1 && !gm.Jailed)
         {
             int need = gm.debt + RentFor(FirstPayDay);
             FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
@@ -138,7 +138,7 @@ public class WeeklyBill : MonoBehaviour
 
     public void Show(string text) // 가운데 알림 창 (시작 이야기도 이 창으로 보여 줌)
     {
-        report = text;
+        report = report == null ? text : report + "\n\n" + text; // 창이 떠 있는데 또 알릴 일이 생기면 아래에 이어 붙임 (감옥에 있는 동안 정산 날이 지난 경우)
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -162,7 +162,7 @@ public class WeeklyBill : MonoBehaviour
 
     void OnGUI()
     {
-        if (report == null || PauseMenu.IsOpen || Ending.IsOpen) return;
+        if (report == null || PauseMenu.IsOpen) return;
         GUI.depth = -6;
         UIScale.Apply();
         var text = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true, richText = true };

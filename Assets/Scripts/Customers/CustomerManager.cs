@@ -93,7 +93,7 @@ public class CustomerManager : MonoBehaviour
             {
                 nextRequested = false;
                 TradePanel.Instance.Close();
-                gm.ShowMessage($"{GameManager.ClockText(GameManager.CloseTime)}, 가게 문을 닫았어요. 이제 밤이에요", 3f);
+                gm.ShowMessage($"{GameManager.ClockText(GameManager.CloseTime)}, 가게 문을 닫았어요. {GameManager.NightHint}", 3f);
                 return;
             }
             if (!lastCallWarned) { lastCallWarned = true; gm.ShowMessage($"{GameManager.CloseHourText}예요. 지금 손님이 오늘 마지막 손님이에요", 3f); }
@@ -192,7 +192,7 @@ public class CustomerManager : MonoBehaviour
         var order = due == null ? orders.Find(o => o.dueDay <= gm.day) : null;
 
         Customer c;
-        var rumor = rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
+        var rumor = !Features.Travel || rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
         if (order != null)
         {
             var def = CustomerTypes.All.Find(d => d.type == "모험가");
@@ -270,6 +270,7 @@ public class CustomerManager : MonoBehaviour
                     Destroy(c.gameObject);
                 }
                 RecordToday(lastType, c.displayName);
+                if (c.role == CustomerRole.Guard) { gm.lastGuardDay = gm.day; gm.ShowMessage("경비병이 장물을 찾으러 들이닥쳤어요!", 4f); }
                 Characters.ApplyPerks(c, gm);
             }
         }
@@ -307,11 +308,12 @@ public class CustomerManager : MonoBehaviour
     }
 
     // 초보에게 위험하거나 초반엔 못 맞추는 손님: 튜토리얼이 끝나고 이 날부터 옴
-    public const int ShadyFromDay = 4, RichFromDay = 6;
+    public const int ShadyFromDay = 4, RichFromDay = 6, GuardFromDay = 5;
+    public const int GuardGap = 2; // 경비병은 적어도 이만큼 날이 지나야 다시 옴 (이틀에 한 번까지)
     public static bool Unlocked(GameManager gm, string type)
     {
         // 전당 손님은 둘째 날 조수가 전당을 알려 준 뒤부터 (그 전엔 설명 없이 와서 전당 안내 단계가 건너뛰어졌음)
-        int from = type == "도적" ? ShadyFromDay : type == "귀족" ? RichFromDay : 0;
+        int from = type == "도적" ? ShadyFromDay : type == "귀족" ? RichFromDay : type == "경비병" ? GuardFromDay : 0;
         return from == 0 || (FirstDaysGuide.BasicsOver(gm) && gm.day >= from);
     }
 
@@ -419,7 +421,7 @@ public class CustomerManager : MonoBehaviour
     CustomerTypes.Def PickType(GameManager gm)
     {
         bool hasStolen = gm.AnyOwned(s => s.stolen || s.Contraband)
-                      || DisplayStand.All.Exists(s => s.item != null && s.item.Contraband);
+                      || DisplayStand.All.Exists(s => s.item != null && (s.item.stolen || s.item.Contraband));
 
         int total = 0;
         foreach (var d in CustomerTypes.All) total += Weight(d, hasStolen);
@@ -434,10 +436,11 @@ public class CustomerManager : MonoBehaviour
 
     int Weight(CustomerTypes.Def d, bool hasStolen)
     {
-        if (d.type == lastType || d.weight <= 0) return 0; // 등장 빈도 0인 손님(사기꾼·전당 손님·경비병)은 안 옴 (아래 Max(1, …) 때문에 가끔 나왔음)
+        if (d.type == lastType || d.weight <= 0) return 0; // 등장 빈도 0인 손님(사기꾼·전당 손님)은 안 옴 (아래 Max(1, …) 때문에 가끔 나왔음)
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
         if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님
+        if (d.type == "경비병" && gm.day - gm.lastGuardDay < GuardGap) return 0; // 온 지 얼마 안 됨
         if (d.type == "전당 손님" && tickets.Count >= MaxPawns) return 0; // 맡을 자리가 없음
         float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type); // 인물 효과 · 평판 효과 · 상단 도착
         ResetToday();

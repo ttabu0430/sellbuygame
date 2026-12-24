@@ -91,6 +91,26 @@ public class OpeningCutscene : MonoBehaviour
         if (finished) StartFirstDay(); // 장면을 닫거나 플레이를 멈출 때는 아님
     }
 
+    // 오프닝을 뺐을 때: 바로 가게 안에서 카운터를 보며 시작
+    public static void StartInShop()
+    {
+        var player = FindAnyObjectByType<PlayerController>();
+        FaceCounter(player, player.transform.position, player.transform.rotation);
+        ScreenFade.In(1f);
+        StartFirstDay();
+    }
+
+    // 가게 안 처음 자리에서 카운터를 바라보게 (첫 할 일이 카운터에서 가게 열기)
+    static void FaceCounter(PlayerController player, Vector3 at, Quaternion rot)
+    {
+        float eye = player.GetComponentInChildren<Camera>().transform.position.y - player.transform.position.y;
+        var counter = FindAnyObjectByType<SellCounter>();
+        var face = counter != null ? counter.transform.position - at : Vector3.zero;
+        face.y = 0;
+        player.Teleport(at, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : rot);
+        player.StandAndLook(at, at + player.transform.forward + Vector3.up * eye); // 고개도 똑바로 (골목에서 숙인 채로 남지 않게)
+    }
+
     // 오프닝이 끝나면: 가게 안에서 조수의 안내(FirstDaysGuide 0단계)로 이어지고, 그동안 첫 손님(숙련 모험가)이 이미 카운터 앞에 와서 기다림
     // 안내 끝에 조수가 "어! 손님이 와 있어요!" → 카운터에서 E로 가게를 열면 바로 그 손님과 거래
     static void StartFirstDay()
@@ -171,12 +191,7 @@ public class OpeningCutscene : MonoBehaviour
         if (dwarf != null) Destroy(dwarf.gameObject);
         if (assistant != null) Destroy(assistant.gameObject);
         if (map != null) Destroy(map);
-        // 가게 안 처음 자리에서 카운터를 바라보게 (첫 할 일이 카운터에서 가게 열기)
-        var counter = FindAnyObjectByType<SellCounter>();
-        var face = counter != null ? counter.transform.position - insidePos : Vector3.zero;
-        face.y = 0;
-        player.Teleport(insidePos, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : insideRot);
-        player.StandAndLook(insidePos, insidePos + player.transform.forward + Vector3.up * eyeHeight); // 고개도 똑바로 (골목에서 숙인 채로 남지 않게)
+        FaceCounter(player, insidePos, insideRot);
         ScreenFade.In(Mathf.Max(fade, 0.6f)); // 가게 안으로 넘어가는 곳이 뚝 끊기지 않게 어두운 데서 밝아짐
         Destroy(gameObject);
     }

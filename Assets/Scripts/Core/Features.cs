@@ -1,0 +1,43 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// 게임에서 빼 둔 기능 스위치 (2026-12-24: 손님과의 거래에만 집중하려고 모두 끔)
+// 다시 넣으려면 false를 true로 바꾸면 됨. 코드·모델·씬 물건은 그대로 남아 있고, 씬 물건은 게임을 시작할 때 Apply가 켜고 끔
+// 자세한 복구 방법과 통째로 보관한 곳: Docs/removed_features.md
+public static class Features
+{
+    public static readonly bool Opening = false;  // 오프닝 (편지 → 골목 → 드워프)
+    public static readonly bool Travel  = false;  // 뒷문으로 다른 장소 가기 (일반 상점·암시장·길드·도박장·격투장·경매장, 소문 손님)
+    public static readonly bool Bedroom = false;  // 침실과 침대 (끄면 밤에 카운터에서 하루를 마침)
+    public static readonly bool Enhance = false;  // 모루 강화
+
+    // 스위치에 따라 켜고 끄는 씬 물건 (경로, 보일 때)
+    static readonly (string path, bool on)[] Objects =
+    {
+        // 골목(Town)은 오프닝을 빼도 창밖으로 보이는 배경이라 늘 켜 둠
+        ("BackDoor", Travel), ("Shop_Furniture/Prop_BackDoor", Travel), ("Places", Travel), ("Closed_Doors/BackDoor", !Travel),
+        ("Annex", Bedroom), ("Shop_Furniture/Prop_Bed", Bedroom), ("Shop_Furniture/Prop_Doorway", Bedroom), ("Closed_Doors/Bedroom", !Bedroom),
+        ("EnhanceAnvil", Enhance), ("Shop_Furniture/Prop_Anvil", Enhance),
+    };
+
+    // GameManager.Awake가 부름 (씬에 저장된 상태와 상관없이 스위치대로 맞춤)
+    public static void Apply(Scene scene)
+    {
+        foreach (var (path, on) in Objects)
+        {
+            var t = Find(scene, path);
+            if (t == null) Debug.LogWarning($"Features: 씬에 {path}이(가) 없어요");
+            else if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+        }
+    }
+
+    // 꺼진 물건도 찾음 (GameObject.Find는 켜진 것만 찾음)
+    static Transform Find(Scene scene, string path)
+    {
+        int cut = path.IndexOf('/');
+        string root = cut < 0 ? path : path.Substring(0, cut);
+        foreach (var g in scene.GetRootGameObjects())
+            if (g.name == root) return cut < 0 ? g.transform : g.transform.Find(path.Substring(cut + 1));
+        return null;
+    }
+}

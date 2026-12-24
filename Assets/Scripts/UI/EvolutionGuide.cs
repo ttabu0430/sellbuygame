@@ -54,7 +54,7 @@ public class EvolutionGuide : MonoBehaviour
         if (!kb.gKey.wasPressedThisFrame) return;
         if (IsOpen) { Close(); return; }
         // 다른 창이 열려 있을 땐 G로 열지 않음 (모루 화면에서는 열 수 있음)
-        if (OpeningCutscene.Playing || PauseMenu.IsOpen || Ending.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen || Achievements.IsOpen) return;
+        if (OpeningCutscene.Playing || PauseMenu.IsOpen || TravelMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null || TradePanel.IsOpen || Achievements.IsOpen) return;
         Open();
     }
 
@@ -108,6 +108,7 @@ public class EvolutionGuide : MonoBehaviour
         y = Header(x, y, w, $"작업대 — 무기 제작 ({GameManager.CraftMinutes}분)");
         foreach (var r in gm.weapons) y = Line(x + 20, y, w - 20, $"{r.name} ← {r.CostText()}  <size=15>(시세 {r.sellPrice} G)</size>");
 
+        if (!Features.Enhance) return y;
         y = Header(x, y, w, "강화 모루 — 망치질 1번 비용 (무기 기본 시세 기준, 지금 단계별)");
         for (int lv = 0; lv < EnhanceAnvil.CostRate.Length; lv++)
             y = Line(x + 20, y, w - 20, $"+{lv} → +{lv + 1}:  시세의 {Mathf.RoundToInt(EnhanceAnvil.RateAt(lv) * 100)}%", 17);

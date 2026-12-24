@@ -7,14 +7,17 @@
 게임 전체가 카툰 칠(두 단계 명암 + 밝고 선명한 색)이고, 검은 윤곽선은 아이템에만 넣어 배경에 묻히지 않게 함.
 가구·건물의 새 재질은 셰이더 `Custom/WorldToon`을 씀 (가구는 이미 바뀐 `Furniture` 재질을 그대로 쓰면 됨).
 새 아이템을 넣는 법: `ArtSource/Props/Scripts/prop_parts.py`에 모양 추가 → `export_unity.py`(`Assets/Objects`의 종류별 폴더에 저장) → `Resources/Items`에 프리팹(재질 `Item_Toon`, `Item_Outline`) → `ItemVisual.cs`의 `Models` 목록에 한 줄 → 유니티 메뉴 **Game2 > 아이템 그림 다시 찍기** (거래 창·인벤토리 그림이 `Resources/Icons`에 저장됨. 칸 크기가 1×1이 아니면 `ItemIconMaker.cs`의 `Cells`에도 한 줄).
-무기 모양을 늘리는 법: `weapon_variants.py`에 모양 추가 → `export_unity.py` → `Resources/Items`에 프리팹 → `ItemVisual.cs`의 `Looks` 목록 **맨 끝**에 이름 추가 → 아이템 그림 다시 찍기 (저장 기록이 순서 번호로 모양을 기억하므로 중간에 끼워 넣거나 순서를 바꾸지 않음).
+무기 모양을 늘리는 법: `weapon_variants.py`(검은 `swords.py`)에 모양 추가 → `export_unity.py` → `Resources/Items`에 프리팹 → `ItemVisual.cs`의 `Looks` 목록 **맨 끝**에 이름 추가 → 아이템 그림 다시 찍기 (저장 기록이 순서 번호로 모양을 기억하므로 중간에 끼워 넣거나 순서를 바꾸지 않음).
 모양은 색만 바꾸지 말고 윤곽부터 다르게, 서양 중세 판타지에 어울리는 것만 만듦.
+레퍼런스는 색 없는 석고상 + 흰 바탕으로 뽑아 음영을 본 뒤 만듦 (`ArtSource/Props/References`). 날은 `shape_tools.py`의 `loft`·`edged`로 밝은 면·그늘 면·날 선 모서리를 나눠 칠함. 통(`tube`)은 x가 작은 쪽부터 적어야 면이 안 뒤집힘.
 
 ## 끝난 것
 - [x] 골목: 벽·문·창문·바닥·지도 그림, 간판, 차양, 상자, 담 (`Assets/Art/Town`)
 - [x] 내 가게 건물 (`Assets/Art/Shop`), 실내 벽: 흙손 자국 회벽(`Shop_Plain_Wall` 재질) + 나무 띠·기둥(`Shop_InsideTrim`)
 - [x] 1번 묶음 9개, 2번 묶음 3개와 나무통, 3번 묶음 3개, 4번 묶음 3개, 5번 묶음 19개, 6번 묶음 4개 (`Assets/Objects`, 아이템 프리팹은 `Assets/Resources/Items`)
 - [x] 무기 모양 50가지 (아래 '무기 모양')
+- [x] 석고 레퍼런스로 다시 만들기 — 검 11개 (2026-12-24, `swords.py`와 `prop_parts.py`의 `sword`)
+- [x] 석고 레퍼런스로 다시 만들기 — 나머지: 단검·방패·활·화살통, 생필품, 보물, 가구·도구, 가게 건물, 골목 (2026-12-24, 석고 레퍼런스 24장 P01~P24, 전후 비교는 `ArtSource/Props/Previews/Plaster_*.jpg`)
 
 ## 만들 모델: 41개 (가구·소품 11, 아이템 30) — 모두 끝남
 

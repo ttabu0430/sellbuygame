@@ -5,10 +5,15 @@ import sys, os; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_town import *
 
+def split(me):
+    """꼭짓점이 5개 이상인 면을 미리 삼각형으로 나눔 (유니티가 살짝 뒤틀린 면을 겹쳤다고 보고 버리는 일 막기)"""
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method="EAR_CLIP"); bm.to_mesh(me); bm.free(); me.shade_flat()
+
 def export(name, me):
     """앞면이 -Y인 블렌더 모양 → 유니티에서 앞면이 +Z. 회전·크기는 0·1로 깔끔하게"""
     p = model(name); os.makedirs(os.path.dirname(p), exist_ok=True); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    split(me)
     bpy.ops.export_scene.fbx(filepath=p, use_selection=True, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True, mesh_smooth_type='FACE', use_mesh_modifiers=False, bake_anim=False, path_mode='STRIP')
     bpy.data.objects.remove(o); return os.path.getsize(p)
 

@@ -26,7 +26,7 @@ public static class SaveSystem
         public string recipe;
         public ItemType type;
         public int level, count = 1, x, y;
-        public bool stolen, fake, rotated, appraised, certified;
+        public bool stolen, originKnown, fake, rotated, appraised, certified;
         public int cost = -1; // 들인 돈 (모르면 -1)
         public int look;      // 겉모양 번호 (옛 기록엔 없음 → 0 기본 모양)
     }
@@ -64,7 +64,7 @@ public static class SaveSystem
         public bool night;
         public int clock;           // 가게 시계 (분). 0이면 옛 기록 → 아침 9시
         public int rumorDay;
-        public int weekSales, debt, missedWeeks, lastShadyDay;
+        public int weekSales, debt, missedWeeks, lastShadyDay, lastGuardDay;
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
         public List<Characters.State> people = new List<Characters.State>();
@@ -136,7 +136,7 @@ public static class SaveSystem
         var d = new Data
         {
             gold = gm.gold + AuctionDesk.PendingGold, day = gm.day, night = gm.night, clock = gm.clock,
-            weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks, lastShadyDay = gm.lastShadyDay,
+            weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks, lastShadyDay = gm.lastShadyDay, lastGuardDay = gm.lastGuardDay,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
@@ -252,7 +252,7 @@ public static class SaveSystem
         gm.day = Mathf.Max(1, d.day);
         gm.night = d.night;
         gm.clock = d.clock > 0 ? d.clock : GameManager.OpenTime;
-        gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay;
+        gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay; gm.lastGuardDay = d.lastGuardDay;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();
@@ -309,6 +309,7 @@ public static class SaveSystem
             var anvilItem = FromData(gm, d.anvil);
             var anvil = Object.FindAnyObjectByType<EnhanceAnvil>();
             if (anvilItem != null && anvil != null) anvil.Restore(anvilItem);
+            else if (anvilItem != null) gm.AddToShelf(anvilItem); // 강화를 뺐으면 모루 위 물건은 가판대로
 
             var cm = CustomerManager.Instance;
             if (cm != null)
@@ -324,7 +325,7 @@ public static class SaveSystem
                 cm.orders.Clear();
                 if (d.orders != null)
                     foreach (var o in d.orders)
-                        if (gm.weapons.Exists(w => w.name == o.weapon)) cm.orders.Add(new WeaponOrder { weapon = o.weapon, level = o.level, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
+                        if (gm.weapons.Exists(w => w.name == o.weapon)) cm.orders.Add(new WeaponOrder { weapon = o.weapon, level = Features.Enhance ? o.level : 0, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor }); // 강화를 뺐으면 보통 무기 주문으로
             }
         }
         Ready = true;
@@ -355,7 +356,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look,
+        stolen = it.stolen, originKnown = it.originKnown, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -363,7 +364,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, originKnown = d.originKnown, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look };
         if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
         return it;
     }

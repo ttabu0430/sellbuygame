@@ -4,6 +4,15 @@ using UnityEngine;
 // 정산: 오늘 번 돈(아침 돈과 비교), 판·산 물건 수, 가장 크게 남긴 거래, 다음 주간 정산까지 남은 날
 public class Bed : PanelStation
 {
+    // 침실을 뺐을 때: 카운터에서 바로 하루 정산을 엶 (SellCounter가 부름)
+    public static void OpenHere()
+    {
+        var go = GameManager.Instance.gameObject;
+        var bed = go.GetComponent<Bed>();
+        if (bed == null) bed = go.AddComponent<Bed>();
+        bed.Interact();
+    }
+
     public override string Title => "오늘 하루 정산";
 
     public override string GetPrompt()
@@ -38,7 +47,7 @@ public class Bed : PanelStation
         if (DayEvents.HudTag(gm) != "") Row(ref y, x, w, "오늘의 사건", DayEvents.HudTag(gm));
         Row(ref y, x, w, "이번 달 가게 매출", $"{gm.weekSales} G   <size=16><color=#aaa>(월말 세금은 이 매출로 매겨요)</color></size>");
 
-        if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), "잠자기 (다음 날 아침으로)", Button(22)))
+        if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), Features.Bedroom ? "잠자기 (다음 날 아침으로)" : "다음 날로 넘어가기", Button(22)))
         {
             Close();
             gm.Sleep();

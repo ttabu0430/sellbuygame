@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 손님 종류 정의: 등장 빈도, 이름, 색, 가져오는/원하는 물건, 흥정 성격
 // 사는 손님은 강화 단계를 미리 몰라서 "검"처럼 무기 이름으로만 찾음. 강화한 무기를 내밀면 그때 알아보고 강화 시세대로 값을 부름 (Customer.PayFor)
-// 손님은 모험가(초보·숙련·베테랑) · 농부 · 도적 · 귀족 4종. 사기꾼·전당 손님·경비병은 코드만 남기고 안 나옴
+// 손님은 모험가(초보·숙련·베테랑) · 농부 · 도적 · 귀족 4종과 검사하러 오는 경비병. 사기꾼·전당 손님은 코드만 남기고 안 나옴
 public static class CustomerTypes
 {
     public const float PawnFakeChance = 0.15f; // 전당 손님이 가짜를 맡길 확률 (가짜는 안 찾으러 옴)
@@ -35,12 +35,42 @@ public static class CustomerTypes
         // 사기꾼은 평범한 모험가처럼 보이는 이름과 색을 씀
         new Def { type = "사기꾼",    weight = 0, color = new Color(0.5f, 0.6f, 0.38f),  names = new[] { "모험가 카이", "모험가 로렌", "떠돌이 상인 벤" } },
         new Def { type = "전당 손님", weight = 0, color = new Color(0.65f, 0.55f, 0.45f), names = new[] { "농부 한스", "주민 마르타", "대장장이 볼크", "어부 톰" } },
-        new Def { type = "경비병",    weight = 0, color = new Color(0.25f, 0.35f, 0.6f),  names = new[] { "경비병 로크", "경비대장 하겐" } },
+        new Def { type = "경비병",    weight = 1, color = new Color(0.25f, 0.35f, 0.6f),  names = new[] { "경비병 로크", "경비대장 하겐" } }, // 장물 검사. 이틀에 한 번까지 (CustomerManager.GuardGap)
     };
 
     // 모험가 실력: 0 초보 / 1 숙련 / 2 베테랑 (이름엔 안 붙음. 나중에 겉모습으로 구분). 나오는 비율 50 / 35 / 15%
-    // 가짜를 가져오는 손님(사기꾼·전당 손님)이 나오는가. 안 나오면 조수에게 '진짜인지 물어보기'도 없음
-    public static bool FakeCustomersOn => All.Exists(d => (d.type == "사기꾼" || d.type == "전당 손님") && d.weight > 0);
+
+    // ── 장물·가품: 팔러 온 손님이 가져온 물건이 장물이거나 가품일 확률 (직업마다) ──
+    // 둘 중 하나만 걸림. 가품은 무기·보물에만 있음 (생필품은 가품 없음). 튜토리얼 동안(BadGoodsFromDay 전)에는 안 나옴
+    // 도적이 아닌 손님이 장물·가품을 팔 때는 조금 싸게 부름 (너무 싸면 의심해 볼 만하게)
+    public class OriginDef { public string type; public float stolen, fake; }
+    public static readonly OriginDef[] Origins =
+    {
+        new OriginDef { type = "모험가", stolen = 0.10f, fake = 0.08f },
+        new OriginDef { type = "농부",   stolen = 0.06f, fake = 0.05f },
+        new OriginDef { type = "귀족",   stolen = 0.08f, fake = 0.12f },
+        new OriginDef { type = "기사",   stolen = 0.05f, fake = 0.04f },
+        new OriginDef { type = "도적",   stolen = 0.80f, fake = 0.10f },
+    };
+    public const int BadGoodsFromDay = 4;
+    public const float BadStolenPrice = 0.75f, BadFakePrice = 0.85f; // 도적이 아닌 손님이 부르는 값 배율
+    public static bool BadGoodsOn(GameManager gm) => gm != null && gm.day >= BadGoodsFromDay && FirstDaysGuide.BasicsOver(gm);
+    public static bool CanBeFake(Item i) => i != null && (i.recipe.type == ItemType.Weapon || i.recipe.type == ItemType.Treasure);
+
+    static void RollOrigin(Customer c, GameManager gm)
+    {
+        if (c.role != CustomerRole.Seller || c.offer == null || !BadGoodsOn(gm)) return;
+        var def = System.Array.Find(Origins, o => o.type == c.typeName);
+        if (def == null) return;
+        float r = Random.value;
+        if (r < def.stolen) c.offer.stolen = true;
+        else if (r < def.stolen + def.fake && CanBeFake(c.offer)) c.offer.fake = true;
+        else return;
+        if (c.typeName == "도적") return; // 도적은 원래 싸게 부름
+        float mul = c.offer.stolen ? BadStolenPrice : BadFakePrice;
+        c.askPrice = Mathf.Max(1, Mathf.RoundToInt(c.askPrice * mul));
+        c.minPrice = Mathf.Max(1, Mathf.RoundToInt(c.minPrice * mul));
+    }
 
     public static readonly string[] Ranks = { "초보", "숙련", "베테랑" };
     static int RollRank() { float r = Random.value; return r < 0.5f ? 0 : r < 0.85f ? 1 : 2; }
@@ -51,7 +81,7 @@ public static class CustomerTypes
     //   욕심일 때 진짜 +0이면 바가지, +3 이상이면 그래도 싼 값. 감정해 봐야 앎
     // 대사: 카운터에 와서 하는 능청스러운 한마디 ({0} = 무기 이름)
     public const float UnawareGreedyChance = 0.5f;
-    public class UnawareDef { public string name; public float chance; public bool stolen; public string[] lines, greedyLines; }
+    public class UnawareDef { public string name; public float chance; public string[] lines, greedyLines; }
     public static readonly UnawareDef[] Unaware =
     {
         new UnawareDef { name = "모험가 토비", chance = 0.3f, lines = new[] {
@@ -70,7 +100,7 @@ public static class CustomerTypes
             "우리 밭에서 이 {0} 나왔슈. 옛날 기사님 물건일 게 분명허유!",
             "동네 대장장이가 보더니 눈이 휘둥그레졌다니께유. 비싸게 쳐 주셔유.",
             "올해 농사 망쳤슈. 이거라도 제값 받아야 겨울 나유~" } },
-        new UnawareDef { name = "도적 쥐눈이", chance = 0.35f, stolen = true, lines = new[] {
+        new UnawareDef { name = "도적 쥐눈이", chance = 0.35f, lines = new[] {
             "이 {0}? 길에서 '주웠지'. 값은 나도 몰라, 대충 쳐 줘.",
             "묻지 마쇼. 어디서 났는지도, 얼마짜린지도 난 모르니까.",
             "급해서 그래. 얼마짜린지 따질 시간 없어. 빨리빨리." },
@@ -98,7 +128,7 @@ public static class CustomerTypes
         var def = System.Array.Find(Unaware, u => u.name == name);
         if (def == null || Random.value >= def.chance) return false;
         if (type == "모험가") { c.rank = 0; c.displayName = name; } // 값을 모르니 초보 (이름엔 실력을 안 붙임)
-        var weapon = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], RollUnawareLevel()) { stolen = def.stolen };
+        var weapon = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], RollUnawareLevel());
         bool greedy = Random.value < UnawareGreedyChance;
         if (greedy) { UnawareSeller(c, weapon, 1.5f, 2.5f); c.walkOffBase = 0.2f; c.remark = "(귀한 물건인 줄 아는 눈치)"; }
         else UnawareSeller(c, weapon);
@@ -109,6 +139,12 @@ public static class CustomerTypes
 
     // 종류에 맞게 손님 설정. rank: 모험가 실력을 정할 때 (-1이면 무작위)
     public static void Setup(Customer c, string type, GameManager gm, int rank = -1)
+    {
+        SetupTrade(c, type, gm, rank);
+        RollOrigin(c, gm);
+    }
+
+    static void SetupTrade(Customer c, string type, GameManager gm, int rank)
     {
         c.typeName = type;
         c.pitch = null; c.unaware = false;
@@ -149,7 +185,7 @@ public static class CustomerTypes
                 break;
             }
 
-            case "도적": // 훔친 보물·무기·생필품을 헐값에 팔거나, 일에 쓸 물건·끼니를 사 감
+            case "도적": // 보물·무기·생필품(거의 장물, RollOrigin)을 헐값에 팔거나, 일에 쓸 물건·끼니를 사 감
             {
                 if (Random.value < 0.35f)
                 {
@@ -160,7 +196,6 @@ public static class CustomerTypes
                 float r = Random.value;
                 var item = r < 0.35f ? Treasure(gm, null, 0, 2) : r < 0.6f ? Weapon(gm, 0, 3)
                          : r < 0.8f ? Weapon(gm, 0, 2) : Goods(gm);
-                item.stolen = true;
                 Seller(c, item, 0.3f, 0.6f, 0.7f, 0.9f, 0.2f, 0.25f);
                 c.remark = "(쉿, 출처는 묻지 마쇼)";
                 break;
@@ -215,7 +250,7 @@ public static class CustomerTypes
                 break;
             }
 
-            // ---- 아래는 지금 안 나오는 손님 (weight 0) ----
+            // ---- 사기꾼·전당 손님은 지금 안 나옴 (weight 0) ----
             case "사기꾼": // 귀한 석상·보석, 비싼 무기처럼 보이는 가짜
             {
                 float r = Random.value;
@@ -241,6 +276,8 @@ public static class CustomerTypes
 
             case "경비병":
                 c.role = CustomerRole.Guard;
+                c.remark = "(장물 검사)";
+                c.walkSpeed = 8f; // 성큼성큼 들이닥침
                 break;
         }
     }
@@ -280,7 +317,7 @@ public static class CustomerTypes
                 c.order = new WeaponOrder
                 {
                     weapon = w.name,
-                    level = Random.Range(OrderLevelMin, OrderLevelMax + 1),
+                    level = Features.Enhance ? Random.Range(OrderLevelMin, OrderLevelMax + 1) : 0, // 강화를 뺐으면 작업대에서 만들 수 있는 보통 무기
                     dueDay = gm.day + Random.Range(OrderDaysMin, OrderDaysMax + 1),
                     priceFactor = Random.Range(OrderPriceMin, OrderPriceMax),
                 };

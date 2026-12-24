@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 엔딩 판정에 쓰는 플레이 기록 (저장됨)
+// 플레이 기록 (저장됨). 업적·튜토리얼에 씀
 // 손님별 판매, 유통 금지, 제작·강화, 도박장·경매장·격투장, 도적 고발
 [System.Serializable]
 public class RunStats
@@ -17,8 +17,8 @@ public class RunStats
     public int casinoProfit;     // 도박장에서 딴 돈 - 잃은 돈 (도박장 게임이 생기면 채움)
     public int arenaWins;        // 지하격투장 내기에서 이긴 횟수 (격투장이 생기면 채움)
     public int auctionWins;      // 경매 낙찰 횟수 (경매장이 생기면 채움)
+    public int jailed;           // 감옥에 간 횟수
     public bool betrayedThieves; // 도적을 경비대에 고발했는가 (고발 기능이 생기면 채움)
-    public string ending;        // 본 엔딩 이름 (없으면 빈 칸)
 
     // 처음 며칠 안내(FirstDaysGuide)에 쓰는 기록
     public bool openedShop;      // 가게를 열어 봤는가
@@ -28,13 +28,13 @@ public class RunStats
     public int storeBuys;        // 일반 상점에서 산 횟수
     public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼)
     public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
-    public bool hintRep, hintAch, hintEvo, hintFake, hintAppraise; // 조수가 평판(C)·업적(J)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심·값 모르는 손님(살펴보기·감정)을 알려 줬는가 (처음 한 번만)
+    public bool hintRep, hintAch, hintEvo, hintFake, hintAppraise, hintGuard; // 조수가 평판(C)·업적(J)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심·값 모르는 손님(살펴보기·감정)을 알려 줬는가 (처음 한 번만)
     public bool rentGoalTold; // 첫 임대료를 모았다고 알렸는지 (DailyGoals, 한 번만)
     public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수
 
     // 진화·강화 기록 (업적)
     public int evolved;          // 진화에 성공한 횟수 (변이 포함)
-    public int evolved3;         // 3차 진화에 성공한 횟수 (전설의 무기 장인 엔딩)
+    public int evolved3;         // 3차 진화에 성공한 횟수
     public int mutated;          // 변이가 나온 횟수
     public int shattered;        // 강화·진화하다 무기가 부서진 횟수
 

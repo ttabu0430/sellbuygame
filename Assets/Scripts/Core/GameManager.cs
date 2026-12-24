@@ -64,9 +64,12 @@ public class Item
     public ItemRecipe recipe;
     public int level;
     public int count = 1; // 재료 묶음 개수
-    public bool stolen;   // 도적에게 산 장물 (경비병에게 걸리면 압수)
-    public bool fake;     // 사기꾼에게 산 가짜 (겉으로는 구분 안 됨)
-    public bool appraised; // 길드 감정사가 확인함 (가짜면 이름에 [가짜], 진품이면 [진품])
+    public bool stolen;   // 장물 (경비병 검사에 걸리면 압수). 확인하기 전에는 겉으로 알 수 없음
+    public bool originKnown; // 장물인지 아닌지 확인함 (장물이면 이름에 [장물]만 보임)
+    public bool fake;     // 가품 (겉으로는 구분 안 됨)
+    public bool appraised; // 진품인지 확인함: 조수나 길드 감정사 (가품이면 이름에 [가품], 진품이면 [진품])
+    public bool KnownStolen => stolen && originKnown;
+    public bool KnownFake => fake && appraised;
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
     public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
     public bool hiddenLevel; // 값을 모르는 손님이 파는 무기: 강화 단계를 아직 모름 (이름에 +?). 살펴보거나 조수가 감정하면, 또는 사고 나면 드러남
@@ -85,8 +88,8 @@ public class Item
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
          : hiddenLevel ? $"{recipe.name} +?"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
-        + (certified ? " [감정서]" : appraised ? (fake ? " [가짜]" : " [진품]") : "")
-        + (stolen ? " [장물]" : "")
+        + (certified ? " [감정서]" : appraised && !KnownStolen ? (fake ? " [가품]" : " [진품]") : "")
+        + (KnownStolen ? " [장물]" : "")
         + (Contraband ? " [유통 금지]" : "");
 
     public bool Contraband => recipe.contraband;
@@ -130,7 +133,7 @@ public class GameManager : MonoBehaviour
     // 일에 시간을 씀. 밤 12시를 넘기면 못 하고 false
     public bool SpendTime(int minutes)
     {
-        if (clock + minutes > Midnight) { ShowMessage("밤 12시가 넘어요. 오늘은 그만하고 자야 해요", 3f); return false; }
+        if (clock + minutes > Midnight) { ShowMessage("밤 12시가 넘어요. 오늘은 그만 쉬어야 해요", 3f); return false; }
         clock += minutes;
         return true;
     }
@@ -140,11 +143,12 @@ public class GameManager : MonoBehaviour
 
     // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
+    [System.NonSerialized] public int lastGuardDay; // 경비병이 마지막으로 온 날
     [System.NonSerialized] public int lastShadyDay; // 마지막으로 뒷골목 평판이 오른 날
 
     // 평판 (Reputation): 신뢰는 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
-    [System.NonSerialized] public RunStats stats = new RunStats(); // 엔딩 판정용 기록
+    [System.NonSerialized] public RunStats stats = new RunStats(); // 플레이 기록 (업적·튜토리얼)
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     [System.NonSerialized] public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>(); // 길드 의뢰 (게시판 + 받은 것)
     [System.NonSerialized] public int questsDay; // 게시판을 마지막으로 채운 날
@@ -179,7 +183,7 @@ public class GameManager : MonoBehaviour
     public int MaterialPrice(string name) { var r = materialTypes.Find(m => m.name == name); return r != null ? r.sellPrice : 0; }
     public int MaterialValue(Cost[] cost) { int v = 0; if (cost != null) foreach (var c in cost) v += MaterialPrice(c.material) * c.count; return v; }
     [System.NonSerialized] public int locks; // 자물쇠 (도둑을 한 번 막음, 일반 상점에서 삼, 하나까지)
-    string pendingNote; // 주간 정산·엔딩 창이 닫히면 보여 줄 아침 사건 알림
+    string pendingNote; // 주간 정산 창이 닫히면 보여 줄 아침 사건 알림
     bool pendingWaited; // 그 알림이 창이 닫히길 기다렸는지
     [System.NonSerialized] public GuildExpeditionLeader.State expedition = new GuildExpeditionLeader.State(); // 길드 원정
     [System.NonSerialized] public int guildDone, guildRank; // 길드: 끝낸 의뢰 수, 등급 (0 동, 1 은, 2 금, 3 미스릴)
@@ -195,10 +199,29 @@ public class GameManager : MonoBehaviour
     public bool Knows(string place) => knownPlaces.Contains(place);
     public void Learn(string place) { if (!Knows(place)) knownPlaces.Add(place); }
 
+    // 가게를 닫은 뒤 할 일 (침실이 없으면 카운터에서 하루를 마침)
+    public static string NightHint => Features.Bedroom ? "이제 밤이에요" : "카운터에서 E를 누르면 하루를 마쳐요";
+
     public void StartNight()
     {
         night = true;
-        ShowMessage("가게 문을 닫았어요. 이제 밤이에요");
+        ShowMessage("가게 문을 닫았어요. " + NightHint);
+    }
+
+    // 감옥: 가게를 닫고 그 날 수만큼 갇힘. 그동안 장사는 못 하고 임대료·세금 날은 그대로 지나감. 나온 날 아침에 까닭을 보여 줌
+    bool jailed; // 갇혀 있는 날의 아침 (그날 소식·도둑은 건너뜀)
+    public bool Jailed => jailed;
+    public void GoToJail(int days, string why)
+    {
+        if (TradePanel.IsOpen) TradePanel.Instance.Close();
+        int from = day;
+        if (WeeklyBill.Instance != null)
+            WeeklyBill.Instance.Show($"<b>감옥에 갇혔어요</b>\n\n{why}\n\n{Calendar.DateString(from + days)} 아침에 풀려났어요.\n그동안 {days}일이 지났고, 가게는 닫혀 있었어요.");
+        for (int i = 1; i <= days; i++)
+        {
+            jailed = i < days;
+            Sleep();
+        }
     }
 
     public void Sleep()
@@ -211,14 +234,13 @@ public class GameManager : MonoBehaviour
         if (WeeklyBill.Instance != null) WeeklyBill.Instance.OnMorning(this); // 임대료 날(3주마다 월요일)·세금 날(달의 마지막 날)이면 정산
         if (WeeklyBill.IsMonday(day)) Reputation.WeeklyCalm(this); // 한 주 조용했으면 뒷골목 평판 내려감
         Characters.OnMorning(this); // 루나의 아침 귀띔
-        GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
+        if (Features.Travel) GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
         if (CustomerManager.Instance != null) CustomerManager.Instance.OnMorning(); // 전당 물건 남은 날 줄이기
-        GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
-        string happened = DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
-        if (happened != null) pendingNote = happened; // 창(주간 정산·엔딩)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
+        if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
+        string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
+        if (happened != null) pendingNote = happened; // 창(주간 정산)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
         string season = Season.OnMorning(this); // 11월 21일: 겨울 알림
         if (season != null) pendingNote = pendingNote != null ? pendingNote + "\n\n" + season : season;
-        if (Ending.Instance != null) Ending.Instance.CheckMorning(this);       // 중간 엔딩, 본편 마지막 날(1월 1일)이 지났으면 본편 엔딩
         StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
     }
@@ -458,6 +480,7 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        Features.Apply(gameObject.scene); // 빼 둔 기능의 씬 물건 끄기
         stock = new int[materialTypes.Count];
         SaveSystem.Load(this); // 저장 기록이 있으면 이어서 (새 게임이면 기록이 지워져 있음)
     }
@@ -504,10 +527,10 @@ public class GameManager : MonoBehaviour
         if (dayStartGold < 0) StartDayLog(); // 새 게임·옛 기록
         FirstDaysGuide.Tick(this);
         DailyGoals.Tick(this);
-        if (pendingIntro && WeeklyBill.Instance != null && !WeeklyBill.IsOpen) { pendingIntro = false; OpeningCutscene.Begin(); } // 새 게임: 오프닝 (드워프에게 가게를 넘겨받음)
+        if (pendingIntro && WeeklyBill.Instance != null && !WeeklyBill.IsOpen) { pendingIntro = false; if (Features.Opening) OpeningCutscene.Begin(); else OpeningCutscene.StartInShop(); } // 새 게임: 오프닝 (드워프에게 가게를 넘겨받음)
         if (pendingNote != null)
         {
-            if (WeeklyBill.IsOpen || Ending.IsOpen) pendingWaited = true;
+            if (WeeklyBill.IsOpen) pendingWaited = true;
             else
             {
                 // 바로 보여 줄 땐 아침 글(날짜·루나 귀띔) 아래에 붙이고, 창이 닫히길 기다렸으면 날짜를 앞에 붙임
@@ -531,7 +554,7 @@ public class GameManager : MonoBehaviour
     }
 
     void OnApplicationQuit() => SaveSystem.Save(this);
-    // 타이틀로 나갈 때는 장면을 바꾸기 전에 저장함 (PauseMenu·Ending). OnDestroy에서 저장하면 먼저 사라진 진열대·모루의 물건이 빠짐
+    // 타이틀로 나갈 때는 장면을 바꾸기 전에 저장함 (PauseMenu). OnDestroy에서 저장하면 먼저 사라진 진열대·모루의 물건이 빠짐
 
     // ---- 재료 창고
     public int MaterialIndex(string name) => materialTypes.FindIndex(m => m.name == name);
@@ -586,7 +609,7 @@ public class GameManager : MonoBehaviour
         DailyGoals.Draw(this, big); // 오늘 목표 (재료 아래)
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
-        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || Ending.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
+        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
         if (!windowOpen) GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
 
         if (!string.IsNullOrEmpty(prompt))

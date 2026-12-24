@@ -8,7 +8,6 @@ using UnityEngine.InputSystem;
 // - 명성: 모험가·귀족 사이에서 이름이 알려진 정도. 좋은 손님에게 좋은 물건을 팔수록 오름
 // - 뒷골목: 암흑가에서의 평판. 장물·뇌물 같은 뒷거래로 오름 (높을수록 떳떳하지 못한 가게)
 // 평판이 손님에 주는 효과: 신뢰 → 모험가·농부, 명성 → 귀족, 뒷골목 → 도적이 자주 옴 (CustomerMul)
-// 엔딩 판정에도 쓰임
 public class Reputation : MonoBehaviour
 {
     public static Reputation Instance { get; private set; }
@@ -99,7 +98,7 @@ public class Reputation : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsOpen) return;
-        if (OpeningCutscene.Playing || WeeklyBill.IsOpen || Ending.IsOpen) return; // 오프닝·정산·엔딩 위에는 안 열림
+        if (OpeningCutscene.Playing || WeeklyBill.IsOpen) return; // 오프닝·정산 위에는 안 열림
         if (kb.cKey.wasPressedThisFrame) open = !open;
     }
 
@@ -178,7 +177,7 @@ public class Reputation : MonoBehaviour
             {
                 // 열린 효과
                 var perkStyle = new GUIStyle(small) { wordWrap = true, normal = { textColor = new Color(1f, 0.75f, 0.85f) } };
-                string perkText = "효과: " + string.Join(" · ", d.perks, 0, s.stage);
+                string perkText = Characters.PerkText(d, s.stage);
                 float ph = perkStyle.CalcHeight(new GUIContent(perkText), bw - 16);
                 GUI.Label(new Rect(x + 16, y, bw - 16, ph), perkText, perkStyle);
                 y += ph + 2;

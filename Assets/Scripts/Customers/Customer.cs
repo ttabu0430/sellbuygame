@@ -32,7 +32,7 @@ public class WeaponOrder
     public int dueDay;       // 찾으러 오는 날
     public float priceFactor; // 시세 대비 쳐 주는 비율
 
-    public string Name => $"{weapon} +{level}";
+    public string Name => level > 0 ? $"{weapon} +{level}" : weapon;
     public bool Matches(Item i) => i != null && i.recipe.type == ItemType.Weapon && i.recipe.name == weapon && i.level == level;
     public int Pay(GameManager gm)
     {

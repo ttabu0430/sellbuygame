@@ -46,7 +46,7 @@ public class TradePanel : MonoBehaviour
 
         // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
         if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
-            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템 목록이에요. (드워프님이 팔다 남긴 것)\n여기 물건도 손님에게 바로 팔 수 있어요."); // 한 쪽으로 (인벤토리 키는 가게 열기 전 안내에서. 파는 법·초록 테두리는 바로 뒤 첫 손님 안내에서)
+            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템 목록이에요. (전 주인 드워프님이 팔다 남긴 것)\n여기 물건도 손님에게 바로 팔 수 있어요."); // 한 쪽으로 (인벤토리 키는 가게 열기 전 안내에서. 파는 법·초록 테두리는 바로 뒤 첫 손님 안내에서)
         InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 카운터에 올리거나, 손님에게 끌어다 놓아 팔기
         InventoryWindow.Clicked = counter.PlaceItem;  // 물건을 클릭하면 카운터에 올림
         GameManager.Instance.stats.openedShop = true;
@@ -69,6 +69,7 @@ public class TradePanel : MonoBehaviour
     {
         var cm = CustomerManager.Instance;
         var c = cm.Current;
+        if (c != null && c.role == CustomerRole.Guard) { GameManager.Instance.ShowMessage("경비병이 와 있어서 문을 닫을 수 없어요"); return; } // 문을 닫아 검사를 피하지 못하게
         if (c != null)
         {
             // 주문한 무기를 찾으러 온 손님: 아직 걸어오는 중이면 내일 다시 오고, 카운터에 와 있는데 문을 닫으면 돌려보낸 것과 같음
@@ -85,6 +86,11 @@ public class TradePanel : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         GameManager.Instance.StartNight();
+        if (!Features.Bedroom) // 바로 E를 눌러 하루를 마칠 수 있게 카운터를 바라봄
+        {
+            var player = FindAnyObjectByType<PlayerController>();
+            if (player != null && counter != null) player.StandAndLook(player.transform.position, counter.GetComponent<Collider>().bounds.center);
+        }
     }
 
     // 인벤토리 창 밖에 아이템을 놓았을 때: 놓은 곳이 카운터 손님 몸 위면 그 물건으로 '거래한다'와 똑같이 팖
@@ -394,28 +400,28 @@ public class TradePanel : MonoBehaviour
                 y += bh + gap;
             }
 
-            // 값을 모르는 손님의 무기: 내가 살펴보기 (한 번, 공짜)
+            // 팔러 온 손님의 물건: 내가 살펴보기 (한 번, 공짜. 장물·가품 단서는 틀릴 수도 있음)
             if (counter.CanExamine(c))
             {
                 if (GUI.Button(new Rect(x, y, w, bh), "물건 살펴보기", btn)) counter.Examine();
                 y += bh + gap;
             }
 
-            // 손님이 팔거나 맡기려는 물건: 조수에게 감정·진짜인지 물어보기 (하루 몇 번)
+            // 손님이 팔거나 맡기려는 물건: 조수에게 감정 부탁하기 (하루 몇 번, 장물·가품·강화 단계를 확실히 앎)
             if (counter.CanAskAssistant(c))
             {
                 bool wasEnabled = GUI.enabled; // 조수가 말하는 동안엔 꺼져 있음 (켜 버리지 않게)
                 GUI.enabled = wasEnabled && counter.AsksLeft > 0;
                 FirstDaysGuide.Mark("ask", new Rect(x, y, w, bh));
-                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 {(c.offer.hiddenLevel ? "감정 부탁하기" : "진짜인지 물어보기")} (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
+                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 감정 부탁하기 (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
                 GUI.enabled = wasEnabled;
                 y += bh + gap;
             }
 
-            // 장물을 팔러 온 도적: 조수가 경비대를 불러 옴
+            // 장물인 걸 확인한 손님: 조수가 경비대를 불러 옴
             if (counter.CanReport(c))
             {
-                if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 경비대 불러 오게 하기 (포상금 +{counter.reportReward} G)", btn)) counter.Report();
+                if (GUI.Button(new Rect(x, y, w, bh), $"경비대에 넘기기 (포상금 +{counter.reportReward} G)", btn)) counter.Report();
                 y += bh + gap;
             }
         }
@@ -507,6 +513,7 @@ public class TradePanel : MonoBehaviour
         }
         if (c.role == CustomerRole.Pawn)
             return $"시세 {item.SellPrice} G · 갚을 돈 {Mathf.RoundToInt(price * (1 + CustomerManager.PawnInterest))} G";
+        if (item.KnownFake) return "<color=#f99><b>가품이에요. 1 G밖에 안 해요</b></color>";
         if (item.hiddenLevel) return "시세를 몰라요 (강화 단계 +?) · 살펴보거나 조수에게 감정을 부탁하세요";
         int d = item.SellPrice - price;
         return d >= 0 ? $"시세 {item.SellPrice} G → <color=#9f9><b>{d} G 싸게 사요</b></color>"

@@ -58,7 +58,7 @@ public class PlayerController : MonoBehaviour
         if (kb == null || mouse == null) return;
 
         // 메뉴·인벤토리 창이 열려 있으면 조작 안 함 (Esc는 PauseMenu가 처리)
-        if (OpeningCutscene.Playing || FirstDaysGuide.Talking || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || TravelMenu.IsOpen || InventoryWindow.IsOpen || InventoryWindow.Docked || WeeklyBill.IsOpen || Ending.IsOpen || PanelStation.Current != null)
+        if (OpeningCutscene.Playing || FirstDaysGuide.Talking || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || TravelMenu.IsOpen || InventoryWindow.IsOpen || InventoryWindow.Docked || WeeklyBill.IsOpen || PanelStation.Current != null)
         {
             GameManager.Instance.prompt = "";
             return;
