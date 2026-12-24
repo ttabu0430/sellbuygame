@@ -121,7 +121,7 @@ public class DrinkingBottle : MonoBehaviour
     static readonly Vector3 Hand = new Vector3(-0.55f, 0.06f, -0.3f), Mouth = new Vector3(-0.55f, 0.5f, 0f); // 손님 몸 기준 (가게 쪽 = -X)
     static readonly Vector3 Neck = new Vector3(0.15f, -0.65f, 0.75f).normalized;  // 마실 때 병목이 향하는 쪽
     static readonly Quaternion Front = Quaternion.Euler(0, -90, 0); // 병에 비친 흰 줄이 가게 쪽에 보이게
-    const float Length = 0.36f * 0.8f; // 병 바닥에서 주둥이까지
+    const float Length = 0.33f * 0.8f; // 병 바닥에서 주둥이까지
     Customer owner;
     float time, up;
 

@@ -203,7 +203,7 @@ J 키로 업적 창을 열어요. 달성하면 화면 위쪽에 알림이 떠요
 | `Assets/Materials` | 장소별 재질 (Shop, Outside, Store, BlackMarket, Guild, Casino, Arena, Auction, Text) |
 | `Assets/Art/Town` | 골목에 쓰는 벽·문·창문·바닥 텍스처와 간판·차양·상자·담 모델 (Textures, Materials, Models, Meshes, Prefabs) |
 | `Assets/Art/Shop` | 내 가게 건물: 로우폴리 파츠 9개(`Models`, 실내 나무 띠·기둥은 `Shop_InsideTrim`), 색표와 실내 회벽 질감(`Textures`), 재질(`Materials`), 조립한 건물(`Prefabs/Shop_Building`) |
-| `Assets/Objects` | 물건 모델을 종류별로 모은 곳: `Goods`(생필품 37종 모두와 빈 사과주 병, 음식·음료·재료의 좋음·나쁨 모델 44개), `Treasures`(보물 4종), `WaterTest`(물에 넣어 보기: 물그릇·달걀·후추 알), `Furniture`(카운터·진열대·진열 받침·천장 등·달력·침대·뒷문·침실 문틀·빈 병 상자), `Workshop`(모루·망치·나무통·작업대), `Materials`(재질과 색표). 아이템은 카툰 셰이더(`Assets/Shaders/ItemToon`)와 윤곽선을 씀 |
+| `Assets/Objects` | 물건 모델을 종류별로 모은 곳: `Food`(음식 8종), `Drinks`(음료 6종과 손님이 마시는 병·빈 병), `Ingredients`(재료 8종), `Goods`(그 밖의 생필품 15종), `Treasures`(보물 4종), `WaterTest`(물에 넣어 보기: 물그릇·달걀·후추 알), `Furniture`(카운터·진열대·진열 받침·천장 등·달력·침대·뒷문·침실 문틀·빈 병 상자), `Workshop`(모루·망치·나무통·작업대), `Materials`(재질과 색표). 음식·음료·재료는 상태가 좋은 모델 `…Good`, 나쁜 모델 `…Bad`가 같은 폴더에 함께 있음. 새 모델도 알맞은 폴더에 짧은 영어 이름으로 저장. 아이템은 카툰 셰이더(`Assets/Shaders/ItemToon`)와 윤곽선을 씀 |
 | `Assets/Resources/Items` | 진열대·모루에 올라가는 아이템 프리팹 (`ItemVisual`이 이름과 모양 번호로 불러옴. 모델이 없는 아이템은 임시 도형) |
 | `Assets/Resources/Bottles` | 빈 병 기능에 쓰는 프리팹: 손님이 마시는 병 `CiderOpen`, 빈 병 `CiderEmpty`, 빈 병 상자 `BottleCrate` (`EmptyBottles`가 불러옴) |
 | `Assets/Resources/WaterTest` | 물에 넣어 보기에 쓰는 프리팹: 물그릇 `WaterBowl`, 흐린 물그릇 `MurkyBowl`, `Egg`, `Peppercorn`, `PepperCrumbs` (`WaterTest`가 불러옴) |
@@ -211,7 +211,7 @@ J 키로 업적 창을 열어요. 달성하면 화면 위쪽에 알림이 떠요
 | `Assets/Shaders` | `WorldToon`(배경·가구·인물 카툰 칠), `ItemToon`(아이템), `ItemGlass`(사과주·보드카·우유 병의 비치는 유리), `ToonSky`(하늘: 흘러가는 구름·별·달), `Text3D`(3D 글씨) |
 | `Assets/Resources/Icons` | 거래 창·가판대·인벤토리에 보이는 아이템 그림. 유니티 메뉴 `Game2 > 아이템 그림 다시 찍기`(`Assets/Editor/ItemIconMaker`)가 위 프리팹을 찍어 만듦. 모델이 없는 아이템은 색칠한 네모 |
 
-게임에 필요 없는 파일(블렌더 원본 `ArtSource`, 기획 문서 `Docs`, 옛 스크린샷, 예전 시안과 백업)은 2026-12-24에 프로젝트에서 빼서 개발 컴퓨터 바탕화면의 `Game2_Unused_Assets` 폴더로 옮겼어요. `ArtSource`와 `Docs`는 깃 커밋 `d843b8f`에도 남아 있어요.
+게임에 필요 없는 파일(블렌더 원본 `ArtSource`, 기획 문서 `Docs`, 옛 스크린샷, 예전 시안과 백업)은 2026-12-24에 프로젝트에서 빼서 개발 컴퓨터 바탕화면의 `Game2_Unused_Assets` 폴더로 옮겼어요. `ArtSource`와 `Docs`는 깃 커밋 `d843b8f`에도 남아 있어요 (음식·음료·재료는 2026-12-25에 새로 만들기 전 모양).
 
 ## 저장
 

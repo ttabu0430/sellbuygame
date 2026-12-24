@@ -17,7 +17,7 @@ public static class ItemVisual
         { "방패",      "Shield" },
         // 생필품
         { "호밀빵",      "RyeBread" },
-        { "소금 주머니", "Salt" },
+        { "소금 주머니", "SaltBag" },
         { "치즈 덩이",   "Cheese" },
         { "와인",        "Wine" },
         { "훈제 고기",   "SmokedMeat" },
@@ -44,7 +44,7 @@ public static class ItemVisual
         { "말린 고기",   "DriedMeat" },
         { "사과",        "Apple" },
         { "달걀",        "Eggs" },
-        { "소금",        "SaltPaper" },
+        { "소금",        "Salt" },
         { "밀가루",      "Flour" },
         { "후추",        "Pepper" },
         { "후추통",      "PepperShaker" },
