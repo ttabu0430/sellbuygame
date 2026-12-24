@@ -29,6 +29,8 @@ public static class SaveSystem
         public bool stolen, originKnown, fake, rotated, appraised, certified;
         public int cost = -1; // 들인 돈 (모르면 -1)
         public int look;      // 겉모양 번호 (옛 기록엔 없음 → 0 기본 모양)
+        public int quality; // 음식·재료 상태 (옛 기록엔 없음 → 보통)
+        public bool inner;  // 상태의 근거가 속에 있음 (물에 넣어 봐야 앎)
     }
 
     [System.Serializable]
@@ -356,7 +358,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, originKnown = it.originKnown, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look,
+        stolen = it.stolen, originKnown = it.originKnown, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look, quality = it.quality, inner = it.inner,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -364,7 +366,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, originKnown = d.originKnown, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, originKnown = d.originKnown, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look, quality = d.quality, inner = d.inner };
         if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
         return it;
     }

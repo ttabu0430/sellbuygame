@@ -191,6 +191,11 @@ public class SellCounter : Interactable
                     c.offer.hiddenLevel = false;
                     reveal = c.offer.level > 0 ? $" · 알고 보니 +{c.offer.level}이었어요! (시세 {Money.T(c.offer.SellPrice)})" : " · 평범한 +0이었어요";
                 }
+                if (c.offer.qualityHidden) // 상태를 모르고 샀으면 이제 드러남
+                {
+                    c.offer.qualityHidden = false;
+                    if (c.offer.quality != 0) reveal = $"\n알고 보니 {GoodsQuality.Clue(c.offer)} (시세 {Money.T(c.offer.recipe.sellPrice)} → {Money.T(c.offer.SellPrice)})";
+                }
                 gm.RecordBuy(isMaterial); // 재료는 따로 셈
                 if (c.offer.KnownStolen) Reputation.Add(Reputation.Kind.Shady, 3, "장물인 걸 알고도 샀어요"); // 모르고 샀으면 티를 안 냄
                 Characters.Change(c, 5, "물건을 사 줬어요");
@@ -393,13 +398,13 @@ public class SellCounter : Interactable
         CM.Finish("두고 보자... 이 일은 잊지 않겠어");
     }
 
-    // 조수 감정: 손님이 팔거나 맡기려는 물건이 장물·가품인지, 강화 단계가 얼마인지 확실히 알려 줌 (하루 AskPerDay번, 손님 한 명당 한 번)
+    // 조수 감정: 손님이 팔거나 맡기려는 물건이 장물·가품인지, 강화 단계가 얼마인지, 음식·재료의 상태가 어떤지 확실히 알려 줌 (하루 AskPerDay번, 손님 한 명당 한 번)
     // 결과는 이름에 [장물]·[가품]·[진품]으로 붙음
     public const int AskPerDay = 2;
     int askDay, askCount;
     public int AsksLeft { get { var gm = GM; if (askDay != gm.day) { askDay = gm.day; askCount = 0; } return AskPerDay - askCount; } }
     public bool CanAskAssistant(Customer c) => c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer != null && !c.askedAssistant
-        && (c.offer.hiddenLevel || Unchecked(c.offer));
+        && (c.offer.hiddenLevel || c.offer.qualityHidden || Unchecked(c.offer));
     // 장물·가품인지 아직 확인하지 않은 물건
     static bool Unchecked(Item i) => CustomerTypes.BadGoodsOn(GameManager.Instance) && i.recipe.type != ItemType.Material && !i.originKnown;
 
@@ -420,44 +425,93 @@ public class SellCounter : Interactable
             it.hiddenLevel = false;
             level = it.level > 0 ? $"+{it.level}짜리예요! 시세 {Money.Say(it.SellPrice)}예요" : $"평범한 +0짜리예요. 시세 {Money.T(it.SellPrice)}";
         }
-        if (!Unchecked(it)) { gm.ShowMessage($"{who}: (속닥) 사장님, 이 {it.recipe.name}, {level}", 5f); return; }
+        string state = it.qualityHidden ? RevealQuality(c) : ""; // 음식·재료 상태도 드러남
+        if (!Unchecked(it)) { gm.ShowMessage(state != "" ? $"{who}: (속닥) 사장님, {state}" : $"{who}: (속닥) 사장님, 이 {it.recipe.name}, {level}", 6f); return; }
         it.originKnown = true;
         bool canFake = CustomerTypes.CanBeFake(it);
         if (canFake) it.appraised = true;
         string origin = it.fake ? "이건 가품이에요! 사면 은화 1개밖에 못 받아요" : it.stolen ? "이건 장물이에요! 경비병한테 걸리면 큰일 나요" : canFake ? "진품이에요. 장물도 아니니까 믿어도 돼요" : "장물이 아니에요. 믿어도 돼요";
-        gm.ShowMessage($"{who}: (속닥) 사장님, {origin}" + (level != "" ? $"\n그리고 {level}" : ""), 6f);
+        gm.ShowMessage($"{who}: (속닥) 사장님, {origin}" + (level != "" ? $"\n그리고 {level}" : "") + (state != "" ? $"\n그리고 {state}" : ""), 7f);
+    }
+
+    // 음식·재료 상태를 알아냄: 이름에 [좋음]·[나쁨]이 붙고, 몰랐던 손님의 물건에 흠이 있으면 더 깎을 수 있음
+    string RevealQuality(Customer c)
+    {
+        var it = c.offer;
+        it.qualityHidden = false;
+        if (it.quality < 0 && !it.ownerKnows) c.FlawFound(GoodsQuality.BadMul);
+        string before = c.remark != null && c.remark.StartsWith("(살펴보니") && !c.remark.Contains(NoClue) ? "\n" + c.remark : ""; // 장물·가품 단서는 남겨 둠
+        c.remark = $"(근거: {GoodsQuality.Clue(it)})" + before; // 거래하는 동안 계속 보이게
+        return GoodsQuality.Found(it);
     }
 
     // 살펴보기: 팔러 온 물건을 내가 직접 봄 (손님 한 명당 한 번, 공짜). 단서만 나옴. 확실한 건 조수 감정
     // - 장물·가품이면 ClueChance 확률로 수상한 점이 보이고, 멀쩡한 물건도 FalseClue 확률로 수상해 보임
+    // - 음식·음료·재료는 들고 돌려서 뒤나 밑의 흔적을 직접 찾아야 상태를 앎 (FoundQuality)
     // - 값을 모르는 손님의 무기는 강화 단계를 대강 짐작할 힌트도 나옴
     public const float ClueChance = 0.75f, FalseClue = 0.1f;
     static readonly string[] StolenClues = { "이름을 긁어낸 자국이 있어요", "다른 집안의 표시가 새겨져 있어요", "손님이 자꾸 뒤를 돌아봐요" };
     static readonly string[] FakeClues = { "색이 조금 벗겨져 있어요", "보기보다 너무 가벼워요", "이음매가 엉성해요" };
+    const string NoClue = "수상한 점은 안 보여요";
     static string OriginClue(Item i)
     {
         bool bad = i.stolen || i.fake;
-        if (Random.value >= (bad ? ClueChance : FalseClue)) return "수상한 점은 안 보여요";
+        if (Random.value >= (bad ? ClueChance : FalseClue)) return NoClue;
         bool asFake = bad ? i.fake : CustomerTypes.CanBeFake(i) && Random.value < 0.5f;
         var pool = asFake ? FakeClues : StolenClues;
         return pool[Random.Range(0, pool.Length)] + (asFake ? " (가품일지도?)" : " (장물일지도?)");
     }
-    public bool CanExamine(Customer c) => c != null && c.role == CustomerRole.Seller && c.offer != null && !c.examined && (c.offer.hiddenLevel || Unchecked(c.offer));
+    public bool CanExamine(Customer c) => c != null && c.role == CustomerRole.Seller && c.offer != null && (c.offer.qualityHidden || (!c.examined && (c.offer.hiddenLevel || Unchecked(c.offer))));
+    // 물건을 집어 들 때 (TradePanel이 눈앞으로 들어 올림). 장물·가품 단서와 강화 힌트는 처음 들 때 한 번
     public void Examine()
     {
         if (!TradePanel.IsOpen) return;
         var c = Ready();
         if (!CanExamine(c)) return;
-        c.examined = true;
-        string clue = Unchecked(c.offer) ? OriginClue(c.offer) : "";
-        if (clue != "") c.remark = $"(살펴보니: {clue})"; // 거래하는 동안 계속 보이게
-        if (!c.offer.hiddenLevel) { GM.ShowMessage($"살펴보니... {clue}", 5f); return; }
-        int lv = c.offer.level;
-        string hint = lv <= 0 ? "평범해 보여요. 손질한 흔적은 없어요"
-                    : lv <= 2 ? "손질한 흔적이 있어요. 조금 손본 것 같아요"
-                    : lv <= 4 ? "유난히 반짝여요. 대장장이 손을 꽤 탄 것 같아요"
-                    : "구석에 장인의 각인이 있어요! 보통 물건이 아니에요";
-        GM.ShowMessage($"살펴보니... {hint}" + (clue != "" ? $"\n{clue}" : ""), 6f);
+        string text = "";
+        if (!c.examined)
+        {
+            c.examined = true;
+            string clue = Unchecked(c.offer) ? OriginClue(c.offer) : "";
+            if (clue != "" && (clue != NoClue || !c.offer.qualityHidden)) { c.remark = $"(살펴보니: {clue})"; text = clue; } // 거래하는 동안 계속 보이게
+            if (c.offer.hiddenLevel)
+            {
+                int lv = c.offer.level;
+                string hint = lv <= 0 ? "평범해 보여요. 손질한 흔적은 없어요"
+                            : lv <= 2 ? "손질한 흔적이 있어요. 조금 손본 것 같아요"
+                            : lv <= 4 ? "유난히 반짝여요. 대장장이 손을 꽤 탄 것 같아요"
+                            : "구석에 장인의 각인이 있어요! 보통 물건이 아니에요";
+                text = hint + (text != "" ? "\n" + text : "");
+            }
+        }
+        if (c.offer.qualityHidden) GM.ShowMessage("물건을 돌려 보며 뒤와 밑을 살펴보세요" + (text != "" ? $"\n{text}" : ""), 6f);
+        else if (text != "") GM.ShowMessage($"살펴보니... {text}", 6f);
+    }
+
+    // 돌려 보다가 흔적을 찾았을 때, 또는 뒤와 밑을 다 봤는데 아무것도 없을 때 (TradePanel.Look)
+    public void FoundQuality()
+    {
+        var c = Ready();
+        if (c == null || c.offer == null || !c.offer.qualityHidden) return;
+        if (GoodsQuality.InWater(c.offer.recipe) && (c.offer.inner || c.offer.quality == 0)) // 겉이 멀쩡해도 속은 물에 넣어 봐야 앎
+        {
+            GM.ShowMessage("살펴보니... 겉에는 흔적이 없어요. 속은 물에 넣어 보면 알 수 있어요", 6f);
+            return;
+        }
+        GM.ShowMessage($"살펴보니... {(c.offer.quality == 0 ? "특별한 흔적은 없어요. " : "")}{RevealQuality(c)}", 7f);
+    }
+
+    // 물에 넣어 보기: 달걀·후추의 속까지 확실히 앎. 대신 시간이 걸림 (모습은 WaterTest)
+    public bool CanWaterTest(Customer c) => c != null && c.role == CustomerRole.Seller && c.offer != null && c.offer.qualityHidden && GoodsQuality.InWater(c.offer.recipe);
+    public void WaterDone(Item item)
+    {
+        var c = Ready();
+        if (!CanWaterTest(c) || c.offer != item) return;
+        bool inner = item.inner;
+        item.inner = true; // 근거를 물에서 봤으니 물 이야기로 알려 줌. 겉의 흔적(모델)은 그대로 두려고 되돌림
+        string text = RevealQuality(c);
+        item.inner = inner;
+        GM.ShowMessage(text, 7f);
     }
 
     // 값 부르기: 사고팔 때 모두 내가 값을 불러 봄 (구매 손님에게 팔 물건이 있을 때 · 파는 손님 · 전당 손님)

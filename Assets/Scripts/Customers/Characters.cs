@@ -29,7 +29,7 @@ public static class Characters
         new Def
         {
             id = "루나", displayName = "마법사 루나", customerType = "모험가", color = new Color(0.45f, 0.35f, 0.85f), fromDay = 2,
-            perks = new[] { "아침에 무기 손님 귀띔", "모험가 손님이 흥정에 덜 떠남", "보물을 싸게" },
+            perks = new[] { Features.Weapons ? "아침에 무기 손님 귀띔" : "아침에 모험가가 찾을 물건 귀띔", "모험가 손님이 흥정에 덜 떠남", "보물을 싸게" },
             smallTalk = new[]
             {
                 "이 가게… 예전에 자주 왔었어요. 책 냄새는 그대로네요.",
@@ -103,7 +103,7 @@ public static class Characters
         {
             // 세실리아: 여자 기사 (2026-12-22). 기사 손님처럼 무기를 사러 옴
             id = "세실리아", displayName = "기사 세실리아", customerType = "기사", color = new Color(0.55f, 0.6f, 0.7f), fromDay = 5,
-            perks = new[] { "기사 손님에게 무기를 10% 비싸게 팔기", "강화에서 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)", "도적 손님이 장물 값을 올려 부르지 못함" },
+            perks = new[] { Features.Weapons ? "기사 손님에게 무기를 10% 비싸게 팔기" : "기사 손님에게 물건을 10% 비싸게 팔기", "강화에서 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)", "도적 손님이 장물 값을 올려 부르지 못함" },
             smallTalk = new[]
             {
                 "검 손질용 기름 있나? …아니, 그냥 둘러보는 거다.",
@@ -230,15 +230,17 @@ public static class Characters
         return s != null && !s.gone && s.stage >= stage;
     }
 
-    // 루나 1단계: 아침에 오늘 모험가 손님이 찾을 무기를 알려 줌
+    // 루나 1단계: 아침에 오늘 모험가 손님이 찾을 무기를 알려 줌 (무기를 뺀 동안은 가게에 있는 생필품 중 하나)
     public static ItemRecipe tipWeapon;
     public static int tipDay = -1;
 
     public static void OnMorning(GameManager gm)
     {
         tipWeapon = null;
-        if (!Has(gm, "루나", 1) || gm.weapons.Count == 0) return;
-        tipWeapon = gm.weapons[Random.Range(0, gm.weapons.Count)];
+        if (!Has(gm, "루나", 1)) return;
+        var pool = gm.weapons.Count > 0 ? gm.weapons : gm.goods.FindAll(g => gm.AnyOwned(i => i.recipe == g));
+        if (pool.Count == 0) pool = gm.goods;
+        tipWeapon = pool[Random.Range(0, pool.Count)];
         tipDay = gm.day;
         gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipWeapon.name}을(를) 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
     }
@@ -259,7 +261,7 @@ public static class Characters
         {
             var weapon = tipWeapon;
             c.wantText = weapon.name;
-            c.wants = i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == weapon.name;
+            c.wants = i => i.recipe == weapon || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == weapon.name);
             c.priceFactor = Random.Range(1.3f, 1.5f); // 무기는 강화하면 시세가 크게 올라서 마법북 때(1.5~1.8)보다 낮춤
             c.maxFactor = c.priceFactor * 1.2f;
             c.remark = "(루나가 말한 그 손님이에요)";
@@ -287,7 +289,7 @@ public static class Characters
         if (c.typeName == "귀족" && Has(gm, "클라라", 1)) { c.walkOffBase *= 0.5f; c.walkOffStep *= 0.5f; }
 
         // 세실리아 1단계: 기사 손님이 무기를 10% 비싸게 사 감
-        if (c.typeName == "기사" && c.role == CustomerRole.Buyer && gm.weapons.Exists(w => w.name == c.wantText) && Has(gm, "세실리아", 1))
+        if (c.typeName == "기사" && c.role == CustomerRole.Buyer && (gm.weapons.Count == 0 || gm.weapons.Exists(w => w.name == c.wantText)) && Has(gm, "세실리아", 1))
         { c.priceFactor *= 1.1f; c.maxFactor *= 1.1f; }
 
         // 세실리아 3단계: 도적이 장물 값을 올려 부르지 못함 (처음부터 가장 낮은 값)

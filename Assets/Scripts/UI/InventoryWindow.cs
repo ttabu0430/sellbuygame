@@ -345,15 +345,16 @@ public class InventoryWindow : MonoBehaviour
         }
         var info = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
         string line = hover != null
-            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · {hover.W}×{hover.H}칸"
+            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · " + (hover.quality != 0 ? GoodsQuality.Clue(hover) : $"{hover.W}×{hover.H}칸")
             : "";
         float gw = bagView.grid.width;
+        while (info.fontSize > 11 && info.CalcSize(new GUIContent(line)).x > gw) info.fontSize--; // 근거 글이 길면 글자를 줄임
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 8, gw, 24), line, info);
         string help = Picking ? "클릭해서 고르기 · Esc 취소"
             : AnvilPanel.IsOpen ? "모루 위에 끌어 놓기=강화 · 우클릭=정리 · R 돌리기"
             : TradePanel.IsOpen ? "클릭=올리기 · 손님에게 끌기=판매 · 우클릭=정리"
                                 : "끌어서 옮기기 · 우클릭=정리 · R 돌리기 · Tab 닫기";
-        var helpStyle = new GUIStyle(info);
+        var helpStyle = new GUIStyle(info) { fontSize = 16 };
         while (helpStyle.fontSize > 11 && helpStyle.CalcSize(new GUIContent(help)).x > gw) helpStyle.fontSize--; // 창이 좁으면 글자를 줄여 다 보이게
         GUI.Label(new Rect(bagView.grid.x, bagView.grid.yMax + 34, gw, 24), help, helpStyle);
     }
@@ -442,7 +443,8 @@ public class InventoryWindow : MonoBehaviour
         // 그림과 칸의 긴 쪽이 다르면 돌려 놓은 물건
         if (icon != null) ItemVisual.DrawIcon(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), icon, alpha,
             icon.width > icon.height ? r.height > r.width + 1 : icon.height > icon.width && r.width > r.height + 1);
-        string mark = it.hiddenLevel ? "+?" : it.level > 0 ? $"+{it.level}" : it.recipe.type == ItemType.Material && it.count > 1 ? $"×{it.count}" : "";
+        string mark = it.hiddenLevel ? "+?" : it.level > 0 ? $"+{it.level}" : it.recipe.type == ItemType.Material && it.count > 1 ? $"×{it.count}" : it.quality > 0 ? "▲" : it.quality < 0 ? "▼" : "";
+        if (it.quality != 0) style = new GUIStyle(style) { normal = { textColor = it.quality > 0 ? new Color(0.55f, 1f, 0.55f) : new Color(1f, 0.5f, 0.45f) } };
         if (mark == "") return;
         var lr = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
         if (icon != null)

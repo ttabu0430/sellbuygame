@@ -46,7 +46,10 @@ public static class FirstDaysGuide
         public bool guest;                             // 특정 손님이 와야 시작하는 단계 (카운터가 비면 '다음 손님'을 가리킴)
     }
 
-    static bool IsSword(Item i) => i.recipe.name == "검" || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == "검");
+    // 첫 손님이 사러 오는 물건 (시작할 때 가방에 있음)
+    public static string FirstWant => Features.Weapons ? "검" : "여행용 망토";
+    static string FirstWantShort => Features.Weapons ? "검을" : "망토를"; // 대사용
+    static bool IsFirstWant(Item i) => i.recipe.name == FirstWant || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == FirstWant);
     static bool IsEnhanced(Item i) => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake;
     // 첫날 밤 강화 연습에 쓸 활: 강화 단계가 끝날 때까지 손님·도매·상점에 팔 수 없음 (팔아 버리면 밤에 강화할 무기가 없어 막힘)
     public static bool Reserved(Item i)
@@ -85,10 +88,10 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. 쓸 만한 검이 하나 필요하던 참이오.", "사장님, 유명하셨군요! 첫 손님이 검을 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", "'거래한다'를 누르거나 검을 손님에게 끌어다 놓으면 팔려요.\n바로 밑 -·+ 버튼이나 옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
-            goal = g => "'거래한다'를 누르거나 검을 손님에게 끌어다 놓아 팔기",
+            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n바로 밑 -·+ 버튼이나 옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
+            goal = g => $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓아 팔기",
             target = g => Ui("trade"),
-            item = IsSword,
+            item = IsFirstWant,
             ready = g => AtCounter != null,
             done = g => g.stats.counterSold > 0 || ClosedToday(g) }, // 못 팔고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 2
@@ -135,6 +138,7 @@ public static class FirstDaysGuide
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
         new Step { // 7 (MakeStep, 셋째 날)
+            off = !Features.Weapons,
             talk = new[] { "오늘은 만드는 걸 배워 볼까요?", "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?\n작업대에서 E를 눌러 하나 만들어 보세요." },
             goal = g => "작업대에서 E를 눌러 무기 만들기",
             target = g => InShop ? World<Workbench>() : NearestDoor(),
@@ -142,7 +146,7 @@ public static class FirstDaysGuide
             done = g => talkedStep == MakeStep && g.stats.crafted > craftAtTalk },
         new Step { // 8
             off = !Features.Travel,
-            talk = new[] { "생필품이나 무기는 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
+            talk = new[] { (Features.Weapons ? "생필품이나 무기는" : "생필품은") + " 문으로 나가 일반 상점에서 살 수 있어요.\n하나 사 보세요." },
             goal = g => "문으로 나가 일반 상점에서 물건 사기",
             target = StoreTarget,
             ready = g => !TradePanel.IsOpen,
@@ -182,6 +186,16 @@ public static class FirstDaysGuide
         {
             s.hintFake = true;
             SayAt("ask", "이제부터는 장물이나 가품을 파는 손님도 있어요.\n누가 가져올지 모르니 조심하세요!", "'물건 살펴보기'로 수상한 점이 있는지 볼 수 있어요.\n공짜지만 틀릴 때도 있어요.", $"확실히 알고 싶으면 저한테 감정을 부탁하세요.\n하루에 {SellCounter.AskPerDay}번까지 봐 드릴게요!");
+        }
+        if (!s.hintQuality && c != null && c.role == CustomerRole.Seller && c.offer != null && c.offer.qualityHidden)
+        {
+            s.hintQuality = true;
+            Say("음식이나 재료는 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 물건을 들고 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");
+        }
+        if (s.hintQuality && !s.hintWater && !Talking && counter.CanWaterTest(c))
+        {
+            s.hintWater = true;
+            Say("달걀과 후추는 겉이 멀쩡해도 속을 알 수 없어요.\n그럴 땐 물에 넣어 보면 돼요!", $"신선한 달걀은 가라앉고, 상한 달걀은 떠요.\n가짜를 섞은 후추는 물에서 부서지고요.\n대신 {GoodsQuality.WaterMinutes}분이 걸려요.");
         }
         if (!s.hintGuard && c != null && c.role == CustomerRole.Guard)
         {
@@ -450,7 +464,7 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판 · G 제작 안내서 · J 업적 · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판" + (Features.Weapons ? " · G 제작 안내서" : "") + " · J 업적 · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";

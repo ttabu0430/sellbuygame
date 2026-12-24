@@ -7,9 +7,10 @@ using UnityEngine.SceneManagement;
 public static class Features
 {
     public static readonly bool Opening = false;  // 오프닝 (편지 → 골목 → 드워프)
-    public static readonly bool Travel  = false;  // 뒷문으로 다른 장소 가기 (일반 상점·암시장·길드·도박장·격투장·경매장, 소문 손님)
+    public static readonly bool Travel  = false;  // 뒷문으로 다른 장소 가기 (길드 의뢰와 경매에 무기가 나오므로 Weapons도 켜야 함. 일반 상점·암시장·길드·도박장·격투장·경매장, 소문 손님)
     public static readonly bool Bedroom = false;  // 침실과 침대 (끄면 밤에 카운터에서 하루를 마침)
-    public static readonly bool Enhance = false;  // 모루 강화
+    public static readonly bool Enhance = false;  // 모루 강화 (Weapons도 켜야 함)
+    public static readonly bool Weapons = false;  // 무기와 작업대 제작. 켜기 전에 무기 파일을 되돌려 놓아야 함 (바탕화면 Game2_Unused_Assets/Weapons). 끄면 GameManager.weapons가 빈 목록
 
     // 스위치에 따라 켜고 끄는 씬 물건 (경로, 보일 때)
     static readonly (string path, bool on)[] Objects =
@@ -18,6 +19,7 @@ public static class Features
         ("BackDoor", Travel), ("Shop_Furniture/Prop_BackDoor", Travel), ("Places", Travel), ("Closed_Doors/BackDoor", !Travel),
         ("Annex", Bedroom), ("Shop_Furniture/Prop_Bed", Bedroom), ("Shop_Furniture/Prop_Doorway", Bedroom), ("Closed_Doors/Bedroom", !Bedroom),
         ("EnhanceAnvil", Enhance), ("Shop_Furniture/Prop_Anvil", Enhance),
+        ("Workbench", Weapons), ("Shop_Furniture/Prop_Workbench", Weapons),
     };
 
     // GameManager.Awake가 부름 (씬에 저장된 상태와 상관없이 스위치대로 맞춤)

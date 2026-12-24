@@ -58,7 +58,7 @@ static class ItemIconMaker
             foreach (var path in Directory.GetFiles(From, "*.prefab"))
             {
                 string file = Path.GetFileNameWithoutExtension(path);
-                if (file == "Hammer") continue; // 모루 망치는 물건이 아님
+                if (file == "Hammer" || file.EndsWith("Good") || file.EndsWith("Bad")) continue; // 모루 망치는 물건이 아님. 상태가 다른 모델은 앞모습이 같아서 원래 그림을 씀
                 var go = Add(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path)), scene);
                 File.WriteAllBytes($"{To}/{file}.png", Shoot(cam, light.transform, go, file));
                 Object.DestroyImmediate(go);

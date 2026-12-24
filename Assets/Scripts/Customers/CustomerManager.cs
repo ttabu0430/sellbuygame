@@ -299,7 +299,7 @@ public class CustomerManager : MonoBehaviour
         if (arriveNow) { arriveNow = false; c.ArriveNow(); }
     }
 
-    // ---- 첫날 손님 순서: ① 숙련 모험가가 '검'을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
+    // ---- 첫날 손님 순서: ① 숙련 모험가가 '검'(무기를 뺀 동안은 여행용 망토, FirstDaysGuide.FirstWant)을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
     // 시작 물건(검)이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
     static bool IsBase(Item i, string name) => i != null && (i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
     // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
@@ -338,7 +338,7 @@ public class CustomerManager : MonoBehaviour
         while (gm.firstDayStep < 3)
         {
             int s = gm.firstDayStep;
-            if (s == 0 && HasBase(gm, "검")) return "모험가";
+            if (s == 0 && HasBase(gm, FirstDaysGuide.FirstWant)) return "모험가";
             if (s == 1) return "모험가";
             gm.firstDayStep++; // 가진 게 없으면 건너뜀
         }
@@ -377,7 +377,7 @@ public class CustomerManager : MonoBehaviour
             for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.remark = ""; CustomerTypes.Setup(c, "모험가", gm, 0); }
             return;
         }
-        const string want = "검";
+        string want = FirstDaysGuide.FirstWant;
         c.role = CustomerRole.Buyer;
         c.offer = null;
         c.wantText = want;

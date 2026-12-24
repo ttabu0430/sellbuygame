@@ -188,6 +188,14 @@ public class Customer : MonoBehaviour
     int LimitPrice(Item item) => IsSellingSide ? Mathf.Max(1, Mathf.Min(minPrice, roomStart - RoomFor(roomStart)))
                                                : Mathf.Max(Mathf.FloorToInt(item.SellPrice * maxFactor), roomStart + RoomFor(roomStart));
 
+    // 물건의 흠을 찾아냄 (음식·재료 상태가 나쁨): 몰랐던 손님은 그만큼 더 물러섬. 값 얘기를 끝냈어도 다시 할 수 있음
+    public void FlawFound(float mul)
+    {
+        minPrice = Mathf.Max(1, Mathf.RoundToInt(minPrice * mul));
+        haggleClosed = false;
+        haggleCount = Mathf.Min(haggleCount, MaxHaggles - 1);
+    }
+
     public OfferResult TryOffer(Item item, int price, out string say)
     {
         say = "";

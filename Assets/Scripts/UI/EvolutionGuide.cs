@@ -51,6 +51,7 @@ public class EvolutionGuide : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null || GameManager.Instance == null) return;
+        if (!Features.Weapons) return; // 만들 무기가 없으면 보여 줄 것도 없음
         if (!kb.gKey.wasPressedThisFrame) return;
         if (IsOpen) { Close(); return; }
         // 다른 창이 열려 있을 땐 G로 열지 않음 (모루 화면에서는 열 수 있음)

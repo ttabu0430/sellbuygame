@@ -61,7 +61,7 @@ public class CounterGoods : MonoBehaviour
 
         var mouse = Mouse.current;
         var cam = Camera.main;
-        if (mouse == null || cam == null || Blocked) { if (held != null) Release(); heldBig = false; return; }
+        if (mouse == null || cam == null || Blocked || TradePanel.Inspecting) { if (held != null) Release(); heldBig = false; return; }
         Vector2 at = mouse.position.ReadValue();
 
         if (mouse.leftButton.wasPressedThisFrame && !OverUi(at))
@@ -137,7 +137,7 @@ public class CounterGoods : MonoBehaviour
     static Rect Grow(Rect r, float m) => new Rect(r.x - m, r.y - m, r.width + m * 2, r.height + m * 2);
 
     // 왼쪽 거래 패널, 오른쪽 가판대·인벤토리 위
-    static bool OverUi(Vector2 screen)
+    public static bool OverUi(Vector2 screen)
     {
         var gui = new Vector2(screen.x, Screen.height - screen.y) / UIScale.S;
         return gui.x < 20 + TradePanel.Width || InventoryWindow.Over(gui);

@@ -72,6 +72,9 @@ public static class CustomerTypes
         min = Mathf.Max(1, Mathf.RoundToInt(min * mul));
     }
 
+    // 게임에 무기가 있는가. 무기를 뺀 동안(Features.Weapons)에는 무기를 찾거나 팔던 손님이 생필품·보물을 찾거나 팖
+    static bool Arms(GameManager gm) => gm.weapons.Count > 0;
+
     public static readonly string[] Ranks = { "초보", "숙련", "베테랑" };
     static int RollRank() { float r = Random.value; return r < 0.5f ? 0 : r < 0.85f ? 1 : 2; }
 
@@ -123,6 +126,7 @@ public static class CustomerTypes
     // 이 손님이 값을 모르는 손님 인물이면 확률로 그렇게 설정 (설정했으면 true). 모험가는 이름 앞 실력을 떼고 비교
     static bool TryUnaware(Customer c, string type, GameManager gm)
     {
+        if (!Arms(gm)) return false; // 강화 단계를 모르는 무기를 파는 손님이라, 무기가 없으면 안 나옴
         string name = c.displayName ?? "";
         foreach (var r in Ranks) if (name.StartsWith(r + " ")) name = name.Substring(r.Length + 1);
         var def = System.Array.Find(Unaware, u => u.name == name);
@@ -206,6 +210,7 @@ public static class CustomerTypes
         SetupTrade(c, type, gm, rank);
         if (c.role != CustomerRole.Seller || c.offer == null) return;
         RollOrigin(c.typeName, c.offer, ref c.askPrice, ref c.minPrice, gm);
+        if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 음식·음료·재료의 상태
         if (rank < 0) AddMore(c, gm); // 첫날 튜토리얼 손님은 하나만
     }
 
@@ -246,7 +251,7 @@ public static class CustomerTypes
             {
                 if (Random.value < 0.35f)
                 {
-                    if (Random.value < 0.2f) { BuyWeapon(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "단검"); break; }
+                    if (Arms(gm) && Random.value < 0.2f) { BuyWeapon(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "단검"); break; }
                     BuyGoods(c, gm, 1.2f, 1.5f, 0.2f, 0.25f, "밧줄", "등불", "여행용 망토", "가죽 장화", "호밀빵", "치즈 조각", "말린 생선", "말린 고기", "사과", "사과주", "럼주", "보드카", "기름");
                     break;
                 }
@@ -259,7 +264,7 @@ public static class CustomerTypes
             {
                 if (Random.value < 0.7f)
                 {
-                    if (Random.value < 0.65f) BuyWeapon(c, gm, 1.2f, 1.5f, 0.3f, 0.2f, "검", "방패", "활");
+                    if (Arms(gm) && Random.value < 0.65f) BuyWeapon(c, gm, 1.2f, 1.5f, 0.3f, 0.2f, "검", "방패", "활");
                     else BuyGoods(c, gm, 1.15f, 1.4f, 0.3f, 0.2f, "여행용 망토", "가죽 장화", "털가죽");
                     break;
                 }
@@ -284,7 +289,7 @@ public static class CustomerTypes
                     var want = medal != null && Random.value < 0.5f ? medal : pool[Random.Range(0, pool.Count)];
                     Buyer(c, want.name, i => i.recipe == want, 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
                 }
-                else if (r < 0.8f)
+                else if (Arms(gm) && r < 0.8f)
                 {
                     // 절반은 사정이 있어 검이나 방패를 콕 집어 찾음 (Stories)
                     if (Random.value < 0.5f) BuyWeapon(c, gm, 1.3f, 1.8f, 0.5f, 0.3f, "검", "방패");
@@ -335,7 +340,7 @@ public static class CustomerTypes
     {
         if (Random.value < 0.5f)
         {
-            if (Random.value < WeaponBuyerChance * 2)
+            if (Arms(gm) && Random.value < WeaponBuyerChance * 2)
             {
                 Buyer(c, "아무 무기", i => i.recipe.type == ItemType.Weapon, 1.0f, 1.25f, 1.1f, 1.35f, 0.1f, 0.15f);
                 c.remark = "(첫 모험 준비 중)";
@@ -354,7 +359,7 @@ public static class CustomerTypes
     {
         if (Random.value < 0.5f)
         {
-            if (Random.value < 0.2f) { BuyGoods(c, gm, 1.1f, 1.4f, 0.2f, 0.2f, "밧줄", "등불", "여행용 망토", "가죽 장화", "훈제 고기", "말린 고기", "말린 생선", "럼주", "보드카"); return; } // 원정 채비
+            if (!Arms(gm) || Random.value < 0.2f) { BuyGoods(c, gm, 1.1f, 1.4f, 0.2f, 0.2f, "밧줄", "등불", "여행용 망토", "가죽 장화", "훈제 고기", "말린 고기", "말린 생선", "럼주", "보드카"); return; } // 원정 채비
             var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
             var cm = CustomerManager.Instance;
             if (Random.value < 0.5f && cm != null && cm.orders.Count < CustomerManager.MaxOrders && Random.value < OrderChance)
@@ -381,7 +386,7 @@ public static class CustomerTypes
     {
         if (Random.value < 0.6f)
         {
-            if (Random.value < 0.15f) { BuyGoods(c, gm, 1.3f, 1.6f, 0.4f, 0.3f, "털가죽", "여행용 망토", "가죽 장화"); return; }
+            if (!Arms(gm) || Random.value < 0.15f) { BuyGoods(c, gm, 1.3f, 1.6f, 0.4f, 0.3f, "털가죽", "여행용 망토", "가죽 장화"); return; }
             var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
             Buyer(c, w.name, i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == w.name, 1.5f, 2.0f, 1.05f, 1.2f, 0.4f, 0.3f);
             c.remark = "(장비 바꾸는 중)";
@@ -434,10 +439,21 @@ public static class CustomerTypes
     static Item SellerItem(Customer c, GameManager gm)
     {
         float r = Random.value;
+        if (!Arms(gm)) // 무기를 뺀 동안: 보물이 나올 확률은 그대로 두고, 무기 자리는 그 손님다운 생필품으로
+            switch (c.typeName)
+            {
+                case "농부": break; // 아래 목록 그대로
+                case "도적": return r < 0.35f ? Treasure(gm, null, 0, 2) : Goods(gm);
+                case "기사": return r < 0.25f ? Treasure(gm, null, 0, 2) : r < 0.4f ? Treasure(gm, "훈장", 0, 2) : GoodsNamed(gm, "여행용 망토", "가죽 장화", "털가죽", "와인");
+                case "귀족": return r < 0.45f ? Treasure(gm, null, 0, 2) : GoodsNamed(gm, "와인", "후추", "후추통", "설탕", "고급 와인");
+                default: // 모험가: 초보는 쓰던 생필품, 숙련은 원정에서 남은 것, 베테랑은 보물도 자주
+                    return c.rank == 0 ? Goods(gm) : r < (c.rank == 1 ? 0.15f : 0.5f) ? Treasure(gm, null, 0, c.rank)
+                         : GoodsNamed(gm, "털가죽", "럼주", "보드카", "여행용 망토", "가죽 장화", "등불", "밧줄", "말린 고기", "훈제 고기");
+            }
         switch (c.typeName)
         {
             case "농부": // 가끔 밭에서 나온 낡은 무기
-                return r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "치즈 조각", "와인", "소금", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기", "말린 고기", "밀가루", "꿀", "사과", "우유", "달걀", "버터", "사과주");
+                return Arms(gm) && r < 0.08f ? Weapon(gm, 0, 0) : GoodsNamed(gm, "호밀빵", "치즈 덩이", "치즈 조각", "와인", "소금", "소금 주머니", "리넨 천", "양털 담요", "장작 묶음", "훈제 고기", "말린 고기", "밀가루", "꿀", "사과", "우유", "달걀", "버터", "사과주");
             case "도적":
                 return r < 0.35f ? Treasure(gm, null, 0, 2) : r < 0.6f ? Weapon(gm, 0, 3) : r < 0.8f ? Weapon(gm, 0, 2) : Goods(gm);
             case "기사":
@@ -464,6 +480,7 @@ public static class CustomerTypes
             int ask = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(c.askLo, c.askHi)));
             int min = Mathf.Max(1, Mathf.RoundToInt(ask * Random.Range(c.minLo, c.minHi)));
             RollOrigin(c.typeName, item, ref ask, ref min, gm);
+            GoodsQuality.Roll(item, ref ask, ref min, gm);
             c.more.Add(new Customer.Lot { item = item, ask = ask, min = min });
         }
     }

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 첫 목표: 첫 임대료 날(10월 23일)까지 매일 작은 목표 하나를 왼쪽 위에 보여 줌
-// 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 / 4~22일: 첫 임대료 모으기
+// 2일: 오늘 50 G 남기기 / 3일: 무기를 만들어 팔기 (무기를 뺀 동안은 없음) / 4~22일: 첫 임대료 모으기
 // 이루면 한 번 알려 줌 (보상 없음. 첫 임대료 목표는 여러 날 이어지므로 게임에서 한 번만). 1일은 튜토리얼이 할 일을 알려 주므로 없음
 public static class DailyGoals
 {
@@ -20,7 +20,7 @@ public static class DailyGoals
             int net = gm.dayStartGold >= 0 ? gm.gold - gm.dayStartGold : 0;
             return ($"오늘 {Money.T(DayProfitGoal)} 남기기 (지금 {(net >= 0 ? "+" : "")}{Money.T(net)})", net >= DayProfitGoal);
         }
-        if (gm.day == 3)
+        if (gm.day == 3 && Features.Weapons)
         {
             bool crafted = gm.stats.crafted > gm.dayCraftBase, sold = gm.dayWeaponSold > 0;
             return ($"무기를 만들어 팔기 (만들기 {(crafted ? "완료" : "아직")} · 무기 팔기 {(sold ? "완료" : "아직")})", crafted && sold);

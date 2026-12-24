@@ -69,9 +69,10 @@ public class Achievements : MonoBehaviour
 
     // 빼 둔 기능으로만 이룰 수 있는 업적은 창에서 숨김 (Features)
     static readonly string[] EnhanceIds = { "enh5", "enh7", "enh10", "shatter1", "shatter20" };
+    static readonly string[] WeaponIds = { "craft1", "craft50", "sell5" };
     static readonly string[] TravelIds = { "smug5", "auc1", "auc10", "arena5", "dice1k", "guild10", "rank1", "rank2", "rank3" };
     static readonly List<Def> Shown = All.FindAll(a =>
-        (Features.Enhance || System.Array.IndexOf(EnhanceIds, a.id) < 0) && (Features.Travel || System.Array.IndexOf(TravelIds, a.id) < 0));
+        (Features.Enhance || System.Array.IndexOf(EnhanceIds, a.id) < 0) && (Features.Weapons || System.Array.IndexOf(WeaponIds, a.id) < 0) && (Features.Travel || System.Array.IndexOf(TravelIds, a.id) < 0));
 
     static bool Got(GameManager gm, string id) => gm.stats.achieved != null && gm.stats.achieved.Contains(id);
 

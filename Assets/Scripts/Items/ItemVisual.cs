@@ -121,7 +121,8 @@ public static class ItemVisual
         var file = FileOf(item);
         if (file != null)
         {
-            var model = Resources.Load<GameObject>("Items/" + file);
+            var model = item.quality != 0 ? Resources.Load<GameObject>("Items/" + file + GoodsQuality.ModelTag(item)) : null; // 뒤나 밑에 흔적이 있는 모델
+            if (model == null) model = Resources.Load<GameObject>("Items/" + file);
             if (model != null)
             {
                 var placed = Object.Instantiate(model, top, Quaternion.Euler(0, yaw, 0)); // 원점이 바닥이라 윗면에 그대로 놓음
