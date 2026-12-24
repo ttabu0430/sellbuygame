@@ -48330,7 +48330,7 @@ MonoBehaviour:
   spot: {fileID: 952521332}
   entrance: {x: 13, y: 0, z: -7}
   pawnReturnChance: 0.7
-  displayBuyerChance: 1
+  displayBuyerChance: 0.4
   characterChance: 0.25
   rumors:
   - place: "\uB3C4\uBC15\uC7A5"

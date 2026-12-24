@@ -13,7 +13,7 @@ public class CustomerManager : MonoBehaviour
     public const int PawnDaysMin = 2, PawnDaysMax = 4;   // 며칠 뒤에 찾으러 오는지
     public const int MaxPawns = 3;                       // 한 번에 맡을 수 있는 물건 수 (꽉 차면 전당 손님이 안 옴)
     [Range(0, 1)] public float pawnReturnChance = 0.7f;  // 전당 손님이 찾으러 올 확률
-    [Range(0, 1)] public float displayBuyerChance = 0.6f; // 진열품이 있을 때 그걸 사러 오는 손님 확률
+    [Range(0, 1)] public float displayBuyerChance = 0.4f; // 진열품이 있을 때 그걸 사러 오는 손님 확률
 
     // 소문 손님: 정해진 날짜부터 가게에 와서 처음 듣는 장소를 알려 줌. 이야기를 들어야 그 장소에 갈 수 있음
     // 하루에 한 번, 그날 첫 손님으로 옴. 돌려보내면 다음 날 또 옴
@@ -276,6 +276,7 @@ public class CustomerManager : MonoBehaviour
         }
 
         DayEvents.ApplyToCustomer(c, GameManager.Instance); // 축제 날이면 사는 손님 값 올림
+        CustomerTypes.TellStory(c, gm); // 찾는 물건이 다 정해진 뒤에 사정 대사
         c.patience = Customer.PatienceFor(c); // 기다려 주는 시간
 
         // 말풍선

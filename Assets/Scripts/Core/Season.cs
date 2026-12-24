@@ -5,6 +5,7 @@ using UnityEngine;
 //   · 겨울 시세: 옷감(담요·리넨·망토·장화·털가죽)·음식(빵·소금·치즈·포도주·훈제 고기·말린 생선)·양초·기름·장작의 시세가 단계별로 오름 (11월 21일 +10% · 12월 1일 +15% · 12월 16일 +20%. 손님 값·상점 값 모두, WinterMul)
 //   · 모험가·농부·도적 일부가 겨울 물건을 사러 와서, 오른 시세보다 조금 더 쳐 줌
 // - 11월 21일 아침에 조수가 한 번 알려 주고, 겨울 동안 화면 위쪽에 '초겨울 · 겨울 시세'가 보임
+// - 지금은 Features.Season으로 꺼 둠: 1년 내내 시세·손님·대사가 같음
 public static class Season
 {
     // 겨울에 많이 찾는 물건 (GameManager.goods 이름)
@@ -56,7 +57,7 @@ public static class Season
         }
     }
 
-    public static bool IsWinter(int day) { var d = Calendar.ToDate(day); return (d.month == 11 && d.date >= WinterStartDate) || d.month == 12 || d.month == 1 || d.month == 2; }
+    public static bool IsWinter(int day) { if (!Features.Season) return false; var d = Calendar.ToDate(day); return (d.month == 11 && d.date >= WinterStartDate) || d.month == 12 || d.month == 1 || d.month == 2; }
 
     public static bool IsWinterGood(ItemRecipe r) => r != null && System.Array.IndexOf(WinterGoods, r.name) >= 0;
 
@@ -67,7 +68,7 @@ public static class Season
     public static string OnMorning(GameManager gm)
     {
         var d = Calendar.ToDate(gm.day);
-        if (d.month == 11 && d.date == WinterStartDate)
+        if (Features.Season && d.month == 11 && d.date == WinterStartDate)
             return $"{FirstDaysGuide.AssistantName}: 날이 확 추워졌어요, 이제 겨울이에요!\n옷감·음식·양초·기름·장작 값이 오르기 시작했어요.\n더 추워지면 더 오를 거예요.\n겨울 물건을 찾는 손님도 늘 거예요.";
         return null;
     }

@@ -50,6 +50,7 @@ public class Customer : MonoBehaviour
     public string displayName; // 화면에 보이는 이름 (변장하면 종류와 다름)
     public string remark = ""; // 말풍선 끝 한마디 (예: 급처분!)
     public string pitch;       // 카운터에 도착하면 한 번 하는 말 (값을 모르는 손님의 능청스러운 한마디)
+    public string story;       // 사는 손님의 첫마디: 사정과 찾는 물건 (CustomerTypes.TellStory. 없으면 "○○ 있어요?")
     [System.NonSerialized] public bool preferBag; // 사 갈 물건을 고를 때 강화한 것·인벤토리 것을 먼저 (둘째 날 튜토리얼 손님: 어젯밤 강화한 무기)
     public float walkSpeed = 5f; // 입구에서 카운터까지 약 8.5m → 1.7초 (2.5일 땐 3.4초라 답답했음)
 
@@ -294,6 +295,7 @@ public class Customer : MonoBehaviour
     string Greeting() => role switch
     {
         CustomerRole.Seller when offer != null => $"{offer.Name}, 사 주실래요?",
+        CustomerRole.Buyer when !string.IsNullOrEmpty(story) => story,
         CustomerRole.Buyer when !string.IsNullOrEmpty(wantText) => $"{wantText} 있어요?",
         CustomerRole.Pawn => "이걸 맡기고 돈 좀 빌릴 수 있을까요?",
         _ => null,
