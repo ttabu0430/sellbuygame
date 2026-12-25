@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // 튜토리얼: 드워프의 조수가 한 단계씩 알려 줌
 // - 새 단계가 되면 화면 아래 대화 상자에 조수의 말이 나오고, 다 읽을 때까지 게임이 멈춤 (클릭·Space·Enter·E로 넘김)
@@ -73,7 +72,7 @@ public static class FirstDaysGuide
     // 팔거나 맡기러 온 손님이 있는데 아직 물건을 내 쪽으로 안 가져옴
     static bool NotTaken => AtCounter != null && (AtCounter.role == CustomerRole.Seller || AtCounter.role == CustomerRole.Pawn) && AtCounter.offer == null;
 
-    public const string Guest = "[손님]"; // 대화 줄 앞에 붙이면 조수 대신 카운터의 손님이 말함
+    public const string Guest = "[손님]"; // 대화 줄 앞에 붙이면 조수 대신 카운터의 손님이 말함 (두 줄까지: 세 줄이면 말풍선이 손님 이름에 닿음)
     public const int PawnStep = 6; // 전당 손님 단계 (SellCounter가 이 단계에 맡은 물건은 꼭 찾으러 오게 함)
 
     // 첫날: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화(돌려받기까지) → 잠
@@ -88,7 +87,7 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
+            talk = new[] { Guest + "저기... 어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
             goal = g => $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓아 팔기",
             target = g => Ui("trade"),
             item = IsFirstWant,
@@ -354,9 +353,7 @@ public static class FirstDaysGuide
             {
                 Time.timeScale = 0f; // 일시정지 메뉴를 닫으면 1로 돌아가므로 매번 다시 멈춤
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-                var kb = Keyboard.current;
-                if (kb != null && Time.unscaledTime - talkStart > 0.25f &&
-                    (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) NextPage();
+                if (Time.unscaledTime - talkStart > 0.25f && Keys.Next.Down) NextPage();
             }
             return;
         }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // 가게 평판 3가지 (0~100). C 키로 평판 창을 열고 닫음
 // - 신뢰: 마을 사람들이 이 가게를 믿는 정도. 정직한 값, 전당 약속, 이웃 돕기로 오르고 바가지·가짜·범죄로 떨어짐
@@ -96,10 +95,9 @@ public class Reputation : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb == null || PauseMenu.IsOpen) return;
+        if (PauseMenu.IsOpen) return;
         if (OpeningCutscene.Playing || WeeklyBill.IsOpen) return; // 오프닝·정산 위에는 안 열림
-        if (kb.cKey.wasPressedThisFrame && !InventoryWindow.Dragging) open = !open; // 끌던 물건이 손에 붙은 채 숨지 않게
+        if (Keys.Fame.Down && !InventoryWindow.Dragging) open = !open; // 끌던 물건이 손에 붙은 채 숨지 않게
     }
 
     void OnGUI()

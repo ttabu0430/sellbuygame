@@ -63,11 +63,19 @@ public class NearLabel : MonoBehaviour
         t.position = toCam.sqrMagnitude > 0.0001f ? near + toCam.normalized * 0.05f : near;
         Vector3 dir = t.position - c; dir.y = 0;
         if (dir.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(dir);
+
+        // 화면 글자와 겹치는 동안은 숨김: 가운데의 조준점·[E] 안내·알림 글(차례로 8·60·155 아래까지), 튜토리얼의 아래쪽 안내 상자
+        var gm = GameManager.Instance;
+        float s = UIScale.S, x = Screen.width / 2f - 350 * s, w = 700 * s;
+        float low = (gm.Message != "" ? 155 : gm.prompt != "" ? 60 : 8) * s;
+        var r = CounterGoods.ScreenRect(text.gameObject); // 왼쪽 아래가 0,0
+        if (r.Overlaps(new Rect(x, Screen.height / 2f - low, w, low + 8 * s)) ||
+            !FirstDaysGuide.Done(gm) && r.Overlaps(new Rect(x, 0, w, 140 * s))) textRenderer.enabled = false;
     }
 
     void OnDestroy() { if (text != null) Destroy(text.gameObject); }
 
     static bool AnyWindowOpen() =>
         TradePanel.IsOpen || AnvilPanel.IsOpen || InventoryWindow.IsOpen || TravelMenu.IsOpen ||
-        PauseMenu.IsOpen || PanelStation.Current != null;
+        PauseMenu.IsOpen || WeeklyBill.IsOpen || PanelStation.Current != null;
 }

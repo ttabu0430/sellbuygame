@@ -307,12 +307,11 @@ public class TradePanel : MonoBehaviour
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
         if (!IsOpen || Time.frameCount <= openFrame + 1 || Time.frameCount <= talkFrame + 1) return; // 카운터에서 E로 연 순간·조수 말을 E로 넘긴 순간엔 안 눌리게
         if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || InventoryWindow.Picking) return;
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null || counter == null) return;
+        if (counter == null) return;
         var c = counter.Ready();
         if (c == null) return;
-        if (kb.eKey.wasPressedThisFrame) Trade(c);
-        else if (kb.qKey.wasPressedThisFrame && counter.RefuseLabel(c) != null) counter.AltInteract();
+        if (Keys.Trade.Down) Trade(c);
+        else if (Keys.Refuse.Down && counter.RefuseLabel(c) != null) counter.AltInteract();
     }
 
     // 금화 칸·은화 칸에서 손님 값과 다른 값을 불러 둔 상태면 그 값 (아니면 null). '거래한다'가 이 값으로 바뀜
@@ -372,6 +371,7 @@ public class TradePanel : MonoBehaviour
             AddAsk(gold, e.delta.y < 0 ? 1 : -1);
             e.Use();
         }
+        if (e.type == EventType.Repaint && GUI.enabled && r.Contains(e.mousePosition)) AddAsk(gold, (Keys.Raise.Down ? 1 : 0) - (Keys.Lower.Down ? 1 : 0));
         var color = gold ? new Color(1f, 0.82f, 0.35f) : new Color(0.86f, 0.9f, 0.96f);
         GUI.color = new Color(color.r, color.g, color.b, 0.12f);
         GUI.DrawTexture(r, Texture2D.whiteTexture);
@@ -620,7 +620,9 @@ public class TradePanel : MonoBehaviour
         if (item == null || (c.role == CustomerRole.Buyer && !c.Accepts(item))) return;
         var icon = ItemVisual.IconOf(item);
         if (icon == null) return;
-        var box = new Rect(panel.xMax + 10, panel.y, 170, 288);
+        var gm = GameManager.Instance;
+        bool arrow = !FirstDaysGuide.Done(gm) && FirstDaysGuide.CurrentTarget(gm).ui == "trade"; // 튜토리얼 화살표가 거래 버튼을 가리킬 때는 그 자리만큼 비켜 놓음
+        var box = new Rect(panel.xMax + (arrow ? 60 : 10), panel.y, 170, 288);
         GUI.color = new Color(0, 0, 0, 0.8f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         var pic = new Rect(box.x + 10, box.y + 38, box.width - 20, 210);

@@ -54,7 +54,7 @@ public class WeeklyBill : MonoBehaviour
         {
             int need = gm.debt + RentFor(FirstPayDay);
             FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
-                $"임대료 {Money.T(RentFor(FirstPayDay))}" + (gm.debt > 0 ? $"에 밀린 돈 {Money.Say(gm.debt)}까지 모두 {Money.T(need)}" : "") + "가 필요해요.",
+                $"임대료 {Money.Say(RentFor(FirstPayDay))}" + (gm.debt > 0 ? $"에 밀린 돈 {Money.Say(gm.debt)}까지 모두 {Money.Say(need)}" : "") + "가 필요해요.",
                 gm.gold >= need ? $"지금 {Money.T(gm.gold)} 있으니까 충분해요!" : $"지금 {Money.Say(gm.gold)}라서, {Money.Say(need - gm.gold)}쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
         }
         bool rent = IsRentDay(gm.day), tax = IsTaxDay(gm.day);

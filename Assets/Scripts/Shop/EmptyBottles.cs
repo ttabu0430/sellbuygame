@@ -62,7 +62,7 @@ public class EmptyBottles : MonoBehaviour
     Vector3 Slot(int i)
     {
         Vector3 top = CounterGoods.Top(counter), f = CoinPay.Forward(top, null);
-        return top + f * (0.83f - i / 3 * 0.24f) + Vector3.up * (i < 3 ? 0.07f : 0.02f) + Vector3.Cross(Vector3.up, f) * (0.6f + i % 3 * 0.24f);
+        return top + f * (0.83f - i / 3 * 0.24f) + Vector3.up * (i < 3 ? 0.07f : 0.02f) + Vector3.Cross(Vector3.up, f) * (0.55f + i % 3 * 0.2f); // 셋째 병까지 가판대 창에 안 가리게
     }
 
     void Update()

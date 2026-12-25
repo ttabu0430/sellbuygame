@@ -16,6 +16,7 @@ public class PlayerController : MonoBehaviour
     CharacterController cc;
     float pitch;
     float verticalVel;
+    int busyFrame = -9; // 창·대화가 떠 있던 마지막 프레임
 
     void Start()
     {
@@ -61,9 +62,10 @@ public class PlayerController : MonoBehaviour
         if (OpeningCutscene.Playing || FirstDaysGuide.Talking || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || TravelMenu.IsOpen || InventoryWindow.IsOpen || InventoryWindow.Docked || WeeklyBill.IsOpen || PanelStation.Current != null)
         {
             GameManager.Instance.prompt = "";
+            busyFrame = Time.frameCount;
             return;
         }
-        if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+        if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) { LockCursor(true); busyFrame = Time.frameCount; }
 
         // 시점
         if (Cursor.lockState == CursorLockMode.Locked)
@@ -76,10 +78,10 @@ public class PlayerController : MonoBehaviour
 
         // 이동
         Vector2 m = Vector2.zero;
-        if (kb.wKey.isPressed) m.y += 1;
-        if (kb.sKey.isPressed) m.y -= 1;
-        if (kb.dKey.isPressed) m.x += 1;
-        if (kb.aKey.isPressed) m.x -= 1;
+        if (Keys.Forward.Held) m.y += 1;
+        if (Keys.Back.Held) m.y -= 1;
+        if (Keys.Right.Held) m.x += 1;
+        if (Keys.Left.Held) m.x -= 1;
         Vector3 move = (transform.forward * m.y + transform.right * m.x).normalized * moveSpeed;
         verticalVel = cc.isGrounded ? -1f : verticalVel - 9.81f * Time.deltaTime;
         move.y = verticalVel;
@@ -96,8 +98,8 @@ public class PlayerController : MonoBehaviour
             Target = target;
             if (target != null)
             {
-                if (kb.eKey.wasPressedThisFrame) target.Interact();
-                if (kb.qKey.wasPressedThisFrame) target.AltInteract();
+                if (Keys.Use.Down && Time.frameCount > busyFrame + 1) target.Interact(); // 창·대화를 닫은 그 누름으로는 안 쓰게
+                if (kb.qKey.wasPressedThisFrame) target.AltInteract(); // Q·F는 꺼 둔 일반 상점·작업대에서만 씀
                 if (kb.fKey.wasPressedThisFrame) target.Haggle();
                 gm.prompt = target.GetPrompt();
             }

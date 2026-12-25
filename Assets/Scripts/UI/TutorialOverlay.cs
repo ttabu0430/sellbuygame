@@ -138,7 +138,7 @@ public class TutorialOverlay : MonoBehaviour
         var cam = Camera.main;
         if (cam == null) return;
 
-        Vector3 sp = cam.WorldToScreenPoint(t.world.Value + Vector3.up * 1.4f);
+        Vector3 sp = cam.WorldToScreenPoint(t.world.Value + Vector3.up * 0.75f); // 더 높으면 카운터 너머 손님의 이름을, 더 낮으면 조준점과 [E] 안내를 가림
         float s = UIScale.S;
         var p = new Vector2(sp.x / s, (Screen.height - sp.y) / s);
         const float m = 70;

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // 타이틀 화면: 새 게임 / 이어하기 / 환경설정 / 종료
-// 환경설정은 아직 빈 화면 (항목을 정하면 여기에 넣음)
+// 환경설정은 일시정지 메뉴와 같은 화면 (SettingsMenu)
 public class TitleScreen : MonoBehaviour
 {
     public string gameTitle = "제목 미정";
@@ -22,6 +22,12 @@ public class TitleScreen : MonoBehaviour
     void OnGUI()
     {
         UIScale.Apply(); // 1920×1080 기준으로 그리고 화면 크기에 맞춤
+        if (settings)
+        {
+            if (SettingsMenu.Draw() || Event.current.type == EventType.Repaint && Keys.Menu.Down && !SettingsMenu.Busy) settings = false;
+            UIScale.Reset();
+            return;
+        }
         float cx = UIScale.W / 2f;
 
         var titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 72, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
@@ -44,19 +50,6 @@ public class TitleScreen : MonoBehaviour
             if (GUI.Button(new Rect(cx - cw / 2, y, cw, h), "튜토리얼과 함께 시작", button)) StartNew(false);
             if (GUI.Button(new Rect(cx - cw / 2, y + (h + gap), cw, h), "튜토리얼 없이 시작", button)) StartNew(true);
             if (GUI.Button(new Rect(cx - cw / 2, y + (h + gap) * 2, cw, h), "뒤로", button)) choosingNew = false;
-            UIScale.Reset();
-            return;
-        }
-
-        if (settings)
-        {
-            // 환경설정 (빈 틀)
-            var head = new GUIStyle(GUI.skin.label) { fontSize = 36, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            head.normal.textColor = new Color(1f, 0.85f, 0.45f);
-            GUI.Box(new Rect(cx - 300, y - 40, 600, 330), "");
-            GUI.Label(new Rect(cx - 300, y - 20, 600, 50), "환경설정", head);
-            GUI.Label(new Rect(cx - 300, y + 60, 600, 40), "아직 설정할 항목이 없어요", subStyle);
-            if (GUI.Button(new Rect(cx - w / 2, y + 200, w, h), "뒤로", button)) settings = false;
             UIScale.Reset();
             return;
         }

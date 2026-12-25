@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // 업적. J 키로 창을 열고 닫음
 // - 업적: 게임 전체 (장사·제작·강화·평판·뒷골목·장소·길드·인물). 달성하면 작은 골드 보상
@@ -115,8 +114,7 @@ public class Achievements : MonoBehaviour
         var gm = GameManager.Instance;
         if (gm == null) return;
 
-        var kb = Keyboard.current;
-        if (kb != null && kb.jKey.wasPressedThisFrame)
+        if (Keys.Feats.Down)
         {
             if (IsOpen) Close();
             else if (!OpeningCutscene.Playing && !PauseMenu.IsOpen && !TravelMenu.IsOpen && !WeeklyBill.IsOpen && PanelStation.Current == null && !TradePanel.IsOpen && !EvolutionGuide.IsOpen) Open();
@@ -159,7 +157,8 @@ public class Achievements : MonoBehaviour
         // 달성 알림 (화면 위쪽 가운데, 창보다 위에)
         if (Time.unscaledTime < toastUntil && current.head != null)
         {
-            var r = new Rect((UIScale.W - 640) / 2, 6, 640, 82); // 맨 위: 업적·안내서 창 제목을 가리지 않게
+            var r = TradePanel.IsOpen ? new Rect(UIScale.W - 432, 6, 412, 82) // 거래 중: 가운데는 손님 말풍선 자리라 오른쪽 가판대 창 위에
+                : new Rect((UIScale.W - 640) / 2, 6, 640, 82); // 맨 위: 업적·안내서 창 제목을 가리지 않게
             GUI.color = new Color(0.1f, 0.08f, 0.02f, 0.92f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = Color.white;

@@ -73,10 +73,9 @@ public class InventoryWindow : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb == null || PauseMenu.IsOpen || TravelMenu.IsOpen || FirstDaysGuide.Talking) return;
-        if ((kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame) && !Docked && !Blocked) SetOpen(!IsOpen); // Tab·I로 열고 닫음. 영업·모루 화면에선 항상 열려 있음
-        if ((Docked || IsOpen) && dragging != null && kb.rKey.wasPressedThisFrame) dragRotated = !dragRotated;
+        if (PauseMenu.IsOpen || TravelMenu.IsOpen || FirstDaysGuide.Talking) return;
+        if (Keys.Bag.Down && !Docked && !Blocked) SetOpen(!IsOpen); // Tab·I로 열고 닫음. 영업·모루 화면에선 항상 열려 있음
+        if ((Docked || IsOpen) && dragging != null && Keys.Turn.Down) dragRotated = !dragRotated;
     }
 
     // 오프닝 중이거나 이 창들이 떠 있으면 Tab·I가 안 먹음
@@ -304,15 +303,15 @@ public class InventoryWindow : MonoBehaviour
 
         if (menuOpen) return; // 오른쪽 클릭 메뉴가 떠 있으면 메뉴만 (DrawMenu)
         int at = ViewAt(views, mouse);
-        // 오른쪽 클릭: 창 위 어디서든 메뉴 (정리하기, 물건 위면 돌리기도)
-        if (at >= 0 && e.type == EventType.MouseDown && e.button == 1)
+        // 오른쪽 클릭이나 더 넣은 키: 창 위 어디서든 메뉴 (정리하기, 물건 위면 돌리기도)
+        if (at >= 0 && (e.type == EventType.MouseDown && e.button == 1 || e.type == EventType.Repaint && Keys.Sort.Down))
         {
             var mv = views[at];
             menuOpen = true;
             menuPos = mouse;
             menuList = mv.list;
             menuItem = mv.grid.Contains(mouse) ? gm.ItemAt((int)((mouse.x - mv.grid.x) / mv.cell), (int)((mouse.y - mv.grid.y) / mv.cell), null, mv.list) : null;
-            e.Use();
+            if (e.isMouse) e.Use();
             return;
         }
         if (at < 0 || !views[at].grid.Contains(mouse)) return;

@@ -69,7 +69,7 @@ public class Bed : PanelStation
     void Row(ref float y, float x, float w, string label, string value)
     {
         GUI.Label(new Rect(x + 10, y, 240, 32), $"<color=#ccc>{label}</color>", Label(19));
-        GUI.Label(new Rect(x + 250, y, w - 260, 32), value, Label(20));
+        GUI.Label(new Rect(x + 200, y, w - 210, 32), value, Label(20)); // 금액이 세 자리여도 한 줄에 들어가게
         y += 38;
     }
 

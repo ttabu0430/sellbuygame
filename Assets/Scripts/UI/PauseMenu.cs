@@ -1,14 +1,14 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Esc 일시정지 메뉴: 계속하기 / 저장 / 불러오기 / 타이틀로 / 종료
+// Esc 일시정지 메뉴: 계속하기 / 저장 / 불러오기 / 환경설정 / 타이틀로 / 종료
 // 저장·불러오기 화면 맨 위 칸은 자동 저장 칸: 불러오기만 되고 직접 덮어쓸 수 없음
 public class PauseMenu : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
     public string titleScene = "Title";
 
-    enum Page { Main, Save, Load }
+    enum Page { Main, Save, Load, Settings }
     Page page;
     int confirmSlot = -1; // 확인 창을 띄운 칸 (-1이면 없음)
     string notice = "";
@@ -20,8 +20,7 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+        if (!Keys.Menu.Down || SettingsMenu.Busy) return;
         if (OpeningCutscene.Playing || OpeningCutscene.EndedFrame == Time.frameCount) return; // 오프닝 중 Esc는 건너뛰기 (OpeningCutscene)
         // 제작 안내서가 열려 있으면 Esc는 안내서만 닫음
         if (EvolutionGuide.IsOpen) { EvolutionGuide.Close(); return; }
@@ -38,7 +37,7 @@ public class PauseMenu : MonoBehaviour
         if (!IsOpen && AnvilPanel.IsOpen && AnvilPanel.Instance != null) { AnvilPanel.Instance.Back(); return; }
         // 시설 창(주사위·경매·격투장)도 마찬가지
         if (!IsOpen && PanelStation.Current != null) { PanelStation.Current.Close(); return; }
-        // 저장·불러오기 화면에서는 한 단계씩 뒤로
+        // 저장·불러오기·환경설정 화면에서는 한 단계씩 뒤로
         if (IsOpen && confirmSlot >= 0) { confirmSlot = -1; return; }
         if (IsOpen && page != Page.Main) { page = Page.Main; return; }
         SetOpen(!IsOpen);
@@ -58,8 +57,10 @@ public class PauseMenu : MonoBehaviour
 
     void OnGUI()
     {
-        if (!IsOpen) return;
         GUI.depth = -10; // HUD보다 위에 그리기
+        var e = Event.current;
+        if (e.type == EventType.MouseDown && e.button > 1) e.Use(); // GUI 버튼은 휠·옆 버튼으로도 눌림: 키로 넣은 마우스 버튼이 창의 버튼까지 누르지 않게
+        if (!IsOpen) return;
 
         // 반투명 배경
         GUI.color = new Color(0, 0, 0, 0.6f);
@@ -68,6 +69,7 @@ public class PauseMenu : MonoBehaviour
 
         UIScale.Apply();
         if (page == Page.Main) DrawMain();
+        else if (page == Page.Settings) { if (SettingsMenu.Draw()) page = Page.Main; }
         else DrawSlots(page == Page.Save);
         UIScale.Reset();
     }
@@ -89,6 +91,9 @@ public class PauseMenu : MonoBehaviour
         y += h + gap;
 
         if (GUI.Button(new Rect(cx - w / 2, y, w, h), "불러오기", button)) { page = Page.Load; notice = ""; ReadSlots(); }
+        y += h + gap;
+
+        if (GUI.Button(new Rect(cx - w / 2, y, w, h), "환경설정", button)) page = Page.Settings;
         y += h + gap;
 
         if (GUI.Button(new Rect(cx - w / 2, y, w, h), "타이틀로", button))
