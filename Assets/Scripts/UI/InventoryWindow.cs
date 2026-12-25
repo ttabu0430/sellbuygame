@@ -113,7 +113,7 @@ public class InventoryWindow : MonoBehaviour
     {
         GUI.depth = 0; // 튜토리얼 대화(TutorialOverlay)보다 아래
         var gm = GameManager.Instance;
-        if (gm == null || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
+        if (gm == null || PauseMenu.IsOpen || TravelMenu.IsOpen || Reputation.IsOpen) return; // 평판 창과 자리가 겹쳐서 그동안 숨김
 
         UIScale.Apply(); // 1920×1080 기준 좌표로 그림
         float sw = UIScale.W, sh = UIScale.H;

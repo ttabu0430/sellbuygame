@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 41b6dee5ca220794e80de15a377af12f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: a4d04ec04888ebe4ea8126bb9aea7bd3, type: 2}
+      objectReference: {fileID: 2100000, guid: 9d2bd59b4a59a0c4e9c0f422745b509a, type: 2}
     - target: {fileID: 919132149155446097, guid: 41b6dee5ca220794e80de15a377af12f, type: 3}
       propertyPath: m_Name
       value: Sign_01_Plank

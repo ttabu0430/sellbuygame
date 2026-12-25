@@ -99,7 +99,7 @@ public class Reputation : MonoBehaviour
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsOpen) return;
         if (OpeningCutscene.Playing || WeeklyBill.IsOpen) return; // 오프닝·정산 위에는 안 열림
-        if (kb.cKey.wasPressedThisFrame) open = !open;
+        if (kb.cKey.wasPressedThisFrame && !InventoryWindow.Dragging) open = !open; // 끌던 물건이 손에 붙은 채 숨지 않게
     }
 
     void OnGUI()

@@ -21,7 +21,7 @@ public class HudMessage : MonoBehaviour
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
         if (windowOpen)
         {
-            const float w = 900;
+            float w = Reputation.IsOpen ? Mathf.Min(900, sw - 1200) : 900; // 평판 창(오른쪽 590)은 안 가리게
             float h = style.CalcHeight(new GUIContent(msg), w - 40) + 16;
             // 인벤토리 창이면 그 창 바로 아래 (창 제목을 가리지 않게), 다른 창이면 위쪽 할 일 안내 바로 아래
             float y = 150;

@@ -35,7 +35,8 @@ public static class UIScale
         return usePpp;
     }
 
-    public static void Apply()
+    // k: 이 창만 통째로 더 줄이거나 키울 때 (그 안에서는 화면 좌표를 k로 나눠 씀. W·H는 그대로)
+    public static void Apply(float k = 1)
     {
         if (CanUsePpp())
         {
@@ -43,7 +44,7 @@ public static class UIScale
             {
                 if (pushed) { try { pop.Invoke(null, null); } catch { } pushed = false; } // 다른 창이 오류로 Reset을 못 했어도 계속 씀
                 else before = (float)ppp.GetValue(null);
-                float s = S;
+                float s = S * k;
                 ppp.SetValue(null, s * before);
                 push.Invoke(null, new object[] { Matrix4x4.identity, Matrix4x4.Scale(new Vector3(s, s, 1)), new Rect(0, 0, 100000, 100000) });
                 pushed = true;
@@ -52,7 +53,7 @@ public static class UIScale
             }
             catch { usePpp = false; }
         }
-        GUI.matrix = Matrix4x4.Scale(new Vector3(S, S, 1));
+        GUI.matrix = Matrix4x4.Scale(new Vector3(S * k, S * k, 1));
     }
 
     public static void Reset()

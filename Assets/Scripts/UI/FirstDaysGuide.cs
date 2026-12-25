@@ -88,7 +88,7 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n바로 밑 -·+ 버튼이나 옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
+            talk = new[] { Guest + "저기...\n어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
             goal = g => $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓아 팔기",
             target = g => Ui("trade"),
             item = IsFirstWant,

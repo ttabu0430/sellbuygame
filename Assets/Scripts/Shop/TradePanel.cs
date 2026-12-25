@@ -10,13 +10,14 @@ public class TradePanel : MonoBehaviour
 {
     public static TradePanel Instance { get; private set; }
     public static bool IsOpen { get; private set; }
-    public const float Width = 420;               // 거래 패널 너비 (1920×1080 기준)
+    const float Zoom = 0.9f;                      // 거래 패널을 글씨·버튼까지 통째로 줄이는 비율
+    public const float Width = 420 * Zoom;        // 거래 패널이 화면에서 차지하는 너비 (1920×1080 기준)
     // 내가 부르는 값 (손님이나 물건이 바뀌면 손님 제시값으로 다시 시작)
     int askGold, askSilver, askBase; Customer askFor; Item askItem;
     int ask => askGold * Money.Gold + askSilver; // 금화와 은화는 따로 셈 (은화가 10개를 넘어도 금화로 안 바뀜)
 
     public float clerkDistance = 2.6f;            // 손님과 주인 사이 거리 (카운터 너머)
-    public float lookHeight = 1.2f;               // 바라보는 높이. 얼굴(1.6m)보다 낮게 봐서 얼굴이 화면 위쪽에 오게 함
+    public float lookHeight = 1.1f;               // 바라보는 높이. 얼굴(1.6m)보다 낮게 봐서 얼굴이 화면 위쪽에 오게 함 (더 낮추면 말풍선이 이름을 가림)
     public float tradeView = 65f;                 // 거래할 때 화각 (평소 60). 아주 조금 넓혀서 물건이 창에 덜 가리게
     float normalView;
 
@@ -116,7 +117,9 @@ public class TradePanel : MonoBehaviour
     }
 
     // 거래하는 물건을 카운터 위에 3D로: 내가 팔 물건, 또는 손님이 팔거나 맡기려는 물건. 물건이 바뀌면 바로 바뀜 (Update)
-    public static readonly Vector3 CounterSpot = new Vector3(-0.15f, 0.5f, 0); // 카운터 가운데에서 살짝 내 쪽, 윗면
+    public static readonly Vector3 CounterSpot = new Vector3(-0.15f, 0.5f, 0); // 카운터 가운데에서 살짝 내 쪽, 윗면 (동전 자리. 손님 쪽 작은 물건과 빈 병도 여기서 잼)
+    // 큰 물건 자리: 카운터 한가운데 (더 내 쪽이면 화면 아래로 처져 보기 힘듦). 털가죽처럼 긴 물건은 돌려도 손님 쪽 나무턱에 안 박히게 그만큼 내 쪽으로 (0.375: 물건을 다 돌려 보며 잰 값)
+    Vector3 ItemSpot => counter.transform.position + new Vector3(-Mathf.Max(0, shownSpan / 2 - 0.375f), 0.5f, 0);
     Item shown; GameObject shownModel; float shownAt; Vector3? shownFrom; Vector3 shownSize;
     public static Item OnCounter => Instance != null ? Instance.shown : null;
 
@@ -126,9 +129,9 @@ public class TradePanel : MonoBehaviour
         {
             if (shownModel != null) Destroy(shownModel);
             shown = item;
-            shownAt = Time.time;
+            shownAt = Time.unscaledTime; // 조수·손님이 말하는 동안(시간이 멈춤)에도 끝까지 내려앉게
             shownFrom = goods.ComesFrom(item);
-            shownModel = item != null ? ItemVisual.PlaceAt(item, counter.transform.position + CounterSpot, 285) : null;
+            shownModel = item != null ? ItemVisual.PlaceAt(item, ItemSpot, 285) : null;
             spin = Quaternion.identity; spinPress = null; inspecting = false; lift = 0; clueSeen = 0; backSeen = underSeen = lookedOver = false;
             if (water != null) { water.Clear(); water = null; }
             if (shownModel != null)
@@ -143,15 +146,15 @@ public class TradePanel : MonoBehaviour
         }
         if (shownModel != null && shownFrom != null) // 손님 쪽에 작게 있던 물건이 커지며 내 앞으로 옴 (0.22초)
         {
-            float t = Mathf.Clamp01((Time.time - shownAt) / 0.22f), k = t * t * (3 - 2 * t);
-            Vector3 top = counter.transform.position + CounterSpot;
+            float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.22f), k = t * t * (3 - 2 * t);
+            Vector3 top = ItemSpot;
             shownModel.transform.position = Vector3.Lerp(shownFrom.Value, top, k) + Vector3.up * (0.12f * 4 * k * (1 - k));
             shownModel.transform.localScale = shownSize * Mathf.Lerp(CounterGoods.Small, 1f, k);
         }
         else if (shownModel != null) // 위에서 툭 내려놓는 움직임 (0.18초)
         {
-            float t = Mathf.Clamp01((Time.time - shownAt) / 0.18f);
-            shownModel.transform.position = counter.transform.position + CounterSpot + Vector3.up * (0.25f * (1 - t * t));
+            float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.18f);
+            shownModel.transform.position = ItemSpot + Vector3.up * (0.25f * (1 - t * t));
         }
     }
 
@@ -192,7 +195,7 @@ public class TradePanel : MonoBehaviour
         if (water != null || !counter.CanWaterTest(c)) return;
         PickUp(false);
         var item = c.offer;
-        Vector3 top = counter.transform.position + CounterSpot, f = CoinPay.Forward(top, c);
+        Vector3 top = ItemSpot, f = CoinPay.Forward(top, c);
         GameManager.Instance.PassMinutes(GoodsQuality.WaterMinutes);
         water = WaterTest.Show(item, top - Vector3.Cross(Vector3.up, f) * 0.48f, f, () => counter.WaterDone(item));
     }
@@ -213,9 +216,9 @@ public class TradePanel : MonoBehaviour
             spin = Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * spin;
         }
         lift = Mathf.MoveTowards(lift, inspecting ? 1 : 0, Time.deltaTime / 0.25f);
-        if ((spin == Quaternion.identity && lift <= 0) || Time.time - shownAt < 0.25f) return; // 놓이는 움직임이 끝난 뒤에
+        if ((spin == Quaternion.identity && lift <= 0) || Time.unscaledTime - shownAt < 0.25f) return; // 놓이는 움직임이 끝난 뒤에
         // 물건 가운데를 중심으로 돌리고, 카운터에 파묻히지 않게 그만큼 들어 올림
-        Vector3 top = counter.transform.position + CounterSpot;
+        Vector3 top = ItemSpot;
         shownModel.transform.SetPositionAndRotation(top + shownMiddle - spin * shownMiddle, spin * shownRot);
         float sink = top.y - BoundsOf(shownModel).min.y;
         if (sink > 0) shownModel.transform.position += Vector3.up * sink;
@@ -426,14 +429,30 @@ public class TradePanel : MonoBehaviour
         if (counter == null) counter = FindAnyObjectByType<SellCounter>();
 
         GUI.enabled = !FirstDaysGuide.Talking; // 조수가 말하는 동안엔 버튼이 안 눌림
-        UIScale.Apply();
+        UIScale.Apply(Zoom);
         try { Draw(gm, cm); }
         finally { GUI.enabled = true; UIScale.Reset(); } // 그리다 오류가 나도 화면 배율을 되돌려 다른 창·조수 대화가 안 멈추게
+        if (inspecting) DrawTip();
     }
+
+    // 들고 있는 물건 아래 안내 (패널이 아니라서 줄이지 않음)
+    static void DrawTip()
+    {
+        UIScale.Apply();
+        var tip = new Rect(UIScale.W / 2 - 250, UIScale.H - 90, 500, 44);
+        GUI.color = new Color(0, 0, 0, 0.7f);
+        GUI.DrawTexture(tip, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(tip, "마우스로 끌어서 돌려 보기 · 뒤와 밑도 살펴보세요", new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleCenter });
+        UIScale.Reset();
+    }
+
+    // 튜토리얼 화살표가 가리킬 버튼 자리: Draw 안의 좌표를 화면 좌표로
+    static void Mark(string id, Rect r) => FirstDaysGuide.Mark(id, new Rect(r.position * Zoom, r.size * Zoom));
 
     void Draw(GameManager gm, CustomerManager cm)
     {
-        var panel = new Rect(20, 150, Width, UIScale.H - 170);
+        var panel = new Rect(20 / Zoom, 150 / Zoom, Width / Zoom, UIScale.H - 170); // 왼쪽 위 모서리는 그대로 두고 줄어듦. 여기서 쓰는 크기는 모두 줄이기 전 값
         GUI.color = new Color(0, 0, 0, 0.8f);
         GUI.DrawTexture(panel, Texture2D.whiteTexture);
         GUI.color = Color.white;
@@ -496,7 +515,7 @@ public class TradePanel : MonoBehaviour
                 CoinBox(new Rect(x + w - spinW, y, boxW, mainH), true);
                 CoinBox(new Rect(x + w - boxW, y, boxW, mainH), false);
             }
-            FirstDaysGuide.Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표 (▲값▼ 바깥을 가리키게 패널 너비로)
+            Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표 (▲값▼ 바깥을 가리키게 패널 너비로)
             if (GUI.Button(new Rect(x, y, tradeW, mainH), TwoLines(TradeLabel(c)), ColorButton(TradeColor, canAsk ? 19 : 24))) Trade(c);
             y += mainH;
             y += gap;
@@ -548,7 +567,7 @@ public class TradePanel : MonoBehaviour
             {
                 bool wasEnabled = GUI.enabled; // 조수가 말하는 동안엔 꺼져 있음 (켜 버리지 않게)
                 GUI.enabled = wasEnabled && counter.AsksLeft > 0;
-                FirstDaysGuide.Mark("ask", new Rect(x, y, w, bh));
+                Mark("ask", new Rect(x, y, w, bh));
                 if (GUI.Button(new Rect(x, y, w, bh), $"{FirstDaysGuide.AssistantName}에게 감정 부탁하기 (오늘 {counter.AsksLeft}번 남음)", btn)) counter.AskAssistant();
                 GUI.enabled = wasEnabled;
                 y += bh + gap;
@@ -573,15 +592,6 @@ public class TradePanel : MonoBehaviour
             y += bh + gap;
         }
 
-        if (inspecting) // 들고 있는 물건 아래 안내
-        {
-            var tip = new Rect(UIScale.W / 2 - 250, UIScale.H - 90, 500, 44);
-            GUI.color = new Color(0, 0, 0, 0.7f);
-            GUI.DrawTexture(tip, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(tip, "마우스로 끌어서 돌려 보기 · 뒤와 밑도 살펴보세요", new GUIStyle(body) { fontSize = 20, alignment = TextAnchor.MiddleCenter });
-        }
-
         // 메시지 (거래 버튼들 아래 빈 곳) · 그 아래 손님 성향 카드
         float nextY = panel.yMax - (bh + 16) - (bh + gap);
         float msgBottom = nextY;
@@ -595,7 +605,7 @@ public class TradePanel : MonoBehaviour
         if (c == null)
         {
             GUI.enabled = !FirstDaysGuide.Talking && cm.Current == null;
-            FirstDaysGuide.Mark("next", new Rect(x, nextY, w, bh));
+            Mark("next", new Rect(x, nextY, w, bh));
             if (GUI.Button(new Rect(x, nextY, w, bh), "다음 손님", btn)) NextCustomer();
             GUI.enabled = !FirstDaysGuide.Talking;
         }
@@ -640,8 +650,8 @@ public class TradePanel : MonoBehaviour
         var head = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(1, 1, 1, 0.6f) } };
         var big = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, normal = { textColor = tc } };
         var sub = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, normal = { textColor = tc } };
-        GUI.Label(new Rect(x + 16, y + 8, w - 24, 20), "손님 성향", head);
-        GUI.Label(new Rect(x + 16, y + 28, w - 24, 38), parts[0], big);
+        GUI.Label(new Rect(x + 16, y + 8, w - 24, 24), "손님 성향", head);
+        GUI.Label(new Rect(x + 16, y + 28, w - 24, 44), parts[0], big); // 글자 밑이 안 잘리게 넉넉히
         if (parts.Length > 1) GUI.Label(new Rect(x + 16, y + 66, w - 24, 24), parts[1], sub);
         if (c.Mood != "") GUI.Label(new Rect(x + 16, y + 90, w - 24, 24), c.Mood, new GUIStyle(sub) { normal = { textColor = new Color(0.7f, 0.85f, 1f) } });
     }
@@ -662,7 +672,8 @@ public class TradePanel : MonoBehaviour
         if (item.hiddenLevel) return "시세를 몰라요 (강화 단계 +?) · 살펴보거나 조수에게 감정을 부탁하세요";
         int d = item.ShownPrice - price;
         string known = item.qualityHidden ? "보통이면 시세" : "시세"; // 상태를 모르면 보통 물건 시세로 보여 줌
-        return d >= 0 ? $"{known} {Money.T(item.ShownPrice)} → <color=#9f9><b>{Money.T(d)} 싸게 사요</b></color>"
+        if (d == 0) return $"{known} {Money.T(item.ShownPrice)} → 시세 그대로 사요";
+        return d > 0 ? $"{known} {Money.T(item.ShownPrice)} → <color=#9f9><b>{Money.T(d)} 싸게 사요</b></color>"
                       : $"{known} {Money.T(item.ShownPrice)} → <color=#f99><b>{Money.T(-d)} 비싸게 사요</b></color>";
     }
 

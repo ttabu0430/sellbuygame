@@ -205,7 +205,7 @@ public class SellCounter : Interactable
                 int worth = c.offer.SellPrice; // 조수의 한마디: 시세보다 싸게·비싸게 샀는가
                 if (c.offer.KnownFake || c.offer.KnownStolen) { }
                 else if (c.askPrice <= worth * 0.6f) FirstDaysGuide.React(false, "싸게 잘 사셨어요!", "와, 그 값이면 거저예요!");
-                else if (c.askPrice >= worth) FirstDaysGuide.React(false, "음... 조금 비싸게 사신 것 같아요.", "시세보다 비싸게 사셨어요. 흥정도 해 보세요!");
+                else if (c.askPrice > worth) FirstDaysGuide.React(false, "음... 조금 비싸게 사신 것 같아요.", "시세보다 비싸게 사셨어요. 흥정도 해 보세요!");
                 gm.stats.trades++;
                 gm.stats.counterBought++;
                 if (c.DoneWithOffer()) c.Say(c.lots.Count > 1 ? "고마워요! 다른 것도 보실래요?" : "고마워요! 이것도 보실래요?"); // 남은 물건이 있으면 기다림

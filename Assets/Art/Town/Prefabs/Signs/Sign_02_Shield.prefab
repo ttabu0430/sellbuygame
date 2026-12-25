@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: aba6ef7723a1773469bae17f68c5bb8d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: a4d04ec04888ebe4ea8126bb9aea7bd3, type: 2}
+      objectReference: {fileID: 2100000, guid: 9ec081be7fad00b448f095e2e2a913df, type: 2}
     - target: {fileID: 919132149155446097, guid: aba6ef7723a1773469bae17f68c5bb8d, type: 3}
       propertyPath: m_Name
       value: Sign_02_Shield

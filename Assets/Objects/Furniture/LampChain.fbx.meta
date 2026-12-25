@@ -7,8 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Props_LowPoly
-    second: {fileID: 2100000, guid: 66f11b4815ca8c846a1a5eb223607e1f, type: 2}
+      name: Body
+    second: {fileID: 2100000, guid: 058ccb5de59756d41b8d1b131ef1df6e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -44,7 +44,7 @@ ModelImporter:
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1
-    importVisibility: 1
+    importVisibility: 0
     importBlendShapes: 0
     importCameras: 0
     importLights: 0

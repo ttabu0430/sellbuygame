@@ -72,7 +72,7 @@ public class Calendar : Interactable
     static float X(int col) => (col - 3) * ColStep;
 
     static Color ColColor(int col) =>
-        col == 0 ? new Color(0.7f, 0.1f, 0.08f) : col == 6 ? new Color(0.1f, 0.2f, 0.6f) : new Color(0.08f, 0.06f, 0.05f);
+        col == 0 ? new Color(0.52f, 0.03f, 0.02f) : col == 6 ? new Color(0.04f, 0.1f, 0.44f) : new Color(0.08f, 0.06f, 0.05f);
 
     void Cell(string name, float x, float y, string text, float size, Color color)
     {

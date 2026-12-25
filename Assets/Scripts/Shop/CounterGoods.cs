@@ -171,16 +171,17 @@ public class CounterGoods : MonoBehaviour
         var mouse = Mouse.current;
         Vector2 at = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
         var hover = held ?? (mouse != null && !Blocked && !OverUi(at) ? Under(at) : null);
+        var tags = new List<Rect>();
         foreach (var p in pieces)
         {
             if (p == held && dragging) continue;
-            DrawTag(p.screen, $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>", p == hover);
+            DrawTag(p.screen, $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>", p == hover, tags);
         }
         UIScale.Reset();
     }
 
-    // 카운터에 놓인 것 위의 이름표 (screen = 화면에서 차지하는 사각형. UIScale.Apply 뒤에 부름)
-    public static void DrawTag(Rect screen, string text, bool hot)
+    // 카운터에 놓인 것 위의 이름표 (screen = 화면에서 차지하는 사각형. UIScale.Apply 뒤에 부름). others: 먼저 그린 이름표들. 겹치면 그 위로 비켜 그림
+    public static void DrawTag(Rect screen, string text, bool hot, List<Rect> others = null)
     {
         if (screen.width <= 0) return;
         float s = UIScale.S;
@@ -188,6 +189,12 @@ public class CounterGoods : MonoBehaviour
         var style = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = false };
         var size = style.CalcSize(new GUIContent(text));
         var tag = new Rect(body.center.x - size.x / 2 - 8, body.yMin - size.y - 6, size.x + 16, size.y + 2);
+        tag.x = Mathf.Max(tag.x, 26 + TradePanel.Width); // 왼쪽 거래 창(20 + Width)에 가려지지 않게
+        if (others != null)
+        {
+            foreach (var o in others) if (o.Overlaps(tag)) tag.y = o.y - tag.height - 2;
+            others.Add(tag);
+        }
         GUI.color = hot ? new Color(0.35f, 0.25f, 0.05f, 0.9f) : new Color(0, 0, 0, 0.65f);
         GUI.DrawTexture(tag, Texture2D.whiteTexture);
         GUI.color = Color.white;

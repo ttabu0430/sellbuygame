@@ -2,6 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 // 메뉴 Game2 > 아이템 그림 다시 찍기: Resources/Items의 모델을 찍어 Resources/Icons에 같은 이름의 PNG로 저장
 // 거래 창·인벤토리 칸에 쓰는 그림 (ItemVisual.IconOf). 새 아이템 모델을 넣으면 한 번 눌러 주면 됨
@@ -33,9 +34,9 @@ static class ItemIconMaker
         {
             case "Sword": case "Bow": case "Dagger": case "Quiver":
             case "Axe": case "Sickle": return Quaternion.LookRotation(Vector3.down, Vector3.left);
-            case "Shield": case "TravelCloak": case "FurPelt": return Quaternion.LookRotation(Vector3.down, Vector3.back);
+            case "Shield": case "FurPelt": return Quaternion.LookRotation(Vector3.down, Vector3.back);
             case "Linen": return Quaternion.Euler(50, 180, 0) * Quaternion.Euler(0, 0, 90); // 세로로 긴 칸이라 세워서
-            case "Firewood": case "GoddessStatue": case "GoldNecklace": case "KnightEmblem": return Quaternion.Euler(18, 180, 0); // 서 있는 물건은 덜 내려다봄
+            case "Firewood": case "GoddessStatue": case "GoldNecklace": case "KnightEmblem": case "TravelCloak": return Quaternion.Euler(18, 180, 0); // 서 있는 물건은 덜 내려다봄
             default: return Quaternion.Euler(35, 180, 0);
         }
     }
@@ -47,6 +48,14 @@ static class ItemIconMaker
         bool async = ShaderUtil.allowAsyncCompilation;
         ShaderUtil.allowAsyncCompilation = false; // 셰이더가 준비되기 전 하늘색으로 찍히지 않게
         var scene = EditorSceneManager.NewPreviewScene(); // 열려 있는 씬은 건드리지 않음
+        // 금속과 유리는 주변이 비쳐야 제 색이 나므로, 찍는 동안만 이 공간에 가게 안의 빛을 줌
+        Unsupported.SetOverrideLightingSettings(scene);
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.86f, 0.85f, 0.86f);
+        RenderSettings.ambientEquatorColor = new Color(0.79f, 0.77f, 0.77f);
+        RenderSettings.ambientGroundColor = new Color(0.62f, 0.58f, 0.55f);
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Art/Shop/Textures/Shop_Reflection.exr");
         try
         {
             var cam = Add(new GameObject("Camera"), scene).AddComponent<Camera>();
@@ -66,6 +75,7 @@ static class ItemIconMaker
         }
         finally
         {
+            Unsupported.RestoreOverrideLightingSettings();
             EditorSceneManager.ClosePreviewScene(scene);
             ShaderUtil.allowAsyncCompilation = async;
         }

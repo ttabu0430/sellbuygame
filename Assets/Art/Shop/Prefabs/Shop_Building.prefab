@@ -91,7 +91,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 111ad2ad5ece40944926cf8c6c207cca, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: 203478854ed4c8b478592c4d2c192e0a, type: 2}
     - target: {fileID: 919132149155446097, guid: 111ad2ad5ece40944926cf8c6c207cca, type: 3}
       propertyPath: m_Name
       value: Shop_Roof
@@ -157,7 +157,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 424dd5f6d06390140a80a719817063da, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: -7511558181221131132, guid: 424dd5f6d06390140a80a719817063da, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
@@ -227,7 +227,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: a27d3282a49363c4386a8d932f3a7a96, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: 35b7bacd58da95648829648d17ad26d7, type: 2}
     - target: {fileID: 919132149155446097, guid: a27d3282a49363c4386a8d932f3a7a96, type: 3}
       propertyPath: m_Name
       value: Shop_Base
@@ -293,11 +293,11 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: d226ecdd713b27449a2fd2d672805fdd, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: 6f13bb12c78fd4f41bf1b24e6e040eef, type: 2}
     - target: {fileID: -7511558181221131132, guid: d226ecdd713b27449a2fd2d672805fdd, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 6547c9a5212c6244881a24b8e8a9db12, type: 2}
+      objectReference: {fileID: 2100000, guid: aafe44837f61421449a339cfdae47bb5, type: 2}
     - target: {fileID: 919132149155446097, guid: d226ecdd713b27449a2fd2d672805fdd, type: 3}
       propertyPath: m_Name
       value: Shop_Walls
@@ -363,7 +363,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 528e80c91f7e0f144a6bb6685e783426, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: 919132149155446097, guid: 528e80c91f7e0f144a6bb6685e783426, type: 3}
       propertyPath: m_Name
       value: Shop_CenterPost
@@ -429,7 +429,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 3d91fcf9c73715e489b5b1448865e366, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: -7511558181221131132, guid: 3d91fcf9c73715e489b5b1448865e366, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
@@ -499,7 +499,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: 919132149155446097, guid: 9de53407b2a281b43ad345fb8f8aa77d, type: 3}
       propertyPath: m_Name
       value: Shop_InsideTrim
@@ -565,7 +565,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 506299319af0e7b4684b5075adf607d9, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: 919132149155446097, guid: 506299319af0e7b4684b5075adf607d9, type: 3}
       propertyPath: m_Name
       value: Shop_RoofFrame
@@ -631,7 +631,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: c8167c7f7ab9c09459eff39d2e8c0305, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 3452f7dbd02ccb345938b0b324f404fd, type: 2}
+      objectReference: {fileID: 2100000, guid: f0ec277ec7f530d4eb43cf7145269428, type: 2}
     - target: {fileID: 919132149155446097, guid: c8167c7f7ab9c09459eff39d2e8c0305, type: 3}
       propertyPath: m_Name
       value: Shop_Window_Counter

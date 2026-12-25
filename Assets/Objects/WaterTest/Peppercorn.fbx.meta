@@ -7,18 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Props_Glass
-    second: {fileID: 2100000, guid: 5d309ecbb3a2f7841b746eb4e51f905a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Props_LowPoly
-    second: {fileID: 2100000, guid: ba0f145907dcbf74e8ba67036b2e6135, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Props_Outline
-    second: {fileID: 2100000, guid: c578abff8acdc784d8e80e811d15db59, type: 2}
+      name: Body
+    second: {fileID: 2100000, guid: c22632a8f53e71847b84c095f59ac3ae, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -54,8 +44,8 @@ ModelImporter:
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
     importPhysicalCameras: 1
-    importVisibility: 1
-    importBlendShapes: 1
+    importVisibility: 0
+    importBlendShapes: 0
     importCameras: 0
     importLights: 0
     nodeNameCollisionStrategy: 1

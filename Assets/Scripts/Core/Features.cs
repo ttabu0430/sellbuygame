@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // 게임에서 빼 둔 기능 스위치 (2026-12-24: 손님과의 거래에만 집중하려고 모두 끔)
-// 다시 넣으려면 false를 true로 바꾸면 됨. 코드·모델·씬 물건은 그대로 남아 있고, 씬 물건은 게임을 시작할 때 Apply가 켜고 끔
+// 다시 넣으려면 false를 true로 바꾸면 됨. 코드와 씬 물건은 그대로 남아 있고, 씬 물건은 게임을 시작할 때 Apply가 켜고 끔
+// 단, 뒷문·침대·침실 문틀·모루·망치·작업대 모델은 빼 두었으니 (Game2_Unused_Assets/Switched_Off) Opening 말고는 켜기 전에 되돌려 놓아야 함
 // 자세한 복구 방법과 통째로 보관한 곳: 바탕화면 Game2_Unused_Assets/Docs/removed_features.md
 public static class Features
 {

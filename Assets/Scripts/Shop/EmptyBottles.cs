@@ -13,9 +13,9 @@ public class EmptyBottles : MonoBehaviour
     public const float DrinkerChance = 0.2f;  // 모험가·농부·도적이 병나발을 불며 올 확률
     public const int MaxOut = 6;              // 카운터에 놓일 수 있는 병. 꽉 차면 병나발 손님이 안 옴
     public const int PricePer = 1;            // 수거 상인이 쳐 주는 값 (은화)
-    const int Columns = 5, Rows = 4;          // 상자 칸 (다 차면 더 모아도 개수는 계속 셈)
-    const float Cell = 0.155f;                // 상자 한 칸 너비 (모델 pantry.py의 CRATE_CELL과 같게)
-    static readonly Vector3 CrateSpot = new Vector3(5.52f, 0f, -3.35f); // 달력 아래 구석
+    const int Columns = 3, Rows = 3;          // 상자 칸 (다 차면 더 모아도 개수는 계속 셈)
+    const float Cell = 0.155f;                // 상자 한 칸 너비 (모델 BottleCrate의 칸과 같게)
+    static readonly Vector3 CrateSpot = new Vector3(5.67f, 0f, -3.35f); // 달력 아래 구석
 
     // 이번 손님이 병나발을 불며 오는가 (CustomerManager.Spawn). 튜토리얼이 끝난 뒤부터
     public static bool Drinks(Customer c, GameManager gm) =>
@@ -78,7 +78,7 @@ public class EmptyBottles : MonoBehaviour
             int slot = 0;
             while (outside.Exists(b => b.transform.position == Slot(slot))) slot++; // 비어 있는 첫 자리
             var go = Make(null, 0.6f);
-            go.transform.SetPositionAndRotation(Slot(slot), Quaternion.LookRotation(-CoinPay.Forward(CounterGoods.Top(counter), null))); // 병에 비친 흰 줄이 내 쪽에 보이게
+            go.transform.SetPositionAndRotation(Slot(slot), Quaternion.LookRotation(-CoinPay.Forward(CounterGoods.Top(counter), null))); // 병 앞쪽이 내 쪽을 보게
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(0, 0.18f, 0); box.size = new Vector3(0.24f, 0.38f, 0.24f);
             outside.Add(go.AddComponent<Bottle>());
@@ -120,8 +120,8 @@ public class DrinkingBottle : MonoBehaviour
 {
     static readonly Vector3 Hand = new Vector3(-0.55f, 0.06f, -0.3f), Mouth = new Vector3(-0.55f, 0.5f, 0f); // 손님 몸 기준 (가게 쪽 = -X)
     static readonly Vector3 Neck = new Vector3(0.15f, -0.65f, 0.75f).normalized;  // 마실 때 병목이 향하는 쪽
-    static readonly Quaternion Front = Quaternion.Euler(0, -90, 0); // 병에 비친 흰 줄이 가게 쪽에 보이게
-    const float Length = 0.33f * 0.8f; // 병 바닥에서 주둥이까지
+    static readonly Quaternion Front = Quaternion.Euler(0, -90, 0); // 병 앞쪽이 가게 쪽을 보게
+    const float Length = 0.355f * 0.8f; // 병 바닥에서 주둥이까지
     Customer owner;
     float time, up;
 
