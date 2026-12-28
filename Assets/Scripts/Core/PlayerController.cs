@@ -102,6 +102,9 @@ public class PlayerController : MonoBehaviour
                 if (kb.qKey.wasPressedThisFrame) target.AltInteract(); // Q·F는 꺼 둔 일반 상점·작업대에서만 씀
                 if (kb.fKey.wasPressedThisFrame) target.Haggle();
                 gm.prompt = target.GetPrompt();
+                var col = target.GetComponentInChildren<Collider>();
+                var b = col != null ? col.bounds : hit.collider.bounds;
+                gm.promptAt = NearLabel.Spot(b, cam.position, b.max.y + (Mathf.Min(b.size.x, b.size.z) < 0.1f ? 0.16f : 0.07f)); // 글은 조준점이 아니라 물건에 고정 (벽에 걸린 것은 걸이 위로)
             }
         }
     }

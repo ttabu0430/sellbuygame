@@ -132,7 +132,8 @@ public class TradePanel : MonoBehaviour
             shownAt = Time.unscaledTime; // 조수·손님이 말하는 동안(시간이 멈춤)에도 끝까지 내려앉게
             shownFrom = goods.ComesFrom(item);
             shownModel = item != null ? ItemVisual.PlaceAt(item, ItemSpot, 285) : null;
-            spin = Quaternion.identity; spinPress = null; inspecting = false; lift = 0; clueSeen = 0; backSeen = underSeen = lookedOver = false;
+            rise = shownFrom != null ? 1 : 0; // 손님이 가져온 물건은 처음부터 띄워 보여 줌
+            spin = turn = Quaternion.identity; spinPress = null; inspecting = false; lift = 0; clueSeen = 0; backSeen = underSeen = lookedOver = false;
             if (water != null) { water.Clear(); water = null; }
             if (shownModel != null)
             {
@@ -141,27 +142,36 @@ public class TradePanel : MonoBehaviour
                 var box = BoundsOf(shownModel);
                 shownMiddle = box.center - shownModel.transform.position;
                 shownSpan = Mathf.Max(box.size.x, box.size.y, box.size.z);
+                shownModel.transform.rotation = Quaternion.identity;
+                shownReach = BoundsOf(shownModel).extents.magnitude;
+                shownModel.transform.rotation = shownRot;
             }
             foreach (var s in DisplayStand.All) s.Show(item == null || s.item != item); // 진열품이면 진열대에서 카운터로 옮겨 온 것처럼
         }
         if (shownModel != null && shownFrom != null) // 손님 쪽에 작게 있던 물건이 커지며 내 앞으로 옴 (0.22초)
         {
             float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.22f), k = t * t * (3 - 2 * t);
-            Vector3 top = ItemSpot;
-            shownModel.transform.position = Vector3.Lerp(shownFrom.Value, top, k) + Vector3.up * (0.12f * 4 * k * (1 - k));
+            shownModel.transform.position = Vector3.Lerp(shownFrom.Value, Rest(), k) + Vector3.up * (0.12f * 4 * k * (1 - k));
             shownModel.transform.localScale = shownSize * Mathf.Lerp(CounterGoods.Small, 1f, k);
         }
         else if (shownModel != null) // 위에서 툭 내려놓는 움직임 (0.18초)
         {
             float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.18f);
-            shownModel.transform.position = ItemSpot + Vector3.up * (0.25f * (1 - t * t));
+            shownModel.transform.position = Rest() + Vector3.up * (0.25f * (1 - t * t));
         }
     }
 
     // 내 앞 물건을 마우스 왼쪽 버튼으로 누른 채 움직이면 그쪽으로 돌아감 (뒤·밑까지 살펴볼 수 있음). 놓으면 그대로 있고, 물건이 바뀌면 처음 모습으로
     const float SpinSpeed = 0.4f; // 1픽셀(1920×1080 기준)에 몇 도
-    Quaternion spin = Quaternion.identity, shownRot;
-    Vector3 shownMiddle; float shownSpan; // 물건 원점에서 가운데까지, 가장 긴 쪽 길이
+    const float SpinEase = 16f;   // 마우스를 부드럽게 따라가는 빠르기 (클수록 바로 따라감)
+    const float FloatGap = 0.03f; // 어느 쪽으로 돌려도 카운터에서 이만큼은 떨어짐
+    Quaternion spin = Quaternion.identity, turn = Quaternion.identity, shownRot; // spin: 지금 보이는 각도, turn: 마우스로 돌린 각도
+    Vector3 shownMiddle; float shownSpan, shownReach; // 물건 원점에서 가운데까지, 가장 긴 쪽 길이, 가운데에서 가장 먼 모서리까지
+    float rise; // 0 카운터에 놓임, 1 다 돌려도 바닥에 안 닿는 높이에 떠 있음 (손님 물건은 늘, 내 물건은 돌려 볼 때)
+
+    // 지금 각도와 높이에서 물건 원점이 있을 자리: 가운데는 제자리에 있고 물건만 그 둘레로 돎
+    Vector3 Rest() => ItemSpot + shownMiddle + Vector3.up * (Mathf.Max(0, shownReach + FloatGap - shownMiddle.y) * Mathf.SmoothStep(0, 1, rise)) - spin * shownMiddle;
+
     Vector2? spinPress; Vector2 spinLast; bool spinning;
 
     // 물건 살펴보기: 물건을 눈앞으로 들어 올려 돌려 봄. 들고 있는 동안엔 화면 아무 데나 끌어도 돌아감
@@ -171,7 +181,7 @@ public class TradePanel : MonoBehaviour
     {
         if (up == inspecting) return;
         inspecting = up; spinPress = null;
-        if (up) counter.Examine(); else spin = Quaternion.identity;
+        if (up) counter.Examine(); else turn = Quaternion.identity;
     }
 
     // 돌려 보다가 흔적(모델의 Clue 자리)이 내 쪽을 보면 알아냄. 보통 물건은 뒤와 밑을 다 보면 앎
@@ -179,7 +189,7 @@ public class TradePanel : MonoBehaviour
     void Look()
     {
         var item = shown; var cam = Camera.main;
-        if (shownModel == null || cam == null || item == null || !item.qualityHidden || lookedOver || spin == Quaternion.identity) { clueSeen = 0; return; }
+        if (shownModel == null || cam == null || item == null || !item.qualityHidden || lookedOver || turn == Quaternion.identity) { clueSeen = 0; return; }
         Vector3 eye = (cam.transform.position - BoundsOf(shownModel).center).normalized;
         var t = shownModel.transform; var spot = t.Find("Clue");
         if (Vector3.Dot(-t.forward, eye) > 0.6f) backSeen = true;
@@ -213,18 +223,19 @@ public class TradePanel : MonoBehaviour
         {
             Vector2 d = (at - spinLast) * (SpinSpeed / UIScale.S);
             spinLast = at;
-            spin = Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * spin;
+            turn = Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * turn;
         }
         lift = Mathf.MoveTowards(lift, inspecting ? 1 : 0, Time.deltaTime / 0.25f);
-        if ((spin == Quaternion.identity && lift <= 0) || Time.unscaledTime - shownAt < 0.25f) return; // 놓이는 움직임이 끝난 뒤에
-        // 물건 가운데를 중심으로 돌리고, 카운터에 파묻히지 않게 그만큼 들어 올림
-        Vector3 top = ItemSpot;
-        shownModel.transform.SetPositionAndRotation(top + shownMiddle - spin * shownMiddle, spin * shownRot);
-        float sink = top.y - BoundsOf(shownModel).min.y;
+        spin = Quaternion.Angle(spin, turn) < 0.05f ? turn : Quaternion.Slerp(spin, turn, 1 - Mathf.Exp(-SpinEase * Time.unscaledDeltaTime));
+        if (Time.unscaledTime - shownAt < 0.25f) return; // 놓이는 움직임이 끝난 뒤에
+        rise = Mathf.MoveTowards(rise, shownFrom != null || turn != Quaternion.identity ? 1 : 0, Time.unscaledDeltaTime / 0.2f);
+        shownModel.transform.SetPositionAndRotation(Rest(), spin * shownRot);
+        float sink = ItemSpot.y - BoundsOf(shownModel).min.y; // 아직 덜 떠올랐을 때 카운터에 파묻히지 않게
         if (sink > 0) shownModel.transform.position += Vector3.up * sink;
         if (lift > 0) // 눈앞으로: 큰 물건은 조금 멀리
         {
             Vector3 eye = cam.ViewportPointToRay(new Vector3(0.5f, 0.45f)).GetPoint(Mathf.Clamp(shownSpan * 1.8f, 0.6f, 1.1f));
+            eye.y = Mathf.Max(eye.y, ItemSpot.y + shownReach + FloatGap); // 큰 물건도 카운터에 안 닿게
             shownModel.transform.position += (eye - (shownModel.transform.position + spin * shownMiddle)) * Mathf.SmoothStep(0, 1, lift);
         }
     }

@@ -404,6 +404,7 @@ public class GameManager : MonoBehaviour
     public Item FindOther(Item item) => bag.Find(i => i != item && i.recipe == item.recipe) ?? shelf.Find(i => i != item && i.recipe == item.recipe);
 
     [System.NonSerialized] public string prompt = "";
+    [System.NonSerialized] public Vector3 promptAt; // 안내 글이 붙어 있을 곳 (바라보는 물건 위)
     string message = "";
     float messageTime;
 
@@ -623,6 +624,17 @@ public class GameManager : MonoBehaviour
         UIScale.Reset();
     }
 
+    // 안내 글 자리: 물건이 있는 곳, 화면 밖이면 가장자리 안쪽
+    Rect PromptRect(GUIStyle style, float sw, float sh)
+    {
+        var cam = Camera.main;
+        if (cam == null) return default;
+        float w = style.CalcSize(new GUIContent(prompt)).x + 4, s = UIScale.S;
+        Vector3 p = cam.WorldToScreenPoint(promptAt);
+        if (p.z <= 0) return new Rect((sw - w) / 2, sh / 2 + 30, w, 30);
+        return new Rect(Mathf.Clamp(p.x / s - w / 2, 10, Mathf.Max(10, sw - w - 10)), Mathf.Clamp((Screen.height - p.y) / s - 15, 60, sh - 80), w, 30);
+    }
+
     void DrawHud()
     {
         if (OpeningCutscene.Playing) return; // 오프닝 동안은 화면 정보 숨김
@@ -641,10 +653,19 @@ public class GameManager : MonoBehaviour
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
-        if (!windowOpen) GUI.Label(new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30), "+", center);
+        Rect at = string.IsNullOrEmpty(prompt) ? default : PromptRect(center, sw, sh);
+        var mid = new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30);
+        if (!windowOpen && !at.Overlaps(mid) && !NearLabel.CoversCrosshair) GUI.Label(mid, "+", center); // 글자와 겹치면 조준점을 숨김
 
-        if (!string.IsNullOrEmpty(prompt))
-            GUI.Label(new Rect(0, sh / 2 + 30, sw, 30), prompt, center);
+        // 바라보는 물건의 안내: 물건에 고정 (알림 글과 겹치는 동안만 숨김)
+        if (at.width > 0 && !(Message != "" && at.Overlaps(new Rect(sw / 2 - 350, sh / 2 - 8, 700, 163))))
+        {
+            var old = GUI.color;
+            GUI.color = new Color(0, 0, 0, 0.8f); // 밝은 물건 위에서도 읽히게 옅은 그림자
+            GUI.Label(new Rect(at.x + 2, at.y + 2, at.width, at.height), prompt, center);
+            GUI.color = old;
+            GUI.Label(at, prompt, center);
+        }
 
         // 알림 글은 HudMessage가 창들 위에 그림 (인벤토리 등에 가려지지 않게)
 

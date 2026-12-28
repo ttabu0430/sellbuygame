@@ -55,22 +55,32 @@ public class NearLabel : MonoBehaviour
         textRenderer.enabled = show;
         if (!show) return;
 
-        // 물건에서 플레이어 쪽 겉면 바로 앞에 두고 (문처럼 얇은 물건 속에 묻히지 않게), 늘 카메라 쪽을 보게
+        // 자리는 물건에 고정, 방향만 늘 카메라 쪽을 보게
         var t = text.transform;
         Vector3 c = cam.transform.position;
-        Vector3 near = new Vector3(Mathf.Clamp(c.x, bounds.min.x, bounds.max.x), labelY, Mathf.Clamp(c.z, bounds.min.z, bounds.max.z));
-        Vector3 toCam = c - near; toCam.y = 0;
-        t.position = toCam.sqrMagnitude > 0.0001f ? near + toCam.normalized * 0.05f : near;
+        t.position = Spot(bounds, c, labelY);
         Vector3 dir = t.position - c; dir.y = 0;
         if (dir.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(dir);
 
-        // 화면 글자와 겹치는 동안은 숨김: 가운데의 조준점·[E] 안내·알림 글(차례로 8·60·155 아래까지), 튜토리얼의 아래쪽 안내 상자
+        // 화면 글자와 겹치는 동안은 숨김: 가운데의 알림 글(155 아래까지), 튜토리얼의 아래쪽 안내 상자. 조준점과 겹치면 조준점을 숨김
         var gm = GameManager.Instance;
         float s = UIScale.S, x = Screen.width / 2f - 350 * s, w = 700 * s;
-        float low = (gm.Message != "" ? 155 : gm.prompt != "" ? 60 : 8) * s;
         var r = CounterGoods.ScreenRect(text.gameObject); // 왼쪽 아래가 0,0
-        if (r.Overlaps(new Rect(x, Screen.height / 2f - low, w, low + 8 * s)) ||
+        if (gm.Message != "" && r.Overlaps(new Rect(x, Screen.height / 2f - 155 * s, w, 163 * s)) ||
             !FirstDaysGuide.Done(gm) && r.Overlaps(new Rect(x, 0, w, 140 * s))) textRenderer.enabled = false;
+        else if (r.Overlaps(new Rect(Screen.width / 2f - 10 * s, Screen.height / 2f - 10 * s, 20 * s, 20 * s))) coverFrame = Time.frameCount;
+    }
+
+    static int coverFrame = -9;
+    public static bool CoversCrosshair => Time.frameCount - coverFrame <= 1;
+
+    // 물건에 고정된 글자 자리: 플레이어가 있는 쪽 넓은 면의 가운데 바로 앞 (물건 속에 묻히지 않게)
+    public static Vector3 Spot(Bounds b, Vector3 cam, float y)
+    {
+        var p = new Vector3(b.center.x, y, b.center.z);
+        if (b.size.x <= b.size.z + 0.01f) p.x += (cam.x < p.x ? -1 : 1) * (b.extents.x + 0.05f);
+        else p.z += (cam.z < p.z ? -1 : 1) * (b.extents.z + 0.05f);
+        return p;
     }
 
     void OnDestroy() { if (text != null) Destroy(text.gameObject); }
