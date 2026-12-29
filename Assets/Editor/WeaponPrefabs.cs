@@ -4,7 +4,7 @@ using UnityEngine;
 
 // 메뉴 Game2 > 무기 프리팹 다시 만들기: Objects/Weapons의 무기와 흔적 모델을 게임이 불러 쓰는 프리팹(Resources/Items, Resources/Items/Marks)으로 만듦
 //  - 무기: 바깥 빈 물체 아래에 모델을 넣고, 놓이는 자리 한가운데에 오게 옮김 (모델 원점은 손잡이 쪽이라)
-//  - 흔적: 조각마다 Clue(앞쪽이 겉면 방향)를 붙임. 거래 창이 이 방향을 보고 흔적을 봤는지 앎 (TradePanel.Look)
+//  - 흔적(무기, 생필품·보물): 조각마다 Clue(앞쪽이 겉면 방향)를 붙임. 거래 창이 이 방향을 보고 흔적을 봤는지 앎 (TradePanel.Look)
 static class WeaponPrefabs
 {
     const string Items = "Assets/Resources/Items", Marks = Items + "/Marks";
@@ -18,7 +18,7 @@ static class WeaponPrefabs
         try
         {
             foreach (var path in Directory.GetFiles("Assets/Objects/Weapons", "*.fbx")) Save(Weapon(path), Items);
-            foreach (var dir in new[] { "Assets/Objects/WeaponMarks", "Assets/Objects/WeaponWear" })
+            foreach (var dir in new[] { "Assets/Objects/WeaponMarks", "Assets/Objects/WeaponWear", "Assets/Objects/ItemMarks" })
                 foreach (var path in Directory.GetFiles(dir, "*.fbx")) Save(Mark(path), Marks);
         }
         finally { AssetDatabase.StopAssetEditing(); }
@@ -50,6 +50,7 @@ static class WeaponPrefabs
             Vector3 sum = Vector3.zero;
             foreach (var n in mf.sharedMesh.normals) sum += mf.transform.TransformDirection(n);
             var clue = new GameObject("Clue").transform;
+            mf.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             clue.SetParent(mf.transform, false);
             clue.SetPositionAndRotation(mf.GetComponent<MeshRenderer>().bounds.center, Quaternion.LookRotation(sum.sqrMagnitude > 0.01f ? sum : Vector3.up));
         }

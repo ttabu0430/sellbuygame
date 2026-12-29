@@ -219,7 +219,7 @@ public static class CustomerTypes
         SetupTrade(c, type, gm, rank);
         if (c.role != CustomerRole.Seller || c.offer == null) return;
         RollOrigin(c.typeName, c.offer, ref c.askPrice, ref c.minPrice, gm);
-        if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 음식·음료·재료·무기의 상태
+        if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 생필품·보물·무기의 상태
         if (rank < 0) { AddMore(c, gm); ChessShelf.MaybeOffer(c, gm); } // 첫날 튜토리얼 손님은 하나만
     }
 

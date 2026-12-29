@@ -21,18 +21,40 @@ public static class WeaponLooks
         ["화살통"] = ("Quiver", new[] { "Leather", "Hip", "Fur", "Box", "BoltCase", "Horn", "Twin", "Dragon", "Royal", "Blackknight" }),
     };
 
-    // 생김새마다 가진 흔적 (좋음, 나쁨). Good·Bad는 새겨진 표식
+    // 생김새마다 가진 흔적 (좋음, 나쁨). 81가지 모두 양쪽 다 있음. Good·Bad는 새겨진 표식
     static readonly Dictionary<string, (string good, string bad)> Traces = new()
     {
-        ["Dagger_Rondel"] = ("Damask", ""), ["Dagger_Seax"] = ("Damask", ""), ["Dagger_Breaker"] = ("Inlay", "Crack"), ["Dagger_Jewel"] = ("", "Gem"),
-        ["ShortSword_Knight"] = ("Good", "Bad Rust Crack"), ["ShortSword_Falchion"] = ("Wrap", "Chip Solder"), ["ShortSword_Norse"] = ("Inlay", ""),
-        ["LongSword_Cross"] = ("Good Wrap", "Bad Rust Tear"), ["LongSword_Fishtail"] = ("Damask", "Chip Gilt"), ["LongSword_SideRing"] = ("Temper", "Solder"), ["LongSword_Lion"] = ("Good", "Bad Rust Gilt"),
-        ["GreatSword_Claymore"] = ("Inlay Wrap", "Chip Tear"), ["GreatSword_Zweihander"] = ("Temper", "Solder"),
-        ["Rapier_Swept"] = ("Temper", "Chip"),
-        ["Bow_Long"] = ("Grain Plate", "Split String"), ["Bow_Recurve"] = ("Plate", "String"), ["Bow_Iron"] = ("", "Gem String"),
-        ["Crossbow_Stirrup"] = ("Good", "Bad Rust"), ["Crossbow_Siege"] = ("Grain", "Worm"), ["Crossbow_Windlass"] = ("", "Crack"),
-        ["Shield_Crown"] = ("Good", "Bad Gilt Gem"), ["Shield_Heater"] = ("Good Tally", "Bad Rust Peel"), ["Shield_Round"] = ("Grain Tally", "Worm Split Peel"), ["Shield_Kite"] = ("Tally", ""), ["Shield_Tournament"] = ("", "Gilt Peel"),
-        ["Quiver_Box"] = ("Plate", "Worm Split Fletch"), ["Quiver_Leather"] = ("", "Tear Fletch"), ["Quiver_Hip"] = ("", "Fletch"),
+        ["Dagger_Rondel"] = ("Damask", "Rust Chip"), ["Dagger_Stiletto"] = ("Temper", "Rust Chip"), ["Dagger_Baselard"] = ("Damask", "Rust Worm Split"),
+        ["Dagger_Cinquedea"] = ("Inlay", "Crack Gilt"), ["Dagger_Parrying"] = ("Wrap", "Rust Chip"), ["Dagger_Breaker"] = ("Inlay", "Crack"),
+        ["Dagger_Seax"] = ("Damask", "Rust Chip"), ["Dagger_Hunting"] = ("Damask", "Rust Chip"), ["Dagger_Fang"] = ("Wrap", "Crack Tear"),
+        ["Dagger_Serpent"] = ("Inlay", "Gilt"), ["Dagger_Crystal"] = ("Inlay", "Crack"), ["Dagger_Jewel"] = ("Temper", "Gem"),
+        ["ShortSword_Gladius"] = ("Damask", "Rust Chip"), ["ShortSword_Knight"] = ("Good", "Bad Rust Crack"), ["ShortSword_Katzbalger"] = ("Wrap", "Rust Chip Gilt"),
+        ["ShortSword_Falchion"] = ("Wrap", "Chip Solder"), ["ShortSword_Messer"] = ("Grain", "Rust Chip Worm"), ["ShortSword_Norse"] = ("Inlay", "Rust Chip"),
+        ["ShortSword_Leaf"] = ("Tally", "Crack"), ["ShortSword_Sawback"] = ("Temper", "Rust Chip"), ["ShortSword_Cutlass"] = ("Wrap", "Chip Peel"),
+        ["ShortSword_Winged"] = ("Temper", "Chip Gem"),
+        ["LongSword_Cross"] = ("Wrap Good", "Bad Rust Tear"), ["LongSword_Fishtail"] = ("Damask", "Chip Gilt"), ["LongSword_SideRing"] = ("Temper", "Solder"),
+        ["LongSword_Rune"] = ("Temper", "Rust Chip Gem"), ["LongSword_Lion"] = ("Good", "Bad Rust Gilt"),
+        ["GreatSword_Claymore"] = ("Inlay Wrap", "Chip Tear"), ["GreatSword_Zweihander"] = ("Temper", "Solder"), ["GreatSword_Flamberge"] = ("Wrap", "Rust Gilt"),
+        ["GreatSword_Executioner"] = ("Damask", "Rust Chip"), ["GreatSword_Giant"] = ("Plate", "Rust Crack"),
+        ["Rapier_Swept"] = ("Temper", "Chip"), ["Rapier_Rose"] = ("Temper", "Chip Peel"), ["Rapier_Thorn"] = ("Wrap", "Chip Gem"),
+        ["Rapier_Feather"] = ("Wrap", "Fletch"), ["Rapier_Moon"] = ("Temper", "Chip Gilt"), ["Rapier_Swan"] = ("Wrap", "Crack"),
+        ["Rapier_Dragon"] = ("Wrap", "Tear"), ["Rapier_Paladin"] = ("Temper", "Chip Peel"), ["Rapier_Royal"] = ("Temper", "Gilt"),
+        ["Rapier_Blackknight"] = ("Temper", "Chip Gem"),
+        ["Bow_Long"] = ("Grain Plate", "Split String"), ["Bow_Recurve"] = ("Plate", "String"), ["Bow_Horn"] = ("Wrap", "String"),
+        ["Bow_Antler"] = ("Wrap", "Split String"), ["Bow_Bone"] = ("Wrap", "Crack String"), ["Bow_Iron"] = ("Wrap", "Gem String"),
+        ["Bow_Dragon"] = ("Wrap", "Gem String"), ["Bow_Royal"] = ("Wrap", "Gilt String"), ["Bow_Paladin"] = ("Wrap", "Gem String"),
+        ["Bow_Blackknight"] = ("Wrap", "Gem String"),
+        ["Crossbow_Stirrup"] = ("Good", "Bad Rust"), ["Crossbow_Windlass"] = ("Grain", "Rust Crack"), ["Crossbow_Double"] = ("Grain", "Rust Crack Gilt"),
+        ["Crossbow_Siege"] = ("Grain", "Worm"), ["Crossbow_Dragon"] = ("Tally", "Tear"), ["Crossbow_Royal"] = ("Inlay", "Gilt Gem"),
+        ["Crossbow_Paladin"] = ("Inlay", "Peel"), ["Crossbow_Blackknight"] = ("Inlay", "Gem"), ["Crossbow_Gear"] = ("Grain", "Rust Crack Worm"),
+        ["Shield_Round"] = ("Grain Tally", "Worm Split Peel"), ["Shield_Buckler"] = ("Tally", "Rust Gilt"), ["Shield_Heater"] = ("Tally Good", "Bad Rust Peel"),
+        ["Shield_Kite"] = ("Tally", "Rust Peel"), ["Shield_Scale"] = ("Plate", "Gem Peel"), ["Shield_Lion"] = ("Tally", "Gilt"),
+        ["Shield_Castle"] = ("Plate", "Crack Peel"), ["Shield_Crown"] = ("Good", "Bad Gilt Gem"), ["Shield_Tournament"] = ("Tally", "Gilt Peel"),
+        ["Shield_Spiked"] = ("Inlay", "Gem"),
+        ["Quiver_Leather"] = ("Plate", "Tear Fletch"), ["Quiver_Hip"] = ("Plate", "Fletch"), ["Quiver_Fur"] = ("Tally", "Tear Fletch"),
+        ["Quiver_Box"] = ("Plate", "Worm Split Fletch"), ["Quiver_BoltCase"] = ("Tally", "Tear Fletch"), ["Quiver_Horn"] = ("Inlay", "Crack Fletch"),
+        ["Quiver_Twin"] = ("Inlay", "Tear Fletch"), ["Quiver_Dragon"] = ("Plate", "Gilt Fletch"), ["Quiver_Royal"] = ("Plate", "Gilt Gem Fletch"),
+        ["Quiver_Blackknight"] = ("Inlay", "Gem Fletch"),
     };
 
     // 흔적마다 근거 한 줄
@@ -57,6 +79,18 @@ public static class WeaponLooks
         ["Peel"] = "칠이 벗겨져 바탕이 드러났어요",
         ["String"] = "시위가 닳아서 올이 풀렸어요",
         ["Fletch"] = "화살 깃이 찢어졌어요",
+        // 재질이 달라서 말이 바뀌는 것
+        ["Dagger_FangCrack"] = "송곳니 날에 금이 갔어요. 세게 치면 부러질 수 있어요",
+        ["Dagger_CrystalCrack"] = "수정 날에 금이 갔어요. 세게 치면 깨질 수 있어요",
+        ["ShortSword_LeafCrack"] = "청동 날에 금이 갔어요. 세게 치면 부러질 수 있어요",
+        ["Rapier_SwanCrack"] = "백조 날개 장식에 금이 갔어요",
+        ["Rapier_DragonTear"] = "날개 장식이 찢어졌어요",
+        ["Rapier_FeatherFletch"] = "깃털 장식이 찢어졌어요",
+        ["Bow_AntlerSplit"] = "사슴뿔이 갈라졌어요",
+        ["Bow_BoneCrack"] = "뼈로 된 활대에 금이 갔어요",
+        ["Crossbow_DragonTear"] = "날개 막이 찢어졌어요",
+        ["Shield_CastleCrack"] = "돌판에 금이 갔어요. 세게 맞으면 깨질 수 있어요",
+        ["Quiver_HornCrack"] = "뿔에 금이 갔어요",
         // 새긴 표식은 무기마다 다름
         ["ShortSword_KnightGood"] = MakerGood, ["ShortSword_KnightBad"] = MakerBad, ["Crossbow_StirrupGood"] = MakerGood, ["Crossbow_StirrupBad"] = MakerBad,
         ["Shield_CrownGood"] = CrownGood, ["Shield_CrownBad"] = CrownBad, ["LongSword_LionGood"] = CrownGood, ["LongSword_LionBad"] = CrownBad,
@@ -96,7 +130,7 @@ public static class WeaponLooks
         if (string.IsNullOrEmpty(i.mark)) return "흔히 보는 평범한 물건이에요";
         if (i.mark == "Gem" && WeaponMarks.Degree(i.markSeed) > 0) return "보석이 깨져서 흠이 났어요"; // 옅은 것은 빈자리가 아니라 흠으로 보임
         if (i.mark == "Plate" && WeaponMarks.Degree(i.markSeed) > 0) return "칠 아래에 쇠판을 덧댄 자국이 있어요. 보기보다 튼튼해요"; // 옅은 쇠판은 칠에 덮인 것처럼 보임
-        return Clues.TryGetValue(i.mark, out var c) || Clues.TryGetValue(FileOf(i.recipe.name, i.look) + i.mark, out c) ? c : "";
+        return Clues.TryGetValue(FileOf(i.recipe.name, i.look) + i.mark, out var c) || Clues.TryGetValue(i.mark, out c) ? c : "";
     }
 
     // 모델에 흔적 붙이기 (ItemVisual.PlaceAt)

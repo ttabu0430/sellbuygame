@@ -104,12 +104,14 @@ public static class ItemVisual
         {
             bool weapon = item.recipe.type == ItemType.Weapon;
             var model = item.quality != 0 && !weapon ? Resources.Load<GameObject>("Items/" + file + GoodsQuality.ModelTag(item)) : null; // 뒤나 밑에 흔적이 있는 모델
+            var trace = item.quality != 0 && !weapon && model == null ? Resources.Load<GameObject>("Items/Marks/" + file + GoodsQuality.ModelTag(item)) : null; // 흔적만 따로 있는 것 (생필품·보물)
             if (model == null) model = Resources.Load<GameObject>("Items/" + file);
             if (model != null)
             {
                 var placed = Object.Instantiate(model, top, Quaternion.Euler(0, yaw, 0)); // 원점이 바닥이라 윗면에 그대로 놓음
                 placed.name = item.Name;
                 if (weapon) WeaponLooks.Dress(item, placed.transform);
+                if (trace != null) Object.Instantiate(trace, placed.transform, false).name = "Mark";
                 return placed;
             }
         }

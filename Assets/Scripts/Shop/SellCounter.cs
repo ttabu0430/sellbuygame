@@ -422,7 +422,7 @@ public class SellCounter : Interactable
             it.hiddenLevel = false;
             level = it.level > 0 ? $"+{it.level}짜리예요! 시세 {Money.Say(it.SellPrice)}예요" : $"평범한 +0짜리예요. 시세 {Money.T(it.SellPrice)}";
         }
-        string state = it.qualityHidden ? RevealQuality(c) : ""; // 음식·재료 상태도 드러남
+        string state = it.qualityHidden ? RevealQuality(c) : ""; // 생필품·보물 상태도 드러남
         if (!Unchecked(it)) { gm.ShowMessage(state != "" ? $"{who}: (속닥) 사장님, {state}" : $"{who}: (속닥) 사장님, 이 {it.recipe.name}, {level}", 6f); return; }
         it.originKnown = true;
         bool canFake = CustomerTypes.CanBeFake(it);

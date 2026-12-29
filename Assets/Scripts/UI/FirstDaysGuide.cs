@@ -195,7 +195,7 @@ public static class FirstDaysGuide
         if (!s.hintQuality && unknown && c.offer.recipe.type != ItemType.Weapon)
         {
             s.hintQuality = true;
-            Say("음식이나 재료는 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 물건을 들고 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");
+            Say("물건은 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 물건을 들고 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");
         }
         if (s.hintQuality && !s.hintWater && !Talking && counter.CanWaterTest(c))
         {

@@ -214,8 +214,9 @@ public class TradePanel : MonoBehaviour
         if (item != null && item.recipe.type == ItemType.Weapon) { LookWeapon(item, cam); return; }
         if (shownModel == null || cam == null || item == null || !item.qualityHidden || lookedOver || turn == Quaternion.identity) { clueSeen = 0; return; }
         Vector3 eye = (cam.transform.position - BoundsOf(shownModel).center).normalized;
-        var t = shownModel.transform; var spot = t.Find("Clue");
-        if (Vector3.Dot(-t.forward, eye) > 0.6f) backSeen = true;
+        var t = shownModel.transform; Transform spot = null;
+        foreach (var part in t.GetComponentsInChildren<Transform>()) if (part.name == "Clue") { spot = part; break; }
+        if (ItemVisual.Flat(item) || Vector3.Dot(-t.forward, eye) > 0.6f) backSeen = true; // 세워 드는 보물은 밑이 곧 뒤
         if (Vector3.Dot(-t.up, eye) > 0.6f) underSeen = true;
         clueSeen = (spot != null ? Vector3.Dot(spot.forward, eye) > 0.5f : backSeen && underSeen) ? clueSeen + Time.deltaTime : 0;
         if (clueSeen > 0.35f) { clueSeen = 0; counter.FoundQuality(); lookedOver = item.qualityHidden; }
