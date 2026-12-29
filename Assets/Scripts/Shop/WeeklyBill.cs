@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 정산 (클래스 이름은 예전 이름 WeeklyBill 그대로): 아침(잠에서 깬 직후)에 냄
-// - 임대료: 10월 23일(월)부터 3주마다 월요일 (10/23 · 11/13 · 12/4 · 12/25). 금화 40 → 90 → 120 (그 뒤 120)
+// - 임대료: 10월 23일(월)부터 3주마다 월요일 (10/23 · 11/13 · 12/4 · 12/25). 금화 40 → 90 → 100 (그 뒤 100. 120이었는데 잘 버는 판도 거의 못 내서 낮춤)
 // - 세금: 매달 마지막 날 아침 (10/31 · 11/30 · 12/31). 지난 세금 뒤로 쌓인 가게 카운터 매출의 10% (gm.weekSales: 이름만 예전 그대로)
 //   암시장·일반 상점에서 판 돈은 매출에 안 들어감
 // - 첫 임대료 전에는 안내만 함 (둘째 날 아침 · 첫 임대료 전날)
@@ -11,7 +11,7 @@ public class WeeklyBill : MonoBehaviour
 {
     public static WeeklyBill Instance { get; private set; }
 
-    public static readonly int[] RentTable = { 400, 900, 1200 }; // 몇 번째 임대료인지에 따라 (마지막 값이 계속)
+    public static readonly int[] RentTable = { 400, 900, 1000 }; // 몇 번째 임대료인지에 따라 (마지막 값이 계속)
     public const int RentEvery = 21;              // 임대료 간격 (3주)
     public const int FirstPayDay = 23;            // 첫 임대료 (23일차 = 10월 23일 월요일)
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율

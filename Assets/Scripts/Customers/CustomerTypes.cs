@@ -194,6 +194,10 @@ public static class CustomerTypes
         ("귀족",   "아무 무기",   "서재에 걸어 둘 것을 찾네. {0}나 보여 주게."),
         ("귀족",   "기사단 문장", "조부께서 기사단에 계셨지. {0}이 있다고 들었네."),
         ("귀족",   "은 훈장",     "수집품에 하나가 비어 있네. {0}을 넘겨주게."),
+        // 보물을 종류로 찾는 손님 (TreasureKind)
+        ("귀족",   "아무 보석",   "아내의 생일이라네. {0}이라도 좋으니 보여 주게."),
+        ("귀족",   "아무 귀금속", "연회에서 빈손으로 보일 수는 없지. {0}이나 하나 주게."),
+        ("귀족",   "아무 유물",   "서재에 옛것을 하나 들이고 싶네. {0}이나 보여 주게."),
     };
     static readonly HashSet<string> toldStories = new HashSet<string>();
     static int toldDay = -1;
@@ -218,6 +222,11 @@ public static class CustomerTypes
         if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 음식·음료·재료·무기의 상태
         if (rank < 0) { AddMore(c, gm); ChessShelf.MaybeOffer(c, gm); } // 첫날 튜토리얼 손님은 하나만
     }
+
+    const float AnyTreasureChance = 0.5f; // 보물을 찾는 귀족이 물건 하나가 아니라 종류로 찾을 확률
+    // 손님이 말하는 보물 종류 (훈장·체스 말은 종류로 안 찾음)
+    static string TreasureKind(ItemRecipe r) => r.type != ItemType.Treasure ? null : r.group switch
+    { "보석" => "보석", "귀금속" or "사치품" => "귀금속", "유물" or "석상" => "유물", _ => null };
 
     const float OwnedTreasureChance = 0.65f; // 보물을 찾는 귀족이 가게에 있는 것을 찾을 확률
     static void SetupTrade(Customer c, string type, GameManager gm, int rank)
@@ -295,7 +304,10 @@ public static class CustomerTypes
                     var owned = gm.treasures.FindAll(t => t.group != "훈장" && gm.AnyOwned(i => i.recipe == t));
                     var pool = owned.Count > 0 && Random.value < OwnedTreasureChance ? owned : gm.treasures.FindAll(t => t.group != "훈장");
                     var want = medal != null && Random.value < 0.5f ? medal : pool[Random.Range(0, pool.Count)];
-                    Buyer(c, want.name, i => i.recipe == want, 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
+                    string kind = TreasureKind(want);
+                    if (kind != null && Random.value < AnyTreasureChance) // 하나만 콕 집지 않고 "아무 보석"처럼 종류로 찾음 (고를 수 있는 만큼 값은 조금 덜 침)
+                        Buyer(c, "아무 " + kind, i => TreasureKind(i.recipe) == kind, 1.25f, 1.6f, 1.0f, 1.15f, 0.5f, 0.3f);
+                    else Buyer(c, want.name, i => i.recipe == want, 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
                 }
                 else if (Arms(gm) && r < 0.65f)
                 {

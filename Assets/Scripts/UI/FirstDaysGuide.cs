@@ -205,7 +205,7 @@ public static class FirstDaysGuide
         if (!s.hintGuard && c != null && c.role == CustomerRole.Guard)
         {
             s.hintGuard = true;
-            Say("경비병이 장물을 찾으러 왔어요!\n모르고 산 장물도 걸리면 압수당하고 벌금을 내요.", $"장물이 {SellCounter.JailAt}개 이상 나오면\n감옥에 {SellCounter.JailDays}일이나 갇혀요!", "뇌물을 주면 그냥 돌아갈 수도 있어요.\n안 통하면 벌금이 두 배가 되니 잘 생각하세요.");
+            Say("경비병이 장물을 찾으러 왔어요!\n모르고 산 장물도 압수당하지만 벌금은 가벼워요.", $"장물이 {SellCounter.JailAt}개 이상 나오면\n감옥에 {SellCounter.JailDays}일이나 갇혀요!", "뇌물을 주면 그냥 돌아갈 수도 있어요.\n안 통하면 벌금이 두 배가 되니 잘 생각하세요.");
         }
         if (!s.hintAppraise && c != null && c.unaware && c.offer != null && c.offer.hiddenLevel)
         {

@@ -13,6 +13,8 @@ public class SellCounter : Interactable
     public int bribe = 30;           // 경비병 뇌물 (최소)
     public const float BribeRate = 0.05f; // 가진 돈이 많으면 뇌물도 비싸짐 (가진 돈의 5%)
     public const float StolenFineRate = 1f; // 장물 벌금: 시세만큼 (finePerStolen보다 크면)
+    public const float UnknownFineRate = 0.3f; // 모르고 산 장물: 시세의 30% (압수만으로도 손해라서)
+    public const int UnknownFineMin = 5;
     public const int JailAt = 3;     // 장물이 이만큼 이상 나오면 벌금 대신 감옥
     public const int JailDays = 3;   // 감옥에 갇히는 날 수
     public int BribeCost => Mathf.Max(bribe, Mathf.RoundToInt(GM.gold * BribeRate));
@@ -103,7 +105,7 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:
             {
                 int known = GM.AllOwned(i => i.KnownStolen).Count + DisplayStand.All.FindAll(s => s.item != null && s.item.KnownStolen).Count;
-                return $"장물 검사를 나왔어요\n<size=17>장물은 압수하고 벌금을 매겨요. {JailAt}개 이상이면 감옥 {JailDays}일이에요.\n내가 아는 장물 {known}개</size>";
+                return $"장물 검사를 나왔어요\n<size=17>장물은 압수하고 벌금을 매겨요 (모르고 산 건 가볍게). {JailAt}개 이상이면 감옥 {JailDays}일이에요.\n내가 아는 장물 {known}개</size>";
             }
             case CustomerRole.Beggar:
                 return $"구걸 중이에요\n{Money.Say(c.beggarAsk)}만 달래요";
@@ -626,11 +628,13 @@ public class SellCounter : Interactable
     }
 
     // 유통 금지 물건 벌금: 기본 벌금과 물건 시세의 60% 중 큰 쪽 (비싼 물건일수록 걸리면 크게 잃음)
-    int StolenFine(Item it) => Mathf.Max(finePerStolen, Mathf.RoundToInt(it.SellPrice * StolenFineRate));
+    // 장물 벌금: 장물로 확인된 것을 갖고 있었으면 시세만큼, 모르고 산 것이면 가볍게
+    int StolenFine(Item it) => it.KnownStolen ? Mathf.Max(finePerStolen, Mathf.RoundToInt(it.SellPrice * StolenFineRate))
+                                              : Mathf.Max(UnknownFineMin, Mathf.RoundToInt(it.SellPrice * UnknownFineRate));
     int ContrabandFine(Item it) => Mathf.Max(finePerContraband, Mathf.RoundToInt(it.SellPrice * 0.6f));
 
     // 경비병 검사 (fineMul배: 뇌물이 들키면 2배)
-    // - 장물: 인벤토리·가판대·진열대에서 압수 + 벌금 (하나에 시세만큼, 최소 finePerStolen). 모르고 산 장물도 걸림
+    // - 장물: 인벤토리·가판대·진열대에서 압수 + 벌금 (StolenFine). 모르고 산 장물도 걸리지만 벌금이 가벼움
     //   JailAt개 이상이면 벌금 대신 감옥 JailDays일. 벌금 낼 돈이 모자라면 빚으로
     // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (다음 정산에 들어감)
     void Inspect(Customer c, int fineMul)
