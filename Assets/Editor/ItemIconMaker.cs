@@ -25,13 +25,15 @@ static class ItemIconMaker
             case "Shield": case "IronPot": case "WoolBlanket": case "TravelCloak": case "FurPelt": return new Vector2Int(2, 2);
             case "Firewood": return new Vector2Int(2, 1);
             case "GoddessStatue": return new Vector2Int(2, 3);
-            default: return Vector2Int.one;
+            default: return TreasureList.OfFile(file)?.cells ?? Vector2Int.one;
         }
     }
 
     // 찍는 방향: 무기와 긴 도구는 눕혀 둔 모델을 바로 위에서 (날 끝·화살이 위로), 나머지는 앞에서 살짝 내려다봄
     static Quaternion View(string file)
     {
+        var treasure = TreasureList.OfFile(file);
+        if (treasure != null) return treasure.flat ? Quaternion.LookRotation(Vector3.down, Vector3.right) : Quaternion.Euler(18, 180 + 14, 0);
         switch (file.Split('_')[0])
         {
             case "Dagger": case "ShortSword": case "LongSword": case "GreatSword": case "Rapier": case "Bow": case "Crossbow": case "Shield": case "Quiver":

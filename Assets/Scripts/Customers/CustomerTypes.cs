@@ -216,9 +216,10 @@ public static class CustomerTypes
         if (c.role != CustomerRole.Seller || c.offer == null) return;
         RollOrigin(c.typeName, c.offer, ref c.askPrice, ref c.minPrice, gm);
         if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 음식·음료·재료·무기의 상태
-        if (rank < 0) AddMore(c, gm); // 첫날 튜토리얼 손님은 하나만
+        if (rank < 0) { AddMore(c, gm); ChessShelf.MaybeOffer(c, gm); } // 첫날 튜토리얼 손님은 하나만
     }
 
+    const float OwnedTreasureChance = 0.65f; // 보물을 찾는 귀족이 가게에 있는 것을 찾을 확률
     static void SetupTrade(Customer c, string type, GameManager gm, int rank)
     {
         c.typeName = type;
@@ -286,15 +287,17 @@ public static class CustomerTypes
                     break;
                 }
                 float r = Random.value;
-                if (r < 0.45f)
+                if (r < 0.25f) // 보물을 찾는 귀족 (0.45였는데 구하기 어려운 물건이라 거의 돌려보내서 줄임)
                 {
                     // 훈장은 가게에 있을 때만 찾음 (구하기 어려워서). 있으면 귀족이 비싸게 삼
                     var medal = gm.treasures.Find(t => t.group == "훈장" && gm.AnyOwned(i => i.recipe == t));
-                    var pool = gm.treasures.FindAll(t => t.group != "훈장");
+                    // 보물이 59종이라 아무거나 찾으면 늘 없으므로, 가게에 있는 보물의 소문을 듣고 오는 일이 많음
+                    var owned = gm.treasures.FindAll(t => t.group != "훈장" && gm.AnyOwned(i => i.recipe == t));
+                    var pool = owned.Count > 0 && Random.value < OwnedTreasureChance ? owned : gm.treasures.FindAll(t => t.group != "훈장");
                     var want = medal != null && Random.value < 0.5f ? medal : pool[Random.Range(0, pool.Count)];
                     Buyer(c, want.name, i => i.recipe == want, 1.4f, 1.9f, 1.0f, 1.15f, 0.5f, 0.3f);
                 }
-                else if (Arms(gm) && r < 0.8f)
+                else if (Arms(gm) && r < 0.65f)
                 {
                     // 절반은 사정이 있어 검이나 방패를 콕 집어 찾음 (Stories)
                     if (Random.value < 0.5f) BuyWeapon(c, gm, 1.3f, 1.8f, 0.5f, 0.3f, "롱소드", "레이피어", "방패");
@@ -528,11 +531,25 @@ public static class CustomerTypes
         new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Level(minLv, maxLv));
     static int Level(int min, int max) => Features.Enhance ? Random.Range(min, max + 1) : 0; // 강화를 뺀 동안에는 보통 무기만 (값은 상태가 가름)
 
-    // 전리품: group(석상/사치품/훈장, null이면 석상·사치품. 훈장은 이름을 대야 나옴) 중 희귀도 minTier~maxTier
+    // 보물: group(사치품/유물/석상/훈장, null이면 훈장만 빼고 전부) 중 희귀도 minTier~maxTier. '사치품'에는 귀금속·보석도 들어감
+    // 흔한 것이 더 자주 나오고, 아주 귀한 것(금화 15부터)은 돈이 좀 모인 뒤(BigTreasureDay)부터 가끔 나옴
+    const int BigTreasureDay = 6;
+    static readonly float[] TierWeight = { 0.5f, 0.35f, 0.15f };
     public static Item Treasure(GameManager gm, string group, int minTier, int maxTier)
     {
-        var pool = gm.treasures.FindAll(t => (group == null ? t.group != "훈장" : t.group == group) && t.tier >= minTier && t.tier <= maxTier);
-        if (pool.Count == 0) pool = gm.treasures.FindAll(t => group == null ? t.group != "훈장" : t.group == group); // 그 희귀도가 없으면 등급은 따지지 않음
+        bool Fits(ItemRecipe t) => group == null ? t.group != "훈장" : t.group == group || group == "사치품" && (t.group == "귀금속" || t.group == "보석");
+        var pool = gm.treasures.FindAll(t => Fits(t) && t.tier >= minTier && t.tier <= maxTier && (t.tier < 2 || gm.day >= BigTreasureDay));
+        if (pool.Count == 0) pool = gm.treasures.FindAll(Fits); // 그 희귀도가 없으면 등급은 따지지 않음
+        // 희귀도를 먼저 고르고, 그 안에서 하나
+        float sum = 0;
+        for (int t = 0; t < TierWeight.Length; t++) if (pool.Exists(p => p.tier == t)) sum += TierWeight[t];
+        float r = Random.value * sum;
+        for (int t = 0; t < TierWeight.Length; t++)
+        {
+            var same = pool.FindAll(p => p.tier == t);
+            if (same.Count == 0) continue;
+            if ((r -= TierWeight[t]) <= 0) return new Item(same[Random.Range(0, same.Count)]);
+        }
         return new Item(pool[Random.Range(0, pool.Count)]);
     }
 }

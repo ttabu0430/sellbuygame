@@ -55,7 +55,10 @@ public static class ItemVisual
 
     // 물건의 모델 파일 이름 (모델이 없으면 null). 무기는 생김새마다 파일이 다름 (WeaponLooks)
     public static string FileOf(Item item) =>
-        WeaponLooks.FileOf(item.recipe.name, item.look) ?? (Models.TryGetValue(item.recipe.name, out var file) ? file : null);
+        WeaponLooks.FileOf(item.recipe.name, item.look) ?? (Models.TryGetValue(item.recipe.name, out var file) ? file : TreasureList.Find(item.recipe.name)?.file);
+
+    // 앞면이 위로 오게 눕혀 둔 보물 (손님이 보여 줄 때 방패처럼 세워 듦)
+    public static bool Flat(Item item) => TreasureList.Find(item.recipe.name)?.flat == true;
 
     // 거래 창·인벤토리에 쓰는 그림 (Resources/Icons, 메뉴 Game2 > 아이템 그림 다시 찍기). 모델이 없는 물건은 null
     static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();

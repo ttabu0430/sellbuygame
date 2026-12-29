@@ -139,7 +139,7 @@ public class TradePanel : MonoBehaviour
             if (water != null) { water.Clear(); water = null; }
             if (shownModel != null)
             {
-                if (item.recipe.type == ItemType.Weapon) PoseWeapon(item);
+                if (item.recipe.type == ItemType.Weapon || ItemVisual.Flat(item)) PoseWeapon(item);
                 shownSize = shownModel.transform.localScale;
                 shownRot = shownModel.transform.rotation;
                 var box = BoundsOf(shownModel);
@@ -173,7 +173,7 @@ public class TradePanel : MonoBehaviour
         t.localScale *= Mathf.Min(1, (shownFrom == null ? WeaponLaid : Upright(item) ? WeaponTall : WeaponWide) / Mathf.Max(size.x, size.z));
         if (shownFrom != null) FaceMe(t, item);
     }
-    static bool Upright(Item item) => item.recipe.name == "방패" || item.recipe.name == "화살통";
+    static bool Upright(Item item) => item.recipe.name == "방패" || item.recipe.name == "화살통" || ItemVisual.Flat(item);
     // 무기 앞면이 화면을 보게 돌림 (손님 쪽 작은 무기도: CounterGoods)
     public static void FaceMe(Transform t, Item item)
     {
@@ -707,7 +707,7 @@ public class TradePanel : MonoBehaviour
             }
 
             // 팔러 온 손님의 물건: 내가 살펴보기 (한 번, 공짜. 장물·가품 단서는 틀릴 수도 있음)
-            if (inspecting || counter.CanExamine(c))
+            if (inspecting || counter.CanExamine(c) || counter.CanLookAgain(c))
             {
                 bool wet = counter.CanWaterTest(c), glass = WeaponUp; // 달걀·후추는 물에 넣어 보기도, 무기는 돋보기도 나란히
                 float half = wet || glass ? (w - 6) / 2 : w;

@@ -59,7 +59,7 @@ public class CounterGoods : MonoBehaviour
                 var p = new Piece { lot = l, go = go, size = go.transform.localScale, small = SmallOf(Mathf.Max(box.x, box.y, box.z)) };
                 pieces.Add(p);
                 go.transform.localScale *= p.small;
-                if (l.item.recipe.type == ItemType.Weapon) // 무기는 눕히면 가늘어 안 보이므로 앞면이 나를 보게 세워 놓음
+                if (l.item.recipe.type == ItemType.Weapon || ItemVisual.Flat(l.item)) // 무기는 눕히면 가늘어 안 보이므로 앞면이 나를 보게 세워 놓음
                 {
                     TradePanel.FaceMe(go.transform, l.item);
                     p.lift = Vector3.up * (go.transform.position.y - TradePanel.BoundsOf(go).min.y);

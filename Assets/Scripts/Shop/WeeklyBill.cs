@@ -15,6 +15,7 @@ public class WeeklyBill : MonoBehaviour
     public const int RentEvery = 21;              // 임대료 간격 (3주)
     public const int FirstPayDay = 23;            // 첫 임대료 (23일차 = 10월 23일 월요일)
     [Range(0, 1)] public float taxRate = 0.1f;    // 세금: 매출의 비율
+    public const int Seed = 50;                   // 장사 밑천: 정산 때 이만큼(금화 5)은 남겨 둠. 모자란 돈은 빚으로 (돈이 0이면 물건을 못 사서 빚만 늘었음)
     [Range(0, 1)] public float debtInterest = 0.1f; // 빚 이자 (정산 때마다)
     public int seizeAfter = 2;                    // 몇 번 연속 못 내면 압류하는지
     public const float GraceRatio = 0.2f;         // 못 낸 돈이 이번 청구액(임대료+세금)의 이 비율 이하면 밀린 걸로 안 셈
@@ -55,7 +56,8 @@ public class WeeklyBill : MonoBehaviour
             int need = gm.debt + RentFor(FirstPayDay);
             FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
                 $"임대료 {Money.Say(RentFor(FirstPayDay))}" + (gm.debt > 0 ? $"에 밀린 돈 {Money.Say(gm.debt)}까지 모두 {Money.Say(need)}" : "") + "가 필요해요.",
-                gm.gold >= need ? $"지금 {Money.T(gm.gold)} 있으니까 충분해요!" : $"지금 {Money.Say(gm.gold)}라서, {Money.Say(need - gm.gold)}쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
+                gm.gold >= need + Seed ? $"지금 {Money.T(gm.gold)} 있으니까 충분해요!"
+                : gm.gold >= need ? $"지금 {Money.T(gm.gold)} 있어요. 내일은 장사 밑천으로 {Money.Say(Seed)}를 남겨 두고 내요.\n조금 모자란 돈은 빚으로 달아 두면 돼요." : $"지금 {Money.Say(gm.gold)}라서, {Money.Say(need - gm.gold)}쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
         }
         bool rent = IsRentDay(gm.day), tax = IsTaxDay(gm.day);
         if (rent || tax) Settle(gm, rent, tax);
@@ -92,9 +94,11 @@ public class WeeklyBill : MonoBehaviour
         lines.Add("");
 
         // 3) 낼 수 있는 만큼 냄
-        int paid = Mathf.Min(gm.gold, total);
+        int paid = Mathf.Clamp(gm.gold - Seed, 0, total);
         gm.gold -= paid;
         gm.debt = total - paid;
+
+        if (gm.debt > 0 && gm.gold > 0) lines.Add($"장사 밑천 {Money.T(gm.gold)}은 남겨 뒀어요.");
 
         if (gm.debt == 0)
         {

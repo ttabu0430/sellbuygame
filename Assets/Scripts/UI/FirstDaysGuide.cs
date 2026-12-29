@@ -179,6 +179,11 @@ public static class FirstDaysGuide
             s.hintAch = true;
             Say("업적을 달성하셨네요!\nJ를 누르면 업적을 볼 수 있어요.");
         }
+        if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
+        {
+            s.hintChess = true;
+            Say("체스 말을 구하셨네요!\n가게 안쪽 벽의 체스 장식장에 올려 두면 예쁠 거예요.", $"체스 말은 모두 {gm.chess.Count}종류예요.\n팔러 온 손님이 가끔 가져오니 한번 다 모아 보세요!");
+        }
         var c = AtCounter;
         if (!s.hintFake && c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn)
             && counter.CanAskAssistant(c) && CustomerTypes.BadGoodsOn(gm) && !c.offer.hiddenLevel)
@@ -186,7 +191,13 @@ public static class FirstDaysGuide
             s.hintFake = true;
             SayAt("ask", "이제부터는 장물이나 가품을 파는 손님도 있어요.\n누가 가져올지 모르니 조심하세요!", "'물건 살펴보기'로 수상한 점이 있는지 볼 수 있어요.\n공짜지만 틀릴 때도 있어요.", $"확실히 알고 싶으면 저한테 감정을 부탁하세요.\n하루에 {SellCounter.AskPerDay}번까지 봐 드릴게요!");
         }
-        if (!s.hintQuality && c != null && c.role == CustomerRole.Seller && c.offer != null && c.offer.qualityHidden)
+        bool unknown = c != null && c.role == CustomerRole.Seller && c.offer != null && c.offer.qualityHidden; // 상태를 모르는 물건이 앞에 있음
+        if (!s.hintWeapon && unknown && c.offer.recipe.type == ItemType.Weapon)
+        {
+            s.hintWeapon = true;
+            Say("무기도 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 들고 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 마우스 휠로 가까이 보세요.\n아주 옅은 건 우클릭으로 돋보기를 들고 대 봐야 보여요.", "앞뒤를 돋보기로 훑어도 없으면 보통 무기예요.\n좋은 무기는 비싸게, 나쁜 무기는 싸게 사세요!");
+        }
+        if (!s.hintQuality && unknown && c.offer.recipe.type != ItemType.Weapon)
         {
             s.hintQuality = true;
             Say("음식이나 재료는 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 물건을 들고 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");

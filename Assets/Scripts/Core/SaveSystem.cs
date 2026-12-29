@@ -83,6 +83,7 @@ public static class SaveSystem
         public GuildQuests.Quest specialOffer;
         public List<string> knownPlaces = new List<string>();
         public List<string> evolveSeen = new List<string>(); // 진화 도감
+        public List<string> chessPlaced = new List<string>(); // 장식장에 올린 체스 말
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
         public List<ItemData> bag = new List<ItemData>();
@@ -148,6 +149,7 @@ public static class SaveSystem
             savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             knownPlaces = new List<string>(gm.knownPlaces),
             evolveSeen = new List<string>(gm.evolveSeen),
+            chessPlaced = new List<string>(gm.chessPlaced),
         };
         for (int i = 0; i < gm.materialTypes.Count; i++)
         {
@@ -266,6 +268,8 @@ public static class SaveSystem
         gm.knownPlaces.AddRange(d.knownPlaces);
         gm.evolveSeen.Clear();
         if (d.evolveSeen != null) gm.evolveSeen.AddRange(d.evolveSeen);
+        gm.chessPlaced.Clear();
+        if (d.chessPlaced != null) gm.chessPlaced.AddRange(d.chessPlaced);
         for (int i = 0; i < d.stockNames.Count; i++)
         {
             int idx = gm.MaterialIndex(d.stockNames[i]);

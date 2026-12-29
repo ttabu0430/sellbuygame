@@ -35,6 +35,7 @@ public class Achievements : MonoBehaviour
         A("noble5",   "귀족 상대",       "귀족에게 5번 팔기",                        40,  g => g.stats.nobleSales >= 5),
         A("royal",    "정직한 거래",     "변장한 왕족에게 흥정 없이 팔기",           40,  g => g.stats.royalHonest >= 1),
         A("day28",    "한 달 버티기",    "28일째까지 가게 지키기",                   40,  g => g.day >= 28),
+        A("chess",    "체스판의 주인",   "체스 말 6종류를 모두 모으기",             100, g => ChessShelf.Complete(g)),
         // 제작·강화
         A("craft1",   "첫 망치질",       "작업대에서 무기 처음 만들기",              10,  g => g.stats.crafted >= 1),
         A("craft50",  "공방 주인",       "무기 50개 만들기",                         50,  g => g.stats.crafted >= 50),
@@ -80,6 +81,7 @@ public class Achievements : MonoBehaviour
     (string head, string body) current;
     float toastUntil;
     float nextCheck;
+    GameManager shownFor; // 알림이 어느 게임의 것인지
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -113,6 +115,7 @@ public class Achievements : MonoBehaviour
     {
         var gm = GameManager.Instance;
         if (gm == null) return;
+        if (gm != shownFor) { shownFor = gm; toasts.Clear(); current = default; toastUntil = 0; } // 새 게임·불러오기: 지난 게임에서 밀린 알림은 버림
 
         if (Keys.Feats.Down)
         {

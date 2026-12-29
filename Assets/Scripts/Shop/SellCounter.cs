@@ -340,18 +340,21 @@ public class SellCounter : Interactable
     }
 
     // 손님에게 물건을 팔 때 평판
-    // 신뢰: 흥정·값 부르기로 시세의 150% 이상 받으면 바가지 -3 (손님이 먼저 부른 값·예약 주문 값이면 변화 없음), 150% 미만이면 +1 (하루 HonestPerDay번까지). 왕족에게 정직하게 팔면 +5
+    // 신뢰: 흥정·값 부르기로 시세의 150% 이상, 그리고 손님이 처음 부른 값보다 10% 넘게 더 받으면 바가지 -3 (예약 주문 값이면 변화 없음), 150% 미만이면 +1 (하루 HonestPerDay번까지). 왕족에게 정직하게 팔면 +5
     // 명성: 손님 종류 (베테랑 모험가 +3, 귀족 +2, 숙련 모험가 +1), 왕족 +5
     // 뒷골목: 장물을 팔면 +2
+    const float GougeOver = 1.1f;
     void RepForSale(Customer c, Item item, int pay)
     {
         float factor = item.SellPrice > 0 ? pay / (float)item.SellPrice : 1f;
+        int first = Mathf.RoundToInt(item.SellPrice * c.priceFactor); // 손님이 처음 부른 값
+        bool gouged = factor >= 1.5f && c.haggled && !c.pickup && pay > Mathf.Max(first + 1, first * GougeOver);
         if (c.royal && !c.haggled)
         {
             Reputation.Add(Reputation.Kind.Trust, 5, "변장한 왕족에게 정직하게 팔았어요");
             Reputation.Add(Reputation.Kind.Fame, 5, "왕족이 가게를 기억해요");
         }
-        else if (factor >= 1.5f && c.haggled && !c.pickup) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
+        else if (gouged) Reputation.Add(Reputation.Kind.Trust, -3, $"바가지를 씌웠어요 (시세의 {Mathf.RoundToInt(factor * 100)}%)");
         else if (factor < 1.5f) // 시세의 150% 미만 (손님이 먼저 150% 이상 쳐 준 값·예약 주문 값은 신뢰 변화 없음)
         {
             var gm = GameManager.Instance;
@@ -365,7 +368,7 @@ public class SellCounter : Interactable
 
         // 인물 호감도
         Characters.Change(c, 5, "거래했어요");
-        if (factor >= 1.5f) Characters.Change(c, -5, "바가지를 씌웠어요");
+        if (gouged) Characters.Change(c, -5, "바가지를 씌웠어요");
         else if (factor <= 1.2f) Characters.Change(c, 3, "정직한 값이었어요");
 
         // 플레이 기록
@@ -462,6 +465,8 @@ public class SellCounter : Interactable
         return pool[Random.Range(0, pool.Length)] + (asFake ? " (가품일지도?)" : " (장물일지도?)");
     }
     public bool CanExamine(Customer c) => c != null && c.role == CustomerRole.Seller && c.offer != null && (c.offer.qualityHidden || (!c.examined && (c.offer.hiddenLevel || Unchecked(c.offer))));
+    // 이미 알아본 물건도 거래가 끝날 때까지 다시 들어 볼 수 있음
+    public bool CanLookAgain(Customer c) => c != null && c.role == CustomerRole.Seller && c.offer != null && (c.examined || (GoodsQuality.Has(c.offer.recipe) && !c.offer.qualityHidden && c.askedAssistant));
     // 물건을 집어 들 때 (TradePanel이 눈앞으로 들어 올림). 장물·가품 단서와 강화 힌트는 처음 들 때 한 번
     public void Examine()
     {

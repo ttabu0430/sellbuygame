@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 // 물건 분류: 무기 / 보물(석상·사치품, 되팔기 전용) / 생필품 (마법북·스크롤·재료·전리품·약초·물약은 없앰. ItemType 번호는 저장 기록 때문에 남겨 둠)
@@ -442,7 +443,11 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.75f, 0.2f, 0.2f), modelScale = new Vector3(0.12f, 0.01f, 0.12f) },
         new ItemRecipe { name = "은 훈장",        type = ItemType.Treasure, group = "훈장", tier = 1, sellPrice = 100,
                          shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
-    };
+    }.Concat(TreasureList.Recipes()).ToList(); // 나머지 55종은 TreasureList
+
+    // 체스 말 6종류: 모아서 가게 안 장식장에 올림 (ChessShelf). 보물 목록과 따로 두어 귀족이 찾거나 보통 보물로 나오지 않게 함
+    [System.NonSerialized] public List<ItemRecipe> chess = ChessShelf.Pieces();
+    [System.NonSerialized] public List<string> chessPlaced = new List<string>(); // 장식장에 올린 말 이름
 
     // 생필품 37종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
@@ -521,7 +526,7 @@ public class GameManager : MonoBehaviour
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
-    void Start() => SaveSystem.LoadWorld(this);
+    void Start() { SaveSystem.LoadWorld(this); ChessShelf.Make(); }
     void OnEnable() { if (GetComponent<HudMessage>() == null) gameObject.AddComponent<HudMessage>(); if (GetComponent<SkyTime>() == null) gameObject.AddComponent<SkyTime>(); }
 
     // 저장 기록의 아이템 이름으로 설계도 찾기
@@ -540,6 +545,7 @@ public class GameManager : MonoBehaviour
         };
         if (name == "포도주 병") name = "와인"; // 2026-12-24에 이름을 바꿈 (예전 저장 기록)
         var found = list.Find(r => r.name == name);
+        if (found == null && type == ItemType.Treasure) found = chess.Find(r => r.name == name);
         if (found == null && type == ItemType.Weapon) found = WeaponEvolution.Find(name); // 진화 무기
         return found;
     }
