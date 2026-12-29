@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4494706630494496318
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3750015968578578099}
+  m_Layer: 0
+  m_Name: Clue
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3750015968578578099
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4494706630494496318}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.004162681, y: 0.7655871, z: 0.64329976, w: -0.004953981}
+  m_LocalPosition: {x: 0.08146657, y: 0.06310147, z: -0.0069261063}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4657860687400496144}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5311036871956349528
 GameObject:
   m_ObjectHideFlags: 0
@@ -24,39 +55,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5311036871956349528}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.20760894, y: 0.67728335, z: 0.6743178, w: -0.20852198}
-  m_LocalPosition: {x: 0.08473827, y: 0.06271866, z: 0.0040021683}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4657860687400496144}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7025178393984206472
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5525758330125437743}
-  m_Layer: 0
-  m_Name: Clue
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5525758330125437743
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7025178393984206472}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.5877968, y: 0.1532035, z: 0.11456106, w: 0.7860658}
-  m_LocalPosition: {x: 0.16691619, y: 0.061519045, z: 0.0038715433}
+  m_LocalRotation: {x: -0.57593215, y: 0.14940813, z: 0.108042866, w: 0.7964334}
+  m_LocalPosition: {x: 0.16631663, y: 0.060244836, z: 0.0038438085}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -127,10 +127,10 @@ PrefabInstance:
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -5341997066478261078, guid: e8d3454169d616140b9cc7973722f23b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5525758330125437743}
+      addedObject: {fileID: 4569704549870742749}
     - targetCorrespondingSourceObject: {fileID: 9193242972131908323, guid: e8d3454169d616140b9cc7973722f23b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4569704549870742749}
+      addedObject: {fileID: 3750015968578578099}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e8d3454169d616140b9cc7973722f23b, type: 3}
 --- !u!4 &787452236453534297 stripped

@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3056789893219974852}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.008462094, y: 0.98991513, z: 0.06737795, w: -0.12432487}
-  m_LocalPosition: {x: -0.05, y: 0.09596, z: -0.27281}
+  m_LocalRotation: {x: -0.004420172, y: 0.9955604, z: 0.069530345, w: 0.06328959}
+  m_LocalPosition: {x: -0.00001, y: 0.09668, z: -0.28232}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

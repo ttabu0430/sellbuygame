@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2766011125074190072
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2345360404763660538}
+  m_Layer: 0
+  m_Name: Clue
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2345360404763660538
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2766011125074190072}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.03425066, y: 0.8698404, z: 0.48834696, w: -0.06100704}
+  m_LocalPosition: {x: -0.12602763, y: 0.026674952, z: -0.0030025179}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2857518092856277073}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2891333973756777969
 GameObject:
   m_ObjectHideFlags: 0
@@ -24,43 +55,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2891333973756777969}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.06091104, y: 0.7791823, z: 0.6191024, w: -0.076660685}
-  m_LocalPosition: {x: -0.0653712, y: 0.031864446, z: -0.0040459614}
+  m_LocalRotation: {x: 0.054618865, y: 0.79194576, z: 0.60391104, w: -0.071625076}
+  m_LocalPosition: {x: -0.065368935, y: 0.029519409, z: -0.0040526344}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7208550856259731331}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &4277928983230470734
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7125553159576599101}
-  m_Layer: 0
-  m_Name: Clue
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7125553159576599101
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4277928983230470734}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.033610694, y: 0.8737551, z: 0.4813524, w: -0.06101042}
-  m_LocalPosition: {x: -0.12603141, y: 0.026710104, z: -0.0041236975}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2857518092856277073}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1420395944086022159
 PrefabInstance:
@@ -110,9 +110,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -797928901839306262, guid: aa69331bfe0cd9446a13c0ed40d91f1a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: aa69331bfe0cd9446a13c0ed40d91f1a, type: 3}
       propertyPath: m_Name
       value: LongSword_CrossTear
+      objectReference: {fileID: 0}
+    - target: {fileID: 7514545045814731745, guid: aa69331bfe0cd9446a13c0ed40d91f1a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -122,7 +130,7 @@ PrefabInstance:
       addedObject: {fileID: 6566537568842266236}
     - targetCorrespondingSourceObject: {fileID: -5471395237545635746, guid: aa69331bfe0cd9446a13c0ed40d91f1a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7125553159576599101}
+      addedObject: {fileID: 2345360404763660538}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: aa69331bfe0cd9446a13c0ed40d91f1a, type: 3}
 --- !u!4 &2857518092856277073 stripped
