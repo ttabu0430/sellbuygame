@@ -68,6 +68,8 @@ public static class SaveSystem
         public int clock;           // 가게 시계 (분). 0이면 옛 기록 → 아침 9시
         public int rumorDay;
         public int weekSales, debt, missedWeeks, lastShadyDay, lastGuardDay;
+        public bool guardDue; // 저장할 때 경비병이 와 있었음
+        public int askDay, askCount, honestDay, honestCount;
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
         public List<Characters.State> people = new List<Characters.State>();
@@ -141,6 +143,8 @@ public static class SaveSystem
         {
             gold = gm.gold + AuctionDesk.PendingGold, day = gm.day, night = gm.night, clock = gm.clock,
             weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks, lastShadyDay = gm.lastShadyDay, lastGuardDay = gm.lastGuardDay,
+            guardDue = gm.guardDue || (CustomerManager.Instance != null && CustomerManager.Instance.Current != null && CustomerManager.Instance.Current.role == CustomerRole.Guard),
+            askDay = gm.askDay, askCount = gm.askCount, honestDay = gm.honestDay, honestCount = gm.honestCount,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
             people = gm.people,
@@ -258,6 +262,8 @@ public static class SaveSystem
         gm.night = d.night;
         gm.clock = d.clock > 0 ? d.clock : GameManager.OpenTime;
         gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay; gm.lastGuardDay = d.lastGuardDay;
+        gm.guardDue = d.guardDue;
+        gm.askDay = d.askDay; gm.askCount = d.askCount; gm.honestDay = d.honestDay; gm.honestCount = d.honestCount;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
         gm.people = d.people ?? new List<Characters.State>();

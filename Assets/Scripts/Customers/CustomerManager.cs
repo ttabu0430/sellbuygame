@@ -99,6 +99,8 @@ public class CustomerManager : MonoBehaviour
         }
         else lastCallWarned = false;
 
+        if (gm != null && gm.guardDue && Current == null && TradePanel.IsOpen) nextRequested = true; // 불러오기 전에 와 있던 경비병은 기다리지 않고 바로 옴
+
         // 카운터가 비어 있으면 잠시 뒤 다음 손님을 부름 (조수가 말하는 동안·일시정지 중에는 시간이 안 감)
         if (Current == null && TradePanel.IsOpen && !nextRequested)
         {
@@ -165,13 +167,15 @@ public class CustomerManager : MonoBehaviour
     void Spawn()
     {
         var gm = GameManager.Instance;
+        bool guard = gm.guardDue; // 저장할 때 와 있던 경비병이 가장 먼저
+        gm.guardDue = false;
 
         // 1) 기한이 된 전당표 처리: 찾으러 오거나, 안 오면 물건이 가게 소유
         PawnTicket due = null;
         foreach (var t in tickets.ToArray())
         {
             if (t.dueIn > 0) continue;
-            if (t.willReturn) { due ??= t; continue; }
+            if (t.willReturn) { if (!guard) due ??= t; continue; }
             t.item.cost = t.loan; // 빌려준 돈이 곧 들인 돈
             if (gm.AddToShelf(t.item)) // 가게 소유가 된 물건은 가판대로
             {
@@ -181,10 +185,10 @@ public class CustomerManager : MonoBehaviour
         }
 
         // 2) 주문한 날이 된 무기 주문: 그 모험가가 무기를 사러 옴
-        var order = due == null ? orders.Find(o => o.dueDay <= gm.day) : null;
+        var order = due == null && !guard ? orders.Find(o => o.dueDay <= gm.day) : null;
 
         Customer c;
-        var rumor = !Features.Travel || rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
+        var rumor = guard || !Features.Travel || rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
         if (order != null)
         {
             var def = CustomerTypes.All.Find(d => d.type == "모험가");
@@ -220,7 +224,7 @@ public class CustomerManager : MonoBehaviour
             c.displayName = due.owner;
             c.ticket = due;
         }
-        else if (EmptyBottles.CollectorComes(gm))
+        else if (!guard && EmptyBottles.CollectorComes(gm))
         {
             c = CreateBody(new Color(0.3f, 0.5f, 0.45f));
             c.role = CustomerRole.Collector;
@@ -231,8 +235,8 @@ public class CustomerManager : MonoBehaviour
         }
         else
         {
-            var first = FirstDayType(gm);
-            var who = first == null ? Characters.PickVisitor(gm, characterChance) : null;
+            var first = guard ? null : FirstDayType(gm);
+            var who = first == null && !guard ? Characters.PickVisitor(gm, characterChance) : null;
             if (first != null)
             {
                 // 첫날 정해진 손님 (시작 물건으로 사고팔기를 배우게)
@@ -260,7 +264,7 @@ public class CustomerManager : MonoBehaviour
                 // 첫 며칠(튜토리얼 동안)은 살 물건이 인벤토리에 하나도 없는 사는 손님은 다시 뽑음 (계속 돌려보내기만 하지 않게)
                 for (int tries = 0; ; tries++)
                 {
-                    var def = PickType(gm);
+                    var def = guard ? CustomerTypes.All.Find(d => d.type == "경비병") : PickType(gm);
                     c = CreateBody(def.color);
                     c.displayName = PickName(def, false); // 다시 뽑을 수도 있어서 기록은 고른 뒤에
                     CustomerTypes.Setup(c, def.type, gm);

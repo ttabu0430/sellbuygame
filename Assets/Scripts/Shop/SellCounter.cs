@@ -23,7 +23,6 @@ public class SellCounter : Interactable
     public const int RoyalBonusMax = 50;  // 사례금 최대 (초반 돈이 운에 너무 좌우되지 않게)
     public const int HonestPerDay = 2;    // "정직한 값" 신뢰는 하루에 이만큼만 오름
     public const int OrderFailTrust = 2;  // 주문한 무기를 못 주면 깎이는 신뢰
-    int honestDay, honestCount;
 
     GameManager GM => GameManager.Instance;
     CustomerManager CM => CustomerManager.Instance;
@@ -360,8 +359,8 @@ public class SellCounter : Interactable
         else if (factor < 1.5f) // 시세의 150% 미만 (손님이 먼저 150% 이상 쳐 준 값·예약 주문 값은 신뢰 변화 없음)
         {
             var gm = GameManager.Instance;
-            if (honestDay != gm.day) { honestDay = gm.day; honestCount = 0; }
-            if (honestCount++ < HonestPerDay) Reputation.Add(Reputation.Kind.Trust, 1, "정직한 값에 팔았어요");
+            if (gm.honestDay != gm.day) { gm.honestDay = gm.day; gm.honestCount = 0; }
+            if (gm.honestCount++ < HonestPerDay) Reputation.Add(Reputation.Kind.Trust, 1, "정직한 값에 팔았어요");
         }
 
         int fame = c.typeName == "귀족" ? 2 : c.typeName == "모험가" ? (c.rank == 2 ? 3 : c.rank) : 0;
@@ -398,8 +397,7 @@ public class SellCounter : Interactable
     // 조수 감정: 손님이 팔거나 맡기려는 물건이 장물·가품인지, 강화 단계가 얼마인지, 음식·재료의 상태가 어떤지 확실히 알려 줌 (하루 AskPerDay번, 손님 한 명당 한 번)
     // 결과는 이름에 [장물]·[가품]·[진품]으로 붙음
     public const int AskPerDay = 2;
-    int askDay, askCount;
-    public int AsksLeft { get { var gm = GM; if (askDay != gm.day) { askDay = gm.day; askCount = 0; } return AskPerDay - askCount; } }
+    public int AsksLeft { get { var gm = GM; if (gm.askDay != gm.day) { gm.askDay = gm.day; gm.askCount = 0; } return AskPerDay - gm.askCount; } }
     public bool CanAskAssistant(Customer c) => c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer != null && !c.askedAssistant
         && (c.offer.hiddenLevel || c.offer.qualityHidden || Unchecked(c.offer));
     // 장물·가품인지 아직 확인하지 않은 물건
@@ -413,7 +411,7 @@ public class SellCounter : Interactable
         if (!CanAskAssistant(c)) return;
         string who = FirstDaysGuide.AssistantName;
         if (AsksLeft <= 0) { gm.ShowMessage($"{who}: 오늘은 너무 많이 봤어요... 눈이 아파요. 내일 다시 물어봐 주세요"); return; }
-        askCount++;
+        gm.askCount++;
         c.askedAssistant = true;
         var it = c.offer;
         string level = "";
@@ -422,7 +420,8 @@ public class SellCounter : Interactable
             it.hiddenLevel = false;
             level = it.level > 0 ? $"+{it.level}짜리예요! 시세 {Money.Say(it.SellPrice)}예요" : $"평범한 +0짜리예요. 시세 {Money.T(it.SellPrice)}";
         }
-        string state = it.qualityHidden ? RevealQuality(c) : ""; // 생필품·보물 상태도 드러남
+        string state = "";
+        if (it.qualityHidden) { RevealQuality(c); state = GoodsQuality.Verdict(it); } // 생필품·보물 상태도 드러남 (근거는 손님 이름 아래에 나오므로 여기선 뺌)
         if (!Unchecked(it)) { gm.ShowMessage(state != "" ? $"{who}: (속닥) 사장님, {state}" : $"{who}: (속닥) 사장님, 이 {it.recipe.name}, {level}", 6f); return; }
         it.originKnown = true;
         bool canFake = CustomerTypes.CanBeFake(it);
@@ -637,16 +636,18 @@ public class SellCounter : Interactable
     // - 장물: 인벤토리·가판대·진열대에서 압수 + 벌금 (StolenFine). 모르고 산 장물도 걸리지만 벌금이 가벼움
     //   JailAt개 이상이면 벌금 대신 감옥 JailDays일. 벌금 낼 돈이 모자라면 빚으로
     // - 유통 금지 물건: 가방·진열대에서 압수 + 큰 벌금. 모자란 돈은 빚으로 (다음 정산에 들어감)
+    const string BribeWarning = "오늘은 그냥 가지만, 또 그러면 가만두지 않겠소!";
     void Inspect(Customer c, int fineMul)
     {
         var gm = GM;
+        bool caught = fineMul > 1; // 뇌물을 주려다 들킨 뒤의 검사
         // 레이븐 효과: 검사 전에 장물·금지 물건을 숨겨 줌 (7일에 한 번)
         bool hasBad = gm.AnyOwned(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && (s.item.stolen || s.item.Contraband) && !s.reserved);
         if (hasBad && Characters.RavenHides(gm))
         {
             gm.ShowMessage("레이븐이 미리 물건을 숨겨 줬어요", 4f);
-            c.Say("이상 없군. 수고하시오");
-            CM.Finish("협조 고맙소");
+            if (!caught) c.Say("이상 없군. 수고하시오");
+            CM.Finish(caught ? BribeWarning : "협조 고맙소");
             return;
         }
         int stolen = 0, stolenFine = 0, banned = 0, bannedFine = 0;
@@ -664,6 +665,7 @@ public class SellCounter : Interactable
 
         if (stolen == 0 && banned == 0)
         {
+            if (caught) { CM.Finish(BribeWarning); return; } // 뇌물을 들켰으면 물건이 깨끗해도 칭찬은 없음
             Reputation.Add(Reputation.Kind.Trust, 1, "경비병 검사에서 이상 없었어요");
             c.Say("이상 없군. 수고하시오");
             CM.Finish("협조 고맙소");

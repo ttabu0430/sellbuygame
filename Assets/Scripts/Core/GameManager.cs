@@ -152,6 +152,8 @@ public class GameManager : MonoBehaviour
     // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
     [System.NonSerialized] public int lastGuardDay; // 경비병이 마지막으로 온 날
+    [System.NonSerialized] public bool guardDue;    // 경비병이 와 있을 때 저장한 기록을 불러옴: 가게를 열면 경비병부터 다시 옴
+    [System.NonSerialized] public int askDay, askCount, honestDay, honestCount; // 오늘 조수 감정·정직한 값 신뢰를 쓴 횟수 (SellCounter)
     [System.NonSerialized] public int lastShadyDay; // 마지막으로 뒷골목 평판이 오른 날
 
     // 평판 (Reputation): 신뢰는 30에서 시작

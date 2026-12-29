@@ -129,7 +129,7 @@ public static class WeaponLooks
     {
         if (string.IsNullOrEmpty(i.mark)) return "흔히 보는 평범한 물건이에요";
         if (i.mark == "Gem" && WeaponMarks.Degree(i.markSeed) > 0) return "보석이 깨져서 흠이 났어요"; // 옅은 것은 빈자리가 아니라 흠으로 보임
-        if (i.mark == "Plate" && WeaponMarks.Degree(i.markSeed) > 0) return "칠 아래에 쇠판을 덧댄 자국이 있어요. 보기보다 튼튼해요"; // 옅은 쇠판은 칠에 덮인 것처럼 보임
+        if (i.mark == "Plate" && WeaponMarks.Degree(i.markSeed) > 0) return "약한 곳에 쇠판을 덧댄 자국이 있어요. 보기보다 튼튼해요";
         return Clues.TryGetValue(FileOf(i.recipe.name, i.look) + i.mark, out var c) || Clues.TryGetValue(i.mark, out c) ? c : "";
     }
 

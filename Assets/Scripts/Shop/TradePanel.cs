@@ -758,9 +758,15 @@ public class TradePanel : MonoBehaviour
         // 메시지 (거래 버튼들 아래 빈 곳) · 그 아래 손님 성향 카드
         float nextY = panel.yMax - (bh + 16) - (bh + gap);
         float msgBottom = nextY;
-        if (c != null && counter.CanAsk(c)) { msgBottom = nextY + bh - TemperH; DrawTemper(c, x, msgBottom, w); }
-        if (!string.IsNullOrEmpty(gm.Message))
-            GUI.Label(new Rect(x, y, w, Mathf.Min(150, msgBottom - y - gap)), gm.Message, new GUIStyle(body) { richText = true, normal = { textColor = new Color(0.7f, 1f, 0.7f) } });
+        var msgStyle = new GUIStyle(body) { richText = true, normal = { textColor = new Color(0.7f, 1f, 0.7f) } };
+        float msgH = string.IsNullOrEmpty(gm.Message) ? 0 : msgStyle.CalcHeight(new GUIContent(gm.Message), w);
+        if (c != null && counter.CanAsk(c))
+        {
+            float cardY = nextY + bh - TemperH;
+            if (msgH <= cardY - y - gap) { msgBottom = cardY; DrawTemper(c, x, cardY, w); } // 버튼이 많고 글이 길어 자리가 모자라면 글이 사라질 때까지 카드를 잠시 비켜 둠
+            else msgBottom = nextY + bh + gap;
+        }
+        if (msgH > 0) GUI.Label(new Rect(x, y, w, Mathf.Min(msgH, msgBottom - y - gap)), gm.Message, msgStyle);
 
         // 다음 손님: 손님이 4초 뒤 알아서 오므로 자주 누르지 않음 → 거래 버튼과 떨어진 아래쪽, '영업 종료' 바로 위
         // 손님이 걸어오는 중이거나, 돌려보낼 수 없는 손님(전당 찾으러 온 손님)이면 못 누름

@@ -155,13 +155,15 @@ public static class GoodsQuality
     }
 
     // 상태를 알아냈을 때 보여 줄 글: 근거 + 시세 변화 + 손님이 아는지
-    public static string Found(Item i)
+    public static string Found(Item i) => $"{Clue(i)}\n{Verdict(i)}";
+    // 근거를 뺀 나머지 (근거를 다른 곳에 이미 보여 줄 때)
+    public static string Verdict(Item i)
     {
         string from = Money.T(i.recipe.sellPrice), to = Money.T(i.SellPrice);
-        if (i.quality > 0) return $"{Clue(i)}\n<color=#9f9><b>상태가 좋아요</b></color> (시세 {from} → {to})\n"
+        if (i.quality > 0) return $"<color=#9f9><b>상태가 좋아요</b></color> (시세 {from} → {to})\n"
             + (i.ownerKnows ? "손님도 알고 값을 매겼어요" : "손님은 모르는 눈치예요. 싸게 살 기회예요!");
-        if (i.quality < 0) return $"{Clue(i)}\n<color=#f99><b>상태가 나빠요</b></color> (시세 {from} → {to})\n"
+        if (i.quality < 0) return $"<color=#f99><b>상태가 나빠요</b></color> (시세 {from} → {to})\n"
             + (i.ownerKnows ? "손님도 알고 값을 낮춰 불렀어요" : "손님은 몰랐나 봐요. 이걸 짚으면 값을 더 깎을 수 있어요");
-        return $"{Clue(i)}\n상태는 보통이에요 (시세 {from} 그대로)";
+        return $"상태는 보통이에요 (시세 {from} 그대로)";
     }
 }
