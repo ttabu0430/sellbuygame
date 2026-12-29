@@ -93,7 +93,7 @@ public class EnhanceAnvil : Interactable
         gm.RemoveItem(item);
         slot = item;
         Refresh();
-        gm.ShowMessage($"{item.Name}을(를) 모루에 올렸어요. 모루를 클릭해서 내려치세요!");
+        gm.ShowMessage($"{Josa.Eul(item.Name)} 모루에 올렸어요. 모루를 클릭해서 내려치세요!");
         return true;
     }
 
@@ -119,7 +119,7 @@ public class EnhanceAnvil : Interactable
         var gm = GameManager.Instance;
         if (slot == null || swinging) return;
         if (!gm.AddItem(slot)) { gm.ShowMessage("인벤토리에 자리가 없어요"); return; }
-        gm.ShowMessage($"{slot.Name}을(를) 회수했어요");
+        gm.ShowMessage($"{Josa.Eul(slot.Name)} 회수했어요");
         slot = null;
         Refresh();
     }
@@ -138,7 +138,7 @@ public class EnhanceAnvil : Interactable
         bool drop = !slot.fake && !success && !destroy && Random.Range(0, 100) < DropOnFail;
         if (slot.fake)
         {
-            gm.ShowMessage($"와장창! {slot.Name}은(는) 가짜였어요...");
+            gm.ShowMessage($"와장창! {Josa.Eun(slot.Name)} 가짜였어요...");
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();
@@ -162,7 +162,7 @@ public class EnhanceAnvil : Interactable
         }
         else if (destroy)
         {
-            gm.ShowMessage($"와장창! {slot.Name}이(가) 부서졌어요...");
+            gm.ShowMessage($"와장창! {Josa.I(slot.Name)} 부서졌어요...");
             FirstDaysGuide.React(true, "앗... 괜찮아요. 드워프님도 처음엔 자주 부수셨대요.");
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;

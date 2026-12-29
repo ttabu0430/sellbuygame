@@ -28,7 +28,7 @@ public class DisplayStand : Interactable
         {
             if (reserved) { gm.ShowMessage("손님이 사러 오는 물건이에요"); return; }
             if (!gm.AddItem(item)) { gm.ShowMessage("인벤토리에 자리가 없어요"); return; }
-            gm.ShowMessage($"{item.Name}을(를) 진열대에서 가져왔어요");
+            gm.ShowMessage($"{Josa.Eul(item.Name)} 진열대에서 가져왔어요");
             Clear();
             return;
         }

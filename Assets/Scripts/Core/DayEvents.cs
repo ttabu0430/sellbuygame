@@ -60,7 +60,7 @@ public static class DayEvents
         if (pick != null && (gm.gold <= 0 || Random.value < 0.5f))
         {
             gm.RemoveItem(pick);
-            return $"밤사이 도둑이 들어 {pick.Name}을(를) 훔쳐 갔어요{tip}";
+            return $"밤사이 도둑이 들어 {Josa.Eul(pick.Name)} 훔쳐 갔어요{tip}";
         }
         int lost = Mathf.Min(150, Mathf.RoundToInt(gm.gold * 0.1f));
         if (lost <= 0) return "밤사이 도둑이 들었지만 훔쳐 갈 게 없었어요";

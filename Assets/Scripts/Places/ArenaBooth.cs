@@ -109,7 +109,7 @@ public class ArenaBooth : PanelStation
         m.done = true;
 
         string[] how = { "마지막 일격으로", "피투성이 접전 끝에", "단숨에", "쓰러졌다 일어나", "관중의 함성 속에" };
-        string line = $"{winner}이(가) {how[Random.Range(0, how.Length)]} {loser}을(를) 쓰러뜨렸다!";
+        string line = $"{Josa.I(winner)} {how[Random.Range(0, how.Length)]} {Josa.Eul(loser)} 쓰러뜨렸다!";
         if (won)
         {
             int pay = Mathf.RoundToInt(bet * (pickA ? m.oddsA : m.oddsB));
@@ -121,7 +121,7 @@ public class ArenaBooth : PanelStation
         else
         {
             m.result = $"{line}\n<color=#f99>내기 실패 -{Money.T(bet)}</color>";
-            Note($"{winner}이(가) 이겼어요... -{Money.T(bet)}", false);
+            Note($"{Josa.I(winner)} 이겼어요... -{Money.T(bet)}", false);
         }
     }
 }

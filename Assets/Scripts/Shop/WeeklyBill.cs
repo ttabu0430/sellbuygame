@@ -98,7 +98,7 @@ public class WeeklyBill : MonoBehaviour
         gm.gold -= paid;
         gm.debt = total - paid;
 
-        if (gm.debt > 0 && gm.gold > 0) lines.Add($"장사 밑천 {Money.T(gm.gold)}은 남겨 뒀어요.");
+        if (gm.debt > 0 && gm.gold > 0) lines.Add($"장사 밑천 {Money.Say(gm.gold)}는 남겨 뒀어요.");
 
         if (gm.debt == 0)
         {
@@ -136,7 +136,7 @@ public class WeeklyBill : MonoBehaviour
         if (from != null) from.Clear(); else gm.RemoveItem(best);
         gm.debt = Mathf.Max(0, gm.debt - value);
         if (gm.debt == 0) gm.missedWeeks = 0;
-        return $"<color=#f99>{best.Name}을(를) 압류당했어요. (빚 -{Money.T(value)}, 남은 빚 {Money.T(gm.debt)})</color>";
+        return $"<color=#f99>{Josa.Eul(best.Name)} 압류당했어요. (빚 -{Money.T(value)}, 남은 빚 {Money.T(gm.debt)})</color>";
     }
 
     public void Show(string text) // 가운데 알림 창 (시작 이야기도 이 창으로 보여 줌)

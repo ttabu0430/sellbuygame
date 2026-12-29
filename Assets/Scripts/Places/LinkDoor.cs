@@ -14,7 +14,7 @@ public class LinkDoor : Interactable
 
     public override void Interact()
     {
-        if (Closed) { GameManager.Instance.ShowMessage($"{placeName}은(는) 주말(토·일)에만 열려요"); return; }
+        if (Closed) { GameManager.Instance.ShowMessage($"{Josa.Eun(placeName)} 주말(토·일)에만 열려요"); return; }
         var player = FindAnyObjectByType<PlayerController>();
         if (player != null && target != null) player.Teleport(target.position, target.rotation);
         if (TravelMenu.Instance != null) TravelMenu.Instance.current = placeName;

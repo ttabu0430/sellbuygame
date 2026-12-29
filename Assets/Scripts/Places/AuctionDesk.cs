@@ -104,7 +104,7 @@ public class AuctionDesk : PanelStation
                 GUI.enabled = gm.gold >= next && lot.answerAt == 0;
                 if (GUI.Button(new Rect(x + w - 270, y + 14, 256, 50), $"{Money.T(next)} 입찰", Button(20))) Bid(lot);
                 GUI.enabled = lot.answerAt == 0;
-                if (GUI.Button(new Rect(x + w - 270, y + 68, 256, 40), "포기", Button(18))) { lot.state = 2; Note($"{lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false); }
+                if (GUI.Button(new Rect(x + w - 270, y + 68, 256, 40), "포기", Button(18))) { lot.state = 2; Note($"{Josa.Eun(lot.item.Name)} {lot.rival}에게 넘어갔어요", false); }
                 GUI.enabled = true;
             }
             y += 120;
@@ -124,7 +124,7 @@ public class AuctionDesk : PanelStation
         lot.mine = true;
         lot.log.Add((bid, true));
         lot.answerAt = Time.unscaledTime + AnswerDelay; // 경쟁자가 잠깐 고민한 뒤 답함 (Update → Answer)
-        Note($"{Money.Say(bid)}를 불렀어요. {lot.rival}이(가) 고민해요...", true);
+        Note($"{Money.Say(bid)}를 불렀어요. {Josa.I(lot.rival)} 고민해요...", true);
     }
 
     public const float AnswerDelay = 0.9f;
@@ -160,7 +160,7 @@ public class AuctionDesk : PanelStation
         if (gm.gold < bid || !gm.CanFit(lot.item))
         {
             lot.state = 2;
-            Tell($"돈이나 인벤토리 자리가 모자라 {lot.item.Name}은(는) {lot.rival}에게 넘어갔어요", false);
+            Tell($"돈이나 인벤토리 자리가 모자라 {Josa.Eun(lot.item.Name)} {lot.rival}에게 넘어갔어요", false);
             return;
         }
         gm.gold -= bid;
@@ -169,7 +169,7 @@ public class AuctionDesk : PanelStation
         gm.AddItem(lot.item);
         gm.stats.auctionWins++;
         lot.state = 1;
-        Tell($"낙찰! {lot.item.Name}을(를) {Money.Say(bid)}에 샀어요 (감정가 {Money.T(lot.item.SellPrice)})", true);
+        Tell($"낙찰! {Josa.Eul(lot.item.Name)} {Money.Say(bid)}에 샀어요 (감정가 {Money.T(lot.item.SellPrice)})", true);
     }
 
     // 창이 열려 있으면 창 안에, 닫혀 있으면 화면 가운데에 알림

@@ -647,10 +647,9 @@ public class GameManager : MonoBehaviour
         // 영업·모루 화면은 그 패널이 메시지를 보여 주므로 나머지 생략
         if (TradePanel.IsOpen || AnvilPanel.IsOpen) return;
 
-        DailyGoals.Draw(this, big); // 오늘 목표 (재료 아래)
-
         // 조준점 (가운데 창이 열려 있으면 안 그림)
         bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen;
+        if (!windowOpen) DailyGoals.Draw(this, big); // 오늘 목표 (창이 열려 있으면 알림 띠와 겹쳐서 안 그림)
         Rect at = string.IsNullOrEmpty(prompt) ? default : PromptRect(center, sw, sh);
         var mid = new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30);
         if (!windowOpen && !at.Overlaps(mid) && !NearLabel.CoversCrosshair) GUI.Label(mid, "+", center); // 글자와 겹치면 조준점을 숨김

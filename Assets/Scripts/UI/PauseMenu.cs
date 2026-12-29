@@ -173,7 +173,7 @@ public class PauseMenu : MonoBehaviour
         string slotName = confirmSlot == 0 ? "자동 저장" : $"{confirmSlot}번 칸";
         string msg = saving
             ? $"{slotName}에 덮어쓸까요?\n원래 기록은 사라져요."
-            : $"{slotName}을(를) 불러올까요?\n지금 진행 중인 내용 중 저장하지 않은 부분은 사라져요.";
+            : $"{Josa.Eul(slotName)} 불러올까요?\n지금 진행 중인 내용 중 저장하지 않은 부분은 사라져요.";
         GUI.Label(new Rect(box.x + 20, box.y + 20, w - 40, 110), msg, text);
 
         float by = box.y + h - 70;

@@ -146,7 +146,7 @@ public class GuildExpeditionLeader : PanelStation
             if (GUI.Button(new Rect(x + w - 170, y + 20, 150, 44), $"보내기 {Money.T(r.cost)}", Button(18)))
             {
                 Send(gm, i);
-                Note($"원정대가 {r.name}(으)로 떠났어요. 보통 {r.DaysText} 걸려요", true);
+                Note($"원정대가 {Josa.Ro(r.name)} 떠났어요. 보통 {r.DaysText} 걸려요", true);
             }
             GUI.enabled = true;
             y += 92;

@@ -113,7 +113,7 @@ public class TradePanel : MonoBehaviour
         if (OverCounter(screenPos)) { counter.PlaceItem(item); return true; }
         if (!OverCustomer(c, screenPos)) return false;
         var gm = GameManager.Instance;
-        if (c.role != CustomerRole.Buyer) { gm.ShowMessage($"{c.displayName}은(는) 물건을 사러 온 손님이 아니에요"); return false; }
+        if (c.role != CustomerRole.Buyer) { gm.ShowMessage($"{Josa.Eun(c.displayName)} 물건을 사러 온 손님이 아니에요"); return false; }
         counter.SellDropped(item); // 판매 버튼과 같은 처리 (원하지 않는 물건이면 안내만 나옴)
         return true;
     }

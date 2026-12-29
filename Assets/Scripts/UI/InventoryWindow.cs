@@ -386,8 +386,8 @@ public class InventoryWindow : MonoBehaviour
                 if (GUI.Button(new Rect(r.x + 16, y, w - 24, h - 4), size, btn))
                 {
                     menuOpen = false;
-                    gm.ShowMessage(gm.SortItems(menuList, down, big) ? $"{listName}을(를) 정리했어요 ({dir} · {size})"
-                                                                     : $"{listName}을(를) 정리할 자리가 모자라요");
+                    gm.ShowMessage(gm.SortItems(menuList, down, big) ? $"{Josa.Eul(listName)} 정리했어요 ({dir} · {size})"
+                                                                     : $"{Josa.Eul(listName)} 정리할 자리가 모자라요");
                 }
                 y += h;
             }

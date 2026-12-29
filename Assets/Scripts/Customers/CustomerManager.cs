@@ -176,7 +176,7 @@ public class CustomerManager : MonoBehaviour
             if (gm.AddToShelf(t.item)) // 가게 소유가 된 물건은 가판대로
             {
                 tickets.Remove(t);
-                gm.ShowMessage($"{t.owner}이(가) 오지 않아 {t.item.Name}이(가) 가게 소유가 됐어요");
+                gm.ShowMessage($"{Josa.I(t.owner)} 오지 않아 {Josa.I(t.item.Name)} 가게 소유가 됐어요");
             }
         }
 

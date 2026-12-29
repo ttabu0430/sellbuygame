@@ -128,7 +128,7 @@ public class BlackMarketStall : PanelStation
         gm.RecordBuy();
         o.sold = true;
         Reputation.Add(Reputation.Kind.Shady, 2, "암시장에서 유통 금지 물건을 샀어요");
-        Note($"{o.item.recipe.name}을(를) {Money.Say(o.price)}에 샀어요. 경비병을 조심하세요", true);
+        Note($"{Josa.Eul(o.item.recipe.name)} {Money.Say(o.price)}에 샀어요. 경비병을 조심하세요", true);
     }
 
     void Sell(Item it)

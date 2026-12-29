@@ -115,7 +115,7 @@ public class GuildMaster : PanelStation
                 o.dueDay = gm.day + 7;
                 gm.quests.Add(o);
                 gm.specialOffer = null;
-                Note($"특별 의뢰 '{o.Title}'을(를) 받았어요", true);
+                Note($"특별 의뢰 '{o.Title}'{Josa.Pick(o.Title, "을", "를")} 받았어요", true);
             }
         }
         else

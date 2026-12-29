@@ -84,7 +84,7 @@ public static class Characters
         new Def
         {
             id = "왕녀", displayName = "수상한 여행자", customerType = "귀족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
-            perks = new[] { "왕족 사례금 1.5배", "주간 세금 10% 할인", "압류를 한 번 막아 줌" },
+            perks = new[] { "왕족 사례금 1.5배", "월말 세금 10% 할인", "압류를 한 번 막아 줌" },
             smallTalk = new[]
             {
                 "이 마을은 처음이에요. 물건 구경 좀 해도 될까요?",
@@ -242,7 +242,7 @@ public static class Characters
         if (pool.Count == 0) pool = gm.goods;
         tipWeapon = pool[Random.Range(0, pool.Count)];
         tipDay = gm.day;
-        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {tipWeapon.name}을(를) 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
+        gm.ShowMessage((gm.Message == "" ? "" : gm.Message + "\n") + $"루나의 쪽지: \"오늘 {Josa.Eul(tipWeapon.name)} 찾는 모험가가 올 거예요. 비싸게 사 줄 거예요!\"", 8f);
     }
 
     // 손님 등장 빈도 배수
@@ -338,7 +338,7 @@ public static class Characters
     // 왕녀 1단계: 왕족 사례금 1.5배
     public static float RoyalBonusMul(GameManager gm) => Has(gm, "왕녀", 1) ? 1.5f : 1f;
 
-    // 왕녀 2단계: 주간 세금 10% 할인
+    // 왕녀 2단계: 월말 세금 10% 할인
     public static float TaxMul(GameManager gm) => Has(gm, "왕녀", 2) ? 0.9f : 1f;
 
     // 왕녀 3단계: 압류를 한 번 막아 줌

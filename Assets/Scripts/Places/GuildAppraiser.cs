@@ -82,7 +82,7 @@ public class GuildAppraiser : PanelStation
         if (gm.gold < fee) { Note("돈이 모자라요", false); return; }
         gm.gold -= fee;
         it.appraised = true;
-        if (it.fake) Note($"\"...안타깝지만 가짜예요.\" {it.recipe.name}은(는) 가짜예요", false);
+        if (it.fake) Note($"\"...안타깝지만 가짜예요.\" {Josa.Eun(it.recipe.name)} 가짜예요", false);
         else Note($"\"틀림없는 진품이에요.\" {it.recipe.name} 확인 (-{Money.T(fee)})", true);
     }
 
@@ -93,7 +93,7 @@ public class GuildAppraiser : PanelStation
         if (gm.gold < fee) { Note("돈이 모자라요", false); return; }
         gm.gold -= fee;
         it.appraised = true;
-        if (it.fake) { Note($"\"이건 감정서를 써 줄 수 없어요. 가짜예요.\" {it.recipe.name}은(는) 가짜예요", false); return; }
+        if (it.fake) { Note($"\"이건 감정서를 써 줄 수 없어요. 가짜예요.\" {Josa.Eun(it.recipe.name)} 가짜예요", false); return; }
         it.certified = true;
         Note($"감정서를 붙였어요 → {it.Name} · 시세 {Money.T(it.SellPrice)}", true);
     }
