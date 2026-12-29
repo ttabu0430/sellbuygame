@@ -31,7 +31,7 @@ public class ItemRecipe
     public Vector2Int size;     // 인벤토리에서 차지하는 칸 (가로×세로). 0이면 분류별 기본값
     public bool contraband;     // 유통 금지 물건 (경비병 검사에 걸리면 압수 + 큰 벌금). 지금은 없음 (MonsterLoot.Contraband가 비어 있음)
 
-    // 인벤토리 칸 크기: 작은 물건 1칸, 검·활 3칸, 단검·화살통 2칸, 방패 2×2
+    // 인벤토리 칸 크기 (무기는 weapons 목록에서 정함)
     public Vector2Int Size
     {
         get
@@ -39,7 +39,6 @@ public class ItemRecipe
             if (size.x > 0 && size.y > 0) return size;
             switch (type)
             {
-                case ItemType.Weapon: return name == "방패" ? new Vector2Int(2, 2) : name == "단검" || name == "화살통" ? new Vector2Int(1, 2) : new Vector2Int(1, 3);
                 case ItemType.Treasure:
                     return name == "여신 석상" ? new Vector2Int(2, 3)
                          : new Vector2Int(1, 1);
@@ -74,13 +73,15 @@ public class Item
     public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
     public bool hiddenLevel; // 값을 모르는 손님이 파는 무기: 강화 단계를 아직 모름 (이름에 +?). 살펴보거나 조수가 감정하면, 또는 사고 나면 드러남
 
-    // 음식·음료·재료의 상태 (GoodsQuality): -1 나쁨 / 0 보통 / 1 좋음. 시세에 반영됨
+    // 음식·음료·재료·무기의 상태 (GoodsQuality): -1 나쁨 / 0 보통 / 1 좋음. 시세에 반영됨
     public int quality;
     public bool qualityHidden;   // 팔러 온 손님의 물건: 상태를 아직 모름. 살펴보거나 감정하면, 또는 사고 나면 드러남
     public bool inner;           // 상태의 근거가 겉에 없음: 물에 넣어 봐야 앎 (달걀·후추, WaterTest)
     public bool ownerKnows;      // 팔러 온 손님이 상태를 알고 값을 매겼는가
 
-    public int look;       // 겉모양 번호 (0 = 기본, ItemVisual.Looks). 무기는 새로 생길 때 정해지고, 사고팔거나 강화·저장해도 그대로. 능력치·값과는 상관없음
+    public int look;       // 무기 생김새 번호 (WeaponLooks). 새로 생길 때 정해지고, 사고팔거나 저장해도 그대로. 값과는 상관없음
+    public string mark;    // 좋거나 나쁜 무기에 남은 흔적 이름 (WeaponLooks.Traces. 보통이면 빈칸)
+    public int markSeed;   // 흔적의 자리: 같은 물건은 늘 같은 자리에 보이게
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
     public int x, y;
@@ -88,7 +89,7 @@ public class Item
     public int W => rotated ? recipe.Size.y : recipe.Size.x;
     public int H => rotated ? recipe.Size.x : recipe.Size.y;
 
-    public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; look = ItemVisual.RandomLook(recipe.name); }
+    public Item(ItemRecipe recipe, int level = 0) { this.recipe = recipe; this.level = level; look = WeaponLooks.RandomLook(recipe.name); }
 
     public string Name =>
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
@@ -412,21 +413,22 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<ItemRecipe> materialTypes = new List<ItemRecipe>();
     [System.NonSerialized] public int[] stock = new int[0]; // materialTypes와 같은 순서 (Awake에서 크기 맞춤)
 
-    // 작업대에서 골드로 만드는 무기 (craftGold). 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
-    // 지금은 무기를 빼 둬서 빈 목록 (Features.Weapons)
+    // 무기 9종류. 생김새는 종류마다 여러 가지 (WeaponLooks). 값은 종류마다 하나이고, 상태(좋음·나쁨)에 따라 달라짐
+    // craftGold는 작업대에서 만들 때 드는 돈 (지금은 꺼 둠: Features.Craft)
     [System.NonSerialized] public List<ItemRecipe> weapons = !Features.Weapons ? new List<ItemRecipe>() : new List<ItemRecipe>
     {
-        new ItemRecipe { name = "단검", type = ItemType.Weapon, sellPrice = 10, craftGold = 5,
-                         shape = PrimitiveType.Cube, color = new Color(0.7f, 0.7f, 0.75f), modelScale = new Vector3(0.05f, 0.05f, 0.3f) },
-        new ItemRecipe { name = "검", type = ItemType.Weapon, sellPrice = 20, craftGold = 10,
-                         shape = PrimitiveType.Cube, color = new Color(0.75f, 0.75f, 0.8f), modelScale = new Vector3(0.06f, 0.06f, 0.5f) },
-        new ItemRecipe { name = "활", type = ItemType.Weapon, sellPrice = 20, craftGold = 10,
-                         shape = PrimitiveType.Capsule, color = new Color(0.55f, 0.35f, 0.2f), modelScale = new Vector3(0.04f, 0.3f, 0.04f) },
-        new ItemRecipe { name = "화살통", type = ItemType.Weapon, sellPrice = 10, craftGold = 5,
-                         shape = PrimitiveType.Cylinder, color = new Color(0.5f, 0.32f, 0.18f), modelScale = new Vector3(0.08f, 0.2f, 0.08f) },
-        new ItemRecipe { name = "방패", type = ItemType.Weapon, sellPrice = 30, craftGold = 15,
-                         shape = PrimitiveType.Cube, color = new Color(0.55f, 0.4f, 0.25f), modelScale = new Vector3(0.4f, 0.45f, 0.05f) },
+        W("단검",     20, 1, 2),
+        W("화살통",   20, 1, 2),
+        W("숏소드",   30, 1, 3),
+        W("활",       40, 1, 3),
+        W("방패",     50, 2, 2),
+        W("레이피어", 50, 1, 3),
+        W("롱소드",   60, 1, 3),
+        W("석궁",     70, 2, 3),
+        W("양손검",   80, 1, 4),
     };
+    static ItemRecipe W(string name, int price, int w, int h) =>
+        new ItemRecipe { name = name, type = ItemType.Weapon, sellPrice = price, craftGold = price / 2, size = new Vector2Int(w, h), color = new Color(0.7f, 0.7f, 0.75f) };
 
     // 보물: 모험가가 던전에서 가져오는 석상과 사치품 (각 1개). 만들 수 없고 사고팔기만 함. 코드에서 정함 (씬에 저장된 옛 목록은 안 씀)
     [System.NonSerialized] public List<ItemRecipe> treasures = new List<ItemRecipe>
@@ -512,20 +514,10 @@ public class GameManager : MonoBehaviour
     // 새 게임 시작 물건: 첫 손님부터 팔거나 만들 게 있도록
     public void GiveStartingKit()
     {
-        if (weapons.Count == 0)
-        {
-            // 무기를 뺀 동안: 가방에는 모험가 시절 쓰던 물건(망토는 첫 손님이 사 감), 가판대에는 드워프가 남긴 물건
-            foreach (var n in new[] { FirstDaysGuide.FirstWant, "등불" }) AddItem(new Item(goods.Find(g => g.name == n)) { cost = 0 });
-            foreach (var n in new[] { "와인", "가죽 장화", "양초 묶음", "밧줄" }) AddToShelf(new Item(goods.Find(g => g.name == n)) { cost = 0 });
-            return;
-        }
-        AddItem(new Item(weapons.Find(w => w.name == "검")) { cost = 0, look = 0 }); // 공짜로 받은 물건: 판 값이 모두 남김
-        AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0, look = 0 });
-        // 가게 재고(가판대): 드워프가 팔다 남긴 물건. 강화 무기를 찾는 손님·흔한 손님에게 팔 수 있게
-        AddToShelf(new Item(weapons.Find(w => w.name == "단검")) { level = 1, cost = 0, look = 0 });
-        AddToShelf(new Item(weapons.Find(w => w.name == "검")) { cost = 0, look = 0 });
-        AddToShelf(new Item(goods.Find(g => g.name == "양초 묶음")) { cost = 0 });
-        AddToShelf(new Item(goods.Find(g => g.name == "밧줄")) { cost = 0 });
+        // 가방에는 모험가 시절 쓰던 물건(망토는 첫 손님이 사 감), 가판대에는 드워프가 남긴 물건
+        foreach (var n in new[] { FirstDaysGuide.FirstWant, "등불" }) AddItem(new Item(goods.Find(g => g.name == n)) { cost = 0 });
+        foreach (var n in new[] { "와인", "가죽 장화", "양초 묶음", "밧줄" }) AddToShelf(new Item(goods.Find(g => g.name == n)) { cost = 0 });
+        if (Features.Enhance) AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 }); // 첫날 밤 강화 연습용
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨

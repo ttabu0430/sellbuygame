@@ -8,13 +8,8 @@ public static class ItemVisual
     // 새 모델을 만들면 여기에 한 줄 추가 (아이템 이름 → Resources/Items 안의 파일 이름)
     static readonly Dictionary<string, string> Models = new Dictionary<string, string>
     {
-        { "검",        "Sword" },
-        { "단검",      "Dagger" },
-        { "활",        "Bow" },
         { "양초 묶음", "Candles" },
         { "밧줄",      "Rope" },
-        { "화살통",    "Quiver" },
-        { "방패",      "Shield" },
         // 생필품
         { "호밀빵",      "RyeBread" },
         { "소금 주머니", "SaltBag" },
@@ -58,26 +53,9 @@ public static class ItemVisual
         { "은 훈장",     "SilverMedal" },
     };
 
-    // 무기 겉모양: 같은 무기라도 하나하나 생김새가 다름. 파일은 Resources/Items/<기본 이름>_<모양>
-    // Item.look = 0이면 위의 기본 모양, 1부터 이 목록의 순서. 저장 기록이 번호를 쓰므로 새 모양은 맨 뒤에 추가
-    static readonly Dictionary<string, string[]> Looks = new Dictionary<string, string[]>
-    {
-        { "검",     new[] { "Gladius", "Rapier", "Executioner", "Broken", "Claymore", "Flame", "Falchion", "Crystal", "Demon", "Wing" } },
-        { "단검",   new[] { "Rondel", "Stiletto", "Bat", "Sickle", "Wide", "Breaker", "Hunter", "Key", "Shard", "Fang" } },
-        { "방패",   new[] { "Round", "Buckler", "Kite", "Tower", "Hex", "Spike", "Moon", "Wing", "Crystal", "Scale" } },
-        { "활",     new[] { "Long", "Scroll", "Horn", "Leaf", "Wing", "Bone", "Bolt", "Gear", "Snake", "Moon" } },
-        { "화살통", new[] { "Leather", "Twin", "Fur", "Birch", "Leaf", "Hip", "Keg", "Dragon", "Basket", "Royal" } },
-    };
-
-    // 새로 생긴 물건의 겉모양 뽑기 (기본 모양 포함, 모두 같은 확률). 모양이 하나뿐인 물건은 0
-    public static int RandomLook(string name) => Looks.TryGetValue(name, out var l) ? Random.Range(0, l.Length + 1) : 0;
-
-    // 물건의 모델 파일 이름 (모델이 없으면 null)
-    public static string FileOf(Item item)
-    {
-        if (!Models.TryGetValue(item.recipe.name, out var file)) return null;
-        return Looks.TryGetValue(item.recipe.name, out var l) && item.look > 0 && item.look <= l.Length ? $"{file}_{l[item.look - 1]}" : file;
-    }
+    // 물건의 모델 파일 이름 (모델이 없으면 null). 무기는 생김새마다 파일이 다름 (WeaponLooks)
+    public static string FileOf(Item item) =>
+        WeaponLooks.FileOf(item.recipe.name, item.look) ?? (Models.TryGetValue(item.recipe.name, out var file) ? file : null);
 
     // 거래 창·인벤토리에 쓰는 그림 (Resources/Icons, 메뉴 Game2 > 아이템 그림 다시 찍기). 모델이 없는 물건은 null
     static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
@@ -121,12 +99,14 @@ public static class ItemVisual
         var file = FileOf(item);
         if (file != null)
         {
-            var model = item.quality != 0 ? Resources.Load<GameObject>("Items/" + file + GoodsQuality.ModelTag(item)) : null; // 뒤나 밑에 흔적이 있는 모델
+            bool weapon = item.recipe.type == ItemType.Weapon;
+            var model = item.quality != 0 && !weapon ? Resources.Load<GameObject>("Items/" + file + GoodsQuality.ModelTag(item)) : null; // 뒤나 밑에 흔적이 있는 모델
             if (model == null) model = Resources.Load<GameObject>("Items/" + file);
             if (model != null)
             {
                 var placed = Object.Instantiate(model, top, Quaternion.Euler(0, yaw, 0)); // 원점이 바닥이라 윗면에 그대로 놓음
                 placed.name = item.Name;
+                if (weapon) WeaponLooks.Dress(item, placed.transform);
                 return placed;
             }
         }

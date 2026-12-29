@@ -1,0 +1,115 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 무기 9종류의 생김새(모두 81가지)와 좋음·나쁨 흔적 표
+//  - 생김새: Item.look = 그 종류 목록의 번호. 저장 기록이 번호를 쓰므로 새 모양은 맨 뒤에 추가
+//  - 흔적: 좋거나 나쁜 무기는 그 흔적 모델이 있는 생김새 중에서 나옴 (Item.mark = 흔적 이름, Item.markSeed = 자리). 보통 무기는 81가지 모두
+//  - 모델은 Resources/Items/<종류>_<모양>, 흔적은 Resources/Items/Marks/<종류>_<모양><흔적> (메뉴 Game2 > 무기 프리팹 다시 만들기)
+//  - 흔적 모델을 새로 만들면 Traces에 넣을 것
+public static class WeaponLooks
+{
+    static readonly Dictionary<string, (string file, string[] looks)> Kinds = new()
+    {
+        ["단검"] = ("Dagger", new[] { "Rondel", "Stiletto", "Baselard", "Cinquedea", "Parrying", "Breaker", "Seax", "Hunting", "Fang", "Serpent", "Crystal", "Jewel" }),
+        ["숏소드"] = ("ShortSword", new[] { "Gladius", "Knight", "Katzbalger", "Falchion", "Messer", "Norse", "Leaf", "Sawback", "Cutlass", "Winged" }),
+        ["롱소드"] = ("LongSword", new[] { "Cross", "Fishtail", "SideRing", "Rune", "Lion" }),
+        ["양손검"] = ("GreatSword", new[] { "Claymore", "Zweihander", "Flamberge", "Executioner", "Giant" }),
+        ["레이피어"] = ("Rapier", new[] { "Swept", "Rose", "Thorn", "Feather", "Moon", "Swan", "Dragon", "Paladin", "Royal", "Blackknight" }),
+        ["활"] = ("Bow", new[] { "Long", "Recurve", "Horn", "Antler", "Bone", "Iron", "Dragon", "Royal", "Paladin", "Blackknight" }),
+        ["석궁"] = ("Crossbow", new[] { "Stirrup", "Windlass", "Double", "Siege", "Dragon", "Royal", "Paladin", "Blackknight", "Gear" }),
+        ["방패"] = ("Shield", new[] { "Round", "Buckler", "Heater", "Kite", "Scale", "Lion", "Castle", "Crown", "Tournament", "Spiked" }),
+        ["화살통"] = ("Quiver", new[] { "Leather", "Hip", "Fur", "Box", "BoltCase", "Horn", "Twin", "Dragon", "Royal", "Blackknight" }),
+    };
+
+    // 생김새마다 가진 흔적 (좋음, 나쁨). Good·Bad는 새겨진 표식
+    static readonly Dictionary<string, (string good, string bad)> Traces = new()
+    {
+        ["Dagger_Rondel"] = ("Damask", ""), ["Dagger_Seax"] = ("Damask", ""), ["Dagger_Breaker"] = ("Inlay", "Crack"), ["Dagger_Jewel"] = ("", "Gem"),
+        ["ShortSword_Knight"] = ("Good", "Bad Rust Crack"), ["ShortSword_Falchion"] = ("Wrap", "Chip Solder"), ["ShortSword_Norse"] = ("Inlay", ""),
+        ["LongSword_Cross"] = ("Good Wrap", "Bad Rust Tear"), ["LongSword_Fishtail"] = ("Damask", "Chip Gilt"), ["LongSword_SideRing"] = ("Temper", "Solder"), ["LongSword_Lion"] = ("Good", "Bad Rust Gilt"),
+        ["GreatSword_Claymore"] = ("Inlay Wrap", "Chip Tear"), ["GreatSword_Zweihander"] = ("Temper", "Solder"),
+        ["Rapier_Swept"] = ("Temper", "Chip"),
+        ["Bow_Long"] = ("Grain Plate", "Split String"), ["Bow_Recurve"] = ("Plate", "String"), ["Bow_Iron"] = ("", "Gem String"),
+        ["Crossbow_Stirrup"] = ("Good", "Bad Rust"), ["Crossbow_Siege"] = ("Grain", "Worm"), ["Crossbow_Windlass"] = ("", "Crack"),
+        ["Shield_Crown"] = ("Good", "Bad Gilt Gem"), ["Shield_Heater"] = ("Good Tally", "Bad Rust Peel"), ["Shield_Round"] = ("Grain Tally", "Worm Split Peel"), ["Shield_Kite"] = ("Tally", ""), ["Shield_Tournament"] = ("", "Gilt Peel"),
+        ["Quiver_Box"] = ("Plate", "Worm Split Fletch"), ["Quiver_Leather"] = ("", "Tear Fletch"), ["Quiver_Hip"] = ("", "Fletch"),
+    };
+
+    // 흔적마다 근거 한 줄
+    static readonly Dictionary<string, string> Clues = new()
+    {
+        ["Damask"] = "날에 강철 물결무늬가 흘러요. 여러 번 접어 두드린 좋은 쇠예요",
+        ["Temper"] = "날에 담금질한 빛이 고르게 남아 있어요. 단단하게 잘 벼린 날이에요",
+        ["Inlay"] = "금실로 무늬를 새겨 넣었어요. 솜씨 좋은 장인의 물건이에요",
+        ["Wrap"] = "손잡이에 새 가죽을 촘촘히 감았어요. 아껴 쓴 물건이에요",
+        ["Grain"] = "나뭇결이 곧고 촘촘해요. 오래 말린 좋은 나무예요",
+        ["Tally"] = "싸움에서 이길 때마다 새긴 금이 있어요. 여러 싸움을 버틴 물건이에요",
+        ["Plate"] = "약한 곳에 쇠판을 덧대 두었어요. 훨씬 튼튼해요",
+        ["Rust"] = "쇠에 붉은 녹이 슬었어요",
+        ["Chip"] = "날에 이가 빠졌어요",
+        ["Crack"] = "쇠에 실금이 갔어요. 세게 치면 부러질 수 있어요",
+        ["Solder"] = "땜질한 혹이 있어요. 부러진 걸 이어 붙였어요",
+        ["Gilt"] = "금칠이 벗겨져 속이 드러났어요",
+        ["Gem"] = "보석이 빠져 빈자리만 남았어요",
+        ["Tear"] = "가죽이 해지고 뜯어졌어요",
+        ["Worm"] = "나무에 벌레 먹은 구멍이 있어요",
+        ["Split"] = "나무가 갈라졌어요",
+        ["Peel"] = "칠이 벗겨져 바탕이 드러났어요",
+        ["String"] = "시위가 닳아서 올이 풀렸어요",
+        ["Fletch"] = "화살 깃이 찢어졌어요",
+        // 새긴 표식은 무기마다 다름
+        ["ShortSword_KnightGood"] = MakerGood, ["ShortSword_KnightBad"] = MakerBad, ["Crossbow_StirrupGood"] = MakerGood, ["Crossbow_StirrupBad"] = MakerBad,
+        ["Shield_CrownGood"] = CrownGood, ["Shield_CrownBad"] = CrownBad, ["LongSword_LionGood"] = CrownGood, ["LongSword_LionBad"] = CrownBad,
+        ["Shield_HeaterGood"] = FamilyGood, ["Shield_HeaterBad"] = FamilyBad, ["LongSword_CrossGood"] = FamilyGood, ["LongSword_CrossBad"] = FamilyBad,
+    };
+    const string MakerGood = "이름난 대장장이 '발덴(VALDEN)'의 이름과 망치 표식이 있어요",
+                 MakerBad = "대장장이 이름이 'VALDNE'로 잘못 새겨져 있어요. 발덴을 흉내 낸 물건이에요",
+                 CrownGood = "왕관과 번호가 새겨져 있어요. 왕국 보물창고에 있던 물건이에요",
+                 CrownBad = "왕관 표식의 뾰족한 끝이 하나 모자라요. 보물창고 표식을 흉내 냈어요",
+                 FamilyGood = "대대로 물려준 이름이 새겨져 있어요. 오래된 이름일수록 닳았어요",
+                 FamilyBad = "물려준 이름 셋이 모두 똑같이 새것이에요. 한꺼번에 새긴 가짜예요";
+
+    public static bool Has(string kind) => Kinds.ContainsKey(kind);
+    public static int RandomLook(string kind) => Kinds.TryGetValue(kind, out var k) ? Random.Range(0, k.looks.Length) : 0;
+
+    // 모델 파일 이름 (무기가 아니면 null)
+    public static string FileOf(string kind, int look) => Kinds.TryGetValue(kind, out var k) ? $"{k.file}_{k.looks[look >= 0 && look < k.looks.Length ? look : 0]}" : null;
+
+    // quality(1 좋음, -1 나쁨)에 맞는 흔적을 골라 생김새·흔적·자리를 정함. 그런 흔적이 없으면 보통으로 둠
+    public static void SetTrace(Item i, int quality)
+    {
+        i.quality = 0; i.mark = null;
+        if (quality == 0 || !Kinds.TryGetValue(i.recipe.name, out var k)) return;
+        var pool = new List<(int look, string mark)>();
+        for (int n = 0; n < k.looks.Length; n++)
+            if (Traces.TryGetValue($"{k.file}_{k.looks[n]}", out var t))
+                foreach (var m in (quality > 0 ? t.good : t.bad).Split(' '))
+                    if (m != "") pool.Add((n, m));
+        if (pool.Count == 0) return;
+        (i.look, i.mark) = pool[Random.Range(0, pool.Count)];
+        i.quality = quality;
+        i.markSeed = Random.Range(1, int.MaxValue);
+    }
+
+    public static string Clue(Item i)
+    {
+        if (string.IsNullOrEmpty(i.mark)) return "흔히 보는 평범한 물건이에요";
+        if (i.mark == "Gem" && WeaponMarks.Degree(i.markSeed) > 0) return "보석이 깨져서 흠이 났어요"; // 옅은 것은 빈자리가 아니라 흠으로 보임
+        if (i.mark == "Plate" && WeaponMarks.Degree(i.markSeed) > 0) return "칠 아래에 쇠판을 덧댄 자국이 있어요. 보기보다 튼튼해요"; // 옅은 쇠판은 칠에 덮인 것처럼 보임
+        return Clues.TryGetValue(i.mark, out var c) || Clues.TryGetValue(FileOf(i.recipe.name, i.look) + i.mark, out c) ? c : "";
+    }
+
+    // 모델에 흔적 붙이기 (ItemVisual.PlaceAt)
+    public static void Dress(Item i, Transform placed)
+    {
+        if (string.IsNullOrEmpty(i.mark)) return;
+        var marks = Resources.Load<GameObject>($"Items/Marks/{FileOf(i.recipe.name, i.look)}{i.mark}");
+        WeaponMarks.Attach(placed.GetChild(0), marks, i.markSeed);
+    }
+
+#if UNITY_EDITOR
+    // 점검용: 표에 있는 흔적 모델 이름 모두
+    public static IEnumerable<string> AllFiles() { foreach (var k in Kinds.Values) foreach (var l in k.looks) yield return $"{k.file}_{l}"; }
+    public static IEnumerable<string> AllTraces() { foreach (var (f, t) in Traces) foreach (var m in (t.good + " " + t.bad).Split(' ')) if (m != "") yield return f + m; }
+#endif
+}

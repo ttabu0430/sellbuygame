@@ -27,7 +27,9 @@ public class TradePanel : MonoBehaviour
     CounterGoods goods;                           // 손님이 가져온 물건들 (손님 쪽에 작게)
 
     void Awake() { Instance = this; IsOpen = false; goods = gameObject.AddComponent<CounterGoods>(); }
-    void OnDestroy() => IsOpen = false;
+    void OnEnable() { UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += LensBegin; UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += LensEnd; }
+    void OnDisable() { UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= LensBegin; UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= LensEnd; }
+    void OnDestroy() { IsOpen = false; if (lensCam != null) Destroy(lensCam.gameObject); if (lensView != null) lensView.Release(); }
 
     public void Open()
     {
@@ -128,15 +130,16 @@ public class TradePanel : MonoBehaviour
         if (shown != item)
         {
             if (shownModel != null) Destroy(shownModel);
-            shown = item;
+            shown = item; eyeClear = 0;
             shownAt = Time.unscaledTime; // 조수·손님이 말하는 동안(시간이 멈춤)에도 끝까지 내려앉게
             shownFrom = goods.ComesFrom(item);
             shownModel = item != null ? ItemVisual.PlaceAt(item, ItemSpot, 285) : null;
             rise = shownFrom != null ? 1 : 0; // 손님이 가져온 물건은 처음부터 띄워 보여 줌
-            spin = turn = Quaternion.identity; spinPress = null; inspecting = false; lift = 0; clueSeen = 0; backSeen = underSeen = lookedOver = false;
+            spin = turn = Quaternion.identity; spinPress = null; inspecting = false; lift = 0; clueSeen = lensFront = lensBack = 0; backSeen = underSeen = lookedOver = lensHeld = false;
             if (water != null) { water.Clear(); water = null; }
             if (shownModel != null)
             {
+                if (item.recipe.type == ItemType.Weapon) PoseWeapon(item);
                 shownSize = shownModel.transform.localScale;
                 shownRot = shownModel.transform.rotation;
                 var box = BoundsOf(shownModel);
@@ -152,13 +155,32 @@ public class TradePanel : MonoBehaviour
         {
             float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.22f), k = t * t * (3 - 2 * t);
             shownModel.transform.position = Vector3.Lerp(shownFrom.Value, Rest(), k) + Vector3.up * (0.12f * 4 * k * (1 - k));
-            shownModel.transform.localScale = shownSize * Mathf.Lerp(CounterGoods.Small, 1f, k);
+            shownModel.transform.localScale = shownSize * Mathf.Lerp(CounterGoods.SmallOf(shownSpan), 1f, k);
         }
         else if (shownModel != null) // 위에서 툭 내려놓는 움직임 (0.18초)
         {
             float t = Mathf.Clamp01((Time.unscaledTime - shownAt) / 0.18f);
             shownModel.transform.position = Rest() + Vector3.up * (0.25f * (1 - t * t));
         }
+    }
+
+    // 무기: 화면에 다 들어오게 크기를 맞추고, 손님이 가져온 것은 앞면이 나를 보게 듦 (흔적이 앞에서도 보이게)
+    const float WeaponWide = 0.88f, WeaponTall = 0.56f, WeaponLaid = 0.68f; // 눕혀 드는 무기의 길이, 세워 드는 방패·화살통의 높이, 카운터에 내려놓는 내 무기의 길이 (옆의 동전에 안 닿게)
+    void PoseWeapon(Item item)
+    {
+        var t = shownModel.transform;
+        var size = BoundsOf(shownModel).size;
+        t.localScale *= Mathf.Min(1, (shownFrom == null ? WeaponLaid : Upright(item) ? WeaponTall : WeaponWide) / Mathf.Max(size.x, size.z));
+        if (shownFrom != null) FaceMe(t, item);
+    }
+    static bool Upright(Item item) => item.recipe.name == "방패" || item.recipe.name == "화살통";
+    // 무기 앞면이 화면을 보게 돌림 (손님 쪽 작은 무기도: CounterGoods)
+    public static void FaceMe(Transform t, Item item)
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        Vector3 eye = -cam.transform.forward, right = Upright(item) ? cam.transform.up : cam.transform.right; // 모델은 앞면이 위, 칼끝·방패 위쪽이 오른쪽
+        t.rotation = Quaternion.LookRotation(Vector3.Cross(right, eye), eye);
     }
 
     // 내 앞 물건을 마우스 왼쪽 버튼으로 누른 채 움직이면 그쪽으로 돌아감 (뒤·밑까지 살펴볼 수 있음). 놓으면 그대로 있고, 물건이 바뀌면 처음 모습으로
@@ -189,6 +211,7 @@ public class TradePanel : MonoBehaviour
     void Look()
     {
         var item = shown; var cam = Camera.main;
+        if (item != null && item.recipe.type == ItemType.Weapon) { LookWeapon(item, cam); return; }
         if (shownModel == null || cam == null || item == null || !item.qualityHidden || lookedOver || turn == Quaternion.identity) { clueSeen = 0; return; }
         Vector3 eye = (cam.transform.position - BoundsOf(shownModel).center).normalized;
         var t = shownModel.transform; var spot = t.Find("Clue");
@@ -196,6 +219,131 @@ public class TradePanel : MonoBehaviour
         if (Vector3.Dot(-t.up, eye) > 0.6f) underSeen = true;
         clueSeen = (spot != null ? Vector3.Dot(spot.forward, eye) > 0.5f : backSeen && underSeen) ? clueSeen + Time.deltaTime : 0;
         if (clueSeen > 0.35f) { clueSeen = 0; counter.FoundQuality(); lookedOver = item.qualityHidden; }
+    }
+
+    // 무기는 눈앞에 들었을 때 켜져 있는 흔적 하나라도 내 쪽을 보면 알아냄. 옅은 흔적(WeaponMarks.Degree)은 휠로 가까이 보거나, 돋보기를 그 위에 대야 함
+    // 보통 무기는 돋보기로 앞과 뒤를 다 훑어봐야 앎. 맨눈으로 앞뒤를 다 봤는데 못 찾았으면, 흔적이 있든 없든 똑같은 안내만 나옴 (있는지 새어 나가지 않게)
+    const float CloseZoom = 1.8f, LensTime = 2f; // 가까이 본 것으로 치는 배율, 돋보기로 한 면을 훑는 시간
+    float lensFront, lensBack;
+    void LookWeapon(Item item, Camera cam)
+    {
+        if (shownModel == null || cam == null || !item.qualityHidden || lift < 1) { clueSeen = 0; return; }
+        var t = shownModel.transform;
+        Vector3 eye = (cam.transform.position - BoundsOf(shownModel).center).normalized;
+        float front = Vector3.Dot(t.up, eye);
+        if (front > 0.6f) underSeen = true;
+        if (front < -0.6f) backSeen = true;
+        Vector2 at = UnityEngine.InputSystem.Mouse.current?.position.ReadValue() ?? Vector2.zero;
+        if (LensOn && CounterGoods.On(shownModel, at)) { if (front > 0.6f) lensFront += Time.deltaTime; else if (front < -0.6f) lensBack += Time.deltaTime; }
+        if (backSeen && underSeen && !lookedOver) { lookedOver = true; counter.NothingAtAGlance(); }
+        bool found = item.quality == 0 && lensFront > LensTime && lensBack > LensTime;
+        if (item.quality != 0)
+        {
+            int degree = WeaponMarks.Degree(item.markSeed);
+            foreach (var spot in t.GetComponentsInChildren<Transform>()) // 꺼진 후보 자리는 안 나옴
+            {
+                if (spot.name != "Clue" || Vector3.Dot(spot.forward, eye) <= 0.5f) continue;
+                Vector2 p = cam.WorldToScreenPoint(spot.position);
+                bool lens = LensOn && (p - at).magnitude < LensSize / 2 * UIScale.S / LensPower; // 돋보기 안에 들어옴
+                bool onScreen = p.y > 0 && p.y < Screen.height && !CounterGoods.OverUi(p);
+                if (lens || (onScreen && (degree == 0 || (degree == 1 && zoom >= CloseZoom)))) { found = true; break; }
+            }
+        }
+        clueSeen = found ? clueSeen + Time.deltaTime : 0;
+        if (clueSeen > 0.6f) { clueSeen = 0; counter.FoundQuality(); }
+    }
+
+    // 무기를 들고 있는 동안: 휠로 가까이 보고(마우스가 가리키는 곳을 크게), 돋보기를 대면 그 자리만 더 크게 보임
+    const float ZoomMax = 3f, LensPower = 2.6f, LensSize = 340; // 돋보기 배율(지금 화면의 몇 배), 지름
+    float zoom = 1; Vector2 zoomAt; bool lensHeld; Camera lensCam; RenderTexture lensView;
+    bool WeaponUp => IsOpen && inspecting && shown != null && shown.recipe.type == ItemType.Weapon;
+    bool LensOn => lensHeld && WeaponUp && lift >= 1 && !CounterGoods.Blocked && UnityEngine.InputSystem.Mouse.current != null && !CounterGoods.OverUi(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
+    void Magnify()
+    {
+        var cam = Camera.main; var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (cam == null) return;
+        if (!WeaponUp || mouse == null)
+        {
+            lensHeld = false;
+            if (zoom != 1) { zoom = 1; zoomAt = Vector2.zero; cam.ResetProjectionMatrix(); }
+        }
+        else
+        {
+            Vector2 at = mouse.position.ReadValue(), n = new Vector2(at.x / Screen.width, at.y / Screen.height) * 2 - Vector2.one;
+            if (!CounterGoods.Blocked && !CounterGoods.OverUi(at))
+            {
+                if (mouse.rightButton.wasPressedThisFrame) lensHeld = !lensHeld;
+                float wheel = mouse.scroll.ReadValue().y;
+                if (wheel != 0)
+                {
+                    Vector2 spot = n / zoom + zoomAt; // 마우스 밑의 자리는 그대로 두고 커짐
+                    zoom = Mathf.Clamp(zoom * (wheel > 0 ? 1.2f : 1 / 1.2f), 1, ZoomMax);
+                    if (zoom < 1.01f) zoom = 1;
+                    float room = 1 - 1 / zoom;
+                    zoomAt = spot - n / zoom;
+                    zoomAt = new Vector2(Mathf.Clamp(zoomAt.x, -room, room), Mathf.Clamp(zoomAt.y, -room, room));
+                }
+            }
+            cam.ResetProjectionMatrix();
+            if (zoom > 1) cam.projectionMatrix = Crop(zoomAt, zoom, zoom) * cam.projectionMatrix;
+            if (LensOn)
+            {
+                if (lensCam == null)
+                {
+                    lensView = new RenderTexture(512, 512, 24);
+                    lensCam = new GameObject("Lens").AddComponent<Camera>();
+                }
+                lensCam.CopyFrom(cam);
+                lensCam.targetTexture = lensView;
+                lensCam.allowHDR = false;
+                float side = LensSize * UIScale.S / LensPower; // 돋보기에 담기는 화면 넓이(픽셀)
+                lensCam.projectionMatrix = Crop(n, Screen.width / side, Screen.height / side) * cam.projectionMatrix;
+            }
+        }
+        ClearByZoom();
+        if (lensCam != null) lensCam.enabled = LensOn;
+    }
+    // 화면의 center(-1~1)를 가운데로 옮기고 키움
+    static Matrix4x4 Crop(Vector2 center, float sx, float sy)
+    {
+        var m = Matrix4x4.Scale(new Vector3(sx, sy, 1));
+        m.m03 = -center.x * sx; m.m13 = -center.y * sy;
+        return m;
+    }
+
+    // 옅은 흔적(정도 1)은 가까이 볼수록 또렷해지고, 아주 옅은 흔적은 돋보기 안에서만 또렷해짐
+    const float SeenClear = 0.8f;
+    float eyeClear;
+    void ClearByZoom()
+    {
+        if (shownModel == null || string.IsNullOrEmpty(shown?.mark)) { eyeClear = 0; return; }
+        float want = WeaponUp && WeaponMarks.Degree(shown.markSeed) == 1 ? Mathf.InverseLerp(1.2f, CloseZoom, zoom) * SeenClear : 0;
+        if (want == eyeClear) return;
+        eyeClear = want;
+        WeaponMarks.Clear(shownModel.transform, shown.markSeed, eyeClear);
+    }
+    void LensBegin(UnityEngine.Rendering.ScriptableRenderContext _, Camera cam) => ClearMarks(cam, true);
+    void LensEnd(UnityEngine.Rendering.ScriptableRenderContext _, Camera cam) => ClearMarks(cam, false);
+    void ClearMarks(Camera cam, bool on) { if (lensCam != null && cam == lensCam && shownModel != null && !string.IsNullOrEmpty(shown?.mark)) WeaponMarks.Clear(shownModel.transform, shown.markSeed, on ? SeenClear : eyeClear); }
+
+    // 돋보기 모습: 마우스를 따라다니는 둥근 유리와 놋쇠 테, 나무 손잡이
+    void DrawLens()
+    {
+        if (!LensOn || lensView == null || Event.current.type != EventType.Repaint) return;
+        UIScale.Apply();
+        const float r = LensSize / 2, ring = 11;
+        Vector2 at = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+        at = new Vector2(at.x, Screen.height - at.y) / UIScale.S;
+        var glass = new Rect(at.x - r, at.y - r, LensSize, LensSize);
+        var keep = GUI.matrix;
+        GUI.matrix = keep * Matrix4x4.TRS(at, Quaternion.Euler(0, 0, 45), Vector3.one);
+        GUI.DrawTexture(new Rect(r - 4, -13, 34, 26), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.62f, 0.45f, 0.2f), 0, 4);
+        GUI.DrawTexture(new Rect(r + 26, -17, 150, 34), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.3f, 0.17f, 0.09f), 0, 14);
+        GUI.matrix = keep;
+        GUI.DrawTexture(glass, lensView, ScaleMode.StretchToFill, false, 0, Color.white, 0, r);
+        GUI.DrawTexture(new Rect(glass.x - ring, glass.y - ring, LensSize + ring * 2, LensSize + ring * 2), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.62f, 0.45f, 0.2f), ring, r + ring);
+        GUI.DrawTexture(new Rect(glass.x - ring, glass.y - ring, LensSize + ring * 2, LensSize + ring * 2), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.9f, 0.74f, 0.42f), 3, r + ring);
+        UIScale.Reset();
     }
 
     // 물에 넣어 보기: 물건 왼쪽에 물그릇을 놓고 하나 넣어 봄. 물건이 바뀌면 치움
@@ -221,7 +369,7 @@ public class TradePanel : MonoBehaviour
         if (spinPress != null && !spinning && (at - spinPress.Value).magnitude > CounterGoods.DragStart * Mathf.Max(1f, UIScale.S)) { spinning = true; spinLast = at; } // 살짝 누른 건 클릭
         if (spinPress != null && spinning)
         {
-            Vector2 d = (at - spinLast) * (SpinSpeed / UIScale.S);
+            Vector2 d = (at - spinLast) * (SpinSpeed / UIScale.S / zoom); // 크게 보는 동안엔 천천히
             spinLast = at;
             turn = Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * turn;
         }
@@ -234,13 +382,14 @@ public class TradePanel : MonoBehaviour
         if (sink > 0) shownModel.transform.position += Vector3.up * sink;
         if (lift > 0) // 눈앞으로: 큰 물건은 조금 멀리
         {
-            Vector3 eye = cam.ViewportPointToRay(new Vector3(0.5f, 0.45f)).GetPoint(Mathf.Clamp(shownSpan * 1.8f, 0.6f, 1.1f));
+            // 화면 가운데 조금 아래 (휠로 키운 만큼은 빼고 셈: 가까이 봐도 물건은 제자리)
+            Vector3 eye = cam.ViewportPointToRay((new Vector2(0, -0.1f) - zoomAt) * (zoom / 2) + new Vector2(0.5f, 0.5f)).GetPoint(shown != null && shown.recipe.type == ItemType.Weapon ? Mathf.Clamp(shownSpan * 0.9f, 0.55f, 0.8f) : Mathf.Clamp(shownSpan * 1.8f, 0.6f, 1.1f)); // 무기는 옆으로 길 뿐이라 더 가까이
             eye.y = Mathf.Max(eye.y, ItemSpot.y + shownReach + FloatGap); // 큰 물건도 카운터에 안 닿게
             shownModel.transform.position += (eye - (shownModel.transform.position + spin * shownMiddle)) * Mathf.SmoothStep(0, 1, lift);
         }
     }
 
-    static Bounds BoundsOf(GameObject go)
+    public static Bounds BoundsOf(GameObject go)
     {
         var rs = go.GetComponentsInChildren<MeshRenderer>();
         if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
@@ -315,6 +464,7 @@ public class TradePanel : MonoBehaviour
             Look();
             ShowCoins(here);
         }
+        Magnify();
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
         if (!IsOpen || Time.frameCount <= openFrame + 1 || Time.frameCount <= talkFrame + 1) return; // 카운터에서 E로 연 순간·조수 말을 E로 넘긴 순간엔 안 눌리게
         if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || InventoryWindow.Picking) return;
@@ -356,7 +506,7 @@ public class TradePanel : MonoBehaviour
         string price = AskText;
         return c.role switch
         {
-            CustomerRole.Buyer => $"거래한다 ({counter.OfferItem(c).Name} 판매 +{price})",
+            CustomerRole.Buyer => $"거래한다 ({counter.OfferItem(c).recipe.name} 판매 +{price})",
             CustomerRole.Pawn => $"거래한다 (빌려주기 -{price})",
             _ => $"거래한다 (구매 -{price})",
         };
@@ -443,18 +593,18 @@ public class TradePanel : MonoBehaviour
         UIScale.Apply(Zoom);
         try { Draw(gm, cm); }
         finally { GUI.enabled = true; UIScale.Reset(); } // 그리다 오류가 나도 화면 배율을 되돌려 다른 창·조수 대화가 안 멈추게
-        if (inspecting) DrawTip();
+        if (inspecting) { DrawTip(); DrawLens(); }
     }
 
     // 들고 있는 물건 아래 안내 (패널이 아니라서 줄이지 않음)
     static void DrawTip()
     {
         UIScale.Apply();
-        var tip = new Rect(UIScale.W / 2 - 250, UIScale.H - 90, 500, 44);
+        var tip = new Rect(UIScale.W / 2 - 310, UIScale.H - 90, 620, 44);
         GUI.color = new Color(0, 0, 0, 0.7f);
         GUI.DrawTexture(tip, Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(tip, "마우스로 끌어서 돌려 보기 · 뒤와 밑도 살펴보세요", new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleCenter });
+        GUI.Label(tip, OnCounter != null && OnCounter.recipe.type == ItemType.Weapon ? "끌어서 돌려 보기 · 휠로 가까이 보기 · 우클릭으로 돋보기 들기" : "마우스로 끌어서 돌려 보기 · 뒤와 밑도 살펴보세요", new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleCenter });
         UIScale.Reset();
     }
 
@@ -559,12 +709,13 @@ public class TradePanel : MonoBehaviour
             // 팔러 온 손님의 물건: 내가 살펴보기 (한 번, 공짜. 장물·가품 단서는 틀릴 수도 있음)
             if (inspecting || counter.CanExamine(c))
             {
-                bool wet = counter.CanWaterTest(c); // 달걀·후추는 물에 넣어 보기도 나란히
-                float half = wet ? (w - 6) / 2 : w;
+                bool wet = counter.CanWaterTest(c), glass = WeaponUp; // 달걀·후추는 물에 넣어 보기도, 무기는 돋보기도 나란히
+                float half = wet || glass ? (w - 6) / 2 : w;
                 var pair = wet ? new GUIStyle(btn) { fontSize = 18, richText = true } : btn;
                 bool was = GUI.enabled;
                 GUI.enabled = was && water == null; // 물에 넣어 보는 동안엔 꺼 둠
                 if (GUI.Button(new Rect(x, y, half, bh), inspecting ? "내려놓기" : "물건 살펴보기", pair)) PickUp(!inspecting);
+                if (glass && GUI.Button(new Rect(x + w - half, y, half, bh), lensHeld ? "돋보기 놓기" : "돋보기 들기", pair)) lensHeld = !lensHeld;
                 if (wet)
                 {
                     if (GUI.Button(new Rect(x + w - half, y, half, bh), $"물에 넣어 보기\n<size=14>{GoodsQuality.WaterMinutes}분 걸림</size>", pair)) DropInWater(c);

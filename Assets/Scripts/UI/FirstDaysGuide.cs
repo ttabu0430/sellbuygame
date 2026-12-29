@@ -46,8 +46,8 @@ public static class FirstDaysGuide
     }
 
     // 첫 손님이 사러 오는 물건 (시작할 때 가방에 있음)
-    public static string FirstWant => Features.Weapons ? "검" : "여행용 망토";
-    static string FirstWantShort => Features.Weapons ? "검을" : "망토를"; // 대사용
+    public static string FirstWant => "여행용 망토";
+    static string FirstWantShort => "망토를"; // 대사용
     static bool IsFirstWant(Item i) => i.recipe.name == FirstWant || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == FirstWant);
     static bool IsEnhanced(Item i) => i.recipe.type == ItemType.Weapon && i.level > 0 && !i.fake;
     // 첫날 밤 강화 연습에 쓸 활: 강화 단계가 끝날 때까지 손님·도매·상점에 팔 수 없음 (팔아 버리면 밤에 강화할 무기가 없어 막힘)
@@ -87,7 +87,7 @@ public static class FirstDaysGuide
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기... 어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "쓸 만한 검이" : "산을 넘을 때 두를 망토가") + " 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
+            talk = new[] { Guest + "저기... 어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + "산을 넘을 때 두를 망토가 하나 필요하던 참이오.", $"사장님, 유명하셨군요! 첫 손님이 {FirstWantShort} 찾네요.\n손님이 찾는 물건엔 초록 테두리가 쳐져요.", $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓으면 팔려요.\n옆의 ▲·▼(휠)로 값을 올려 부르면 '거래한다' 금액이 바뀌어요." },
             goal = g => $"'거래한다'를 누르거나 {FirstWantShort} 손님에게 끌어다 놓아 팔기",
             target = g => Ui("trade"),
             item = IsFirstWant,
@@ -137,7 +137,7 @@ public static class FirstDaysGuide
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Pawn,
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
         new Step { // 7 (MakeStep, 셋째 날)
-            off = !Features.Weapons,
+            off = !Features.Craft,
             talk = new[] { "오늘은 만드는 걸 배워 볼까요?", "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?\n작업대에서 E를 눌러 하나 만들어 보세요." },
             goal = g => "작업대에서 E를 눌러 무기 만들기",
             target = g => InShop ? World<Workbench>() : NearestDoor(),
@@ -461,7 +461,7 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판" + (Features.Weapons ? " · G 제작 안내서" : "") + " · J 업적 · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판" + (Features.Craft ? " · G 제작 안내서" : "") + " · J 업적 · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";

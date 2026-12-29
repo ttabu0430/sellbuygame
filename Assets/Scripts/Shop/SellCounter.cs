@@ -484,7 +484,7 @@ public class SellCounter : Interactable
                 text = hint + (text != "" ? "\n" + text : "");
             }
         }
-        if (c.offer.qualityHidden) GM.ShowMessage("물건을 돌려 보며 뒤와 밑을 살펴보세요" + (text != "" ? $"\n{text}" : ""), 6f);
+        if (c.offer.qualityHidden) GM.ShowMessage((c.offer.recipe.type == ItemType.Weapon ? "무기를 돌려 보며 흔적을 찾아보세요. 옅은 흔적은 가까이 보거나 돋보기를 대야 보여요" : "물건을 돌려 보며 뒤와 밑을 살펴보세요") + (text != "" ? $"\n{text}" : ""), 6f);
         else if (text != "") GM.ShowMessage($"살펴보니... {text}", 6f);
     }
 
@@ -498,7 +498,17 @@ public class SellCounter : Interactable
             GM.ShowMessage("살펴보니... 겉에는 흔적이 없어요. 속은 물에 넣어 보면 알 수 있어요", 6f);
             return;
         }
-        GM.ShowMessage($"살펴보니... {(c.offer.quality == 0 ? "특별한 흔적은 없어요. " : "")}{RevealQuality(c)}", 7f);
+        bool weapon = c.offer.recipe.type == ItemType.Weapon;
+        int degree = !weapon ? 0 : c.offer.quality == 0 ? 2 : WeaponMarks.Degree(c.offer.markSeed);
+        string how = degree == 0 ? "살펴보니" : degree == 1 ? "자세히 보니" : "돋보기로 보니";
+        GM.ShowMessage($"{how}... {(c.offer.quality == 0 ? "특별한 흔적은 없어요. " : "")}{RevealQuality(c)}", 7f);
+    }
+
+    // 무기의 앞뒤를 맨눈으로 다 봤지만 아직 모를 때 (흔적이 옅은 것도, 정말 없는 것도 같은 말)
+    public void NothingAtAGlance()
+    {
+        var c = Ready();
+        if (c != null && c.offer != null && c.offer.qualityHidden) GM.ShowMessage("얼른 봐서는 특별한 흔적이 안 보여요. 가까이 보거나 돋보기를 대 보세요", 6f);
     }
 
     // 물에 넣어 보기: 달걀·후추의 속까지 확실히 앎. 대신 시간이 걸림 (모습은 WaterTest)

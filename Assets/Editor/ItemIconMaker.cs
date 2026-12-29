@@ -17,7 +17,9 @@ static class ItemIconMaker
     {
         switch (file.Split('_')[0])
         {
-            case "Sword": case "Bow": case "Axe": return new Vector2Int(1, 3);
+            case "ShortSword": case "LongSword": case "Rapier": case "Bow": case "Axe": return new Vector2Int(1, 3);
+            case "GreatSword": return new Vector2Int(1, 4);
+            case "Crossbow": return new Vector2Int(2, 3);
             case "Dagger": case "Quiver": case "Sickle":
             case "Wine": case "Cider": case "Rum": case "Vodka": case "FineWine": case "Flour": case "Lantern": case "Linen": case "LeatherBoots": return new Vector2Int(1, 2);
             case "Shield": case "IronPot": case "WoolBlanket": case "TravelCloak": case "FurPelt": return new Vector2Int(2, 2);
@@ -32,9 +34,10 @@ static class ItemIconMaker
     {
         switch (file.Split('_')[0])
         {
-            case "Sword": case "Bow": case "Dagger": case "Quiver":
+            case "Dagger": case "ShortSword": case "LongSword": case "GreatSword": case "Rapier": case "Bow": case "Crossbow": case "Shield": case "Quiver":
+                return Quaternion.LookRotation(Vector3.down, Vector3.right);
             case "Axe": case "Sickle": return Quaternion.LookRotation(Vector3.down, Vector3.left);
-            case "Shield": case "FurPelt": return Quaternion.LookRotation(Vector3.down, Vector3.back);
+            case "FurPelt": return Quaternion.LookRotation(Vector3.down, Vector3.back);
             case "Linen": return Quaternion.Euler(50, 180, 0) * Quaternion.Euler(0, 0, 90); // 세로로 긴 칸이라 세워서
             case "Firewood": case "GoddessStatue": case "GoldNecklace": case "KnightEmblem": case "TravelCloak": return Quaternion.Euler(18, 180, 0); // 서 있는 물건은 덜 내려다봄
             default: return Quaternion.Euler(35, 180, 0);
@@ -42,7 +45,11 @@ static class ItemIconMaker
     }
 
     [MenuItem("Game2/아이템 그림 다시 찍기")]
-    public static void MakeAll()
+    public static void MakeAll() => Make(true);
+    [MenuItem("Game2/아이템 그림 없는 것만 찍기")]
+    public static void MakeMissing() => Make(false);
+
+    static void Make(bool all)
     {
         Directory.CreateDirectory(To);
         bool async = ShaderUtil.allowAsyncCompilation;
@@ -68,6 +75,7 @@ static class ItemIconMaker
             {
                 string file = Path.GetFileNameWithoutExtension(path);
                 if (file == "Hammer" || file.EndsWith("Good") || file.EndsWith("Bad")) continue; // 모루 망치는 물건이 아님. 상태가 다른 모델은 앞모습이 같아서 원래 그림을 씀
+                if (!all && File.Exists($"{To}/{file}.png")) continue;
                 var go = Add(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path)), scene);
                 File.WriteAllBytes($"{To}/{file}.png", Shoot(cam, light.transform, go, file));
                 Object.DestroyImmediate(go);
@@ -106,11 +114,11 @@ static class ItemIconMaker
         light.rotation = rot * Quaternion.Euler(35, 30, 0); // 보는 쪽 왼쪽 위에서 비춤
 
         // 화면에서 차지하는 크기를 재서 칸에 꽉 차게
-        var mf = go.GetComponent<MeshFilter>();
+        var mf = go.GetComponentInChildren<MeshFilter>(); // 무기는 모델이 한 단계 아래에 있음
         Vector2 min = Vector2.one * 99, max = -min;
         foreach (var v in mf.sharedMesh.vertices)
         {
-            Vector2 p = Quaternion.Inverse(rot) * go.transform.TransformPoint(v);
+            Vector2 p = Quaternion.Inverse(rot) * mf.transform.TransformPoint(v);
             min = Vector2.Min(min, p); max = Vector2.Max(max, p);
         }
         var size = max - min;

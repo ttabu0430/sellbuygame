@@ -6,12 +6,13 @@ using UnityEngine.InputSystem;
 // 가운데 물건을 다시 클릭하면 돌려놓음 (누른 채 움직이면 돌려 보기: TradePanel.Spin). TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
 public class CounterGoods : MonoBehaviour
 {
-    public const float Small = 0.45f;                     // 손님 쪽에 놓였을 때 크기
+    const float Small = 0.45f, SmallMax = 0.3f;           // 손님 쪽에 놓였을 때 크기 (긴 무기는 옆 물건과 겹치지 않게 이 길이까지)
+    public static float SmallOf(float span) => Mathf.Min(Small, SmallMax / Mathf.Max(span, 0.01f));
     const float Away = 0.83f, Up = 0.07f;                 // 가운데에서 손님 쪽으로, 창턱 높이 (가판대보다 한 단 높음)
     const float Left = 0.53f, Apart = 0.34f;              // 첫 물건은 손님 몸 바로 왼쪽, 그다음은 왼쪽으로 하나씩
     public const float DragStart = 8f;                         // 이만큼(픽셀) 움직이면 클릭이 아니라 끌기
 
-    class Piece { public Customer.Lot lot; public GameObject go; public Vector3 size; public Rect screen; }
+    class Piece { public Customer.Lot lot; public GameObject go; public Vector3 size; public float small; public Vector3 lift; public Rect screen; }
     readonly List<Piece> pieces = new List<Piece>();
     Customer owner;
     SellCounter counter;
@@ -54,8 +55,16 @@ public class CounterGoods : MonoBehaviour
             if (l != c.taken && !pieces.Exists(p => p.lot == l))
             {
                 var go = ItemVisual.PlaceAt(l.item, PlaceOf(c, l), 285);
-                pieces.Add(new Piece { lot = l, go = go, size = go.transform.localScale });
-                go.transform.localScale *= Small;
+                var box = TradePanel.BoundsOf(go).size;
+                var p = new Piece { lot = l, go = go, size = go.transform.localScale, small = SmallOf(Mathf.Max(box.x, box.y, box.z)) };
+                pieces.Add(p);
+                go.transform.localScale *= p.small;
+                if (l.item.recipe.type == ItemType.Weapon) // 무기는 눕히면 가늘어 안 보이므로 앞면이 나를 보게 세워 놓음
+                {
+                    TradePanel.FaceMe(go.transform, l.item);
+                    p.lift = Vector3.up * (go.transform.position.y - TradePanel.BoundsOf(go).min.y);
+                    go.transform.position += p.lift;
+                }
             }
         foreach (var p in pieces) p.screen = ScreenRect(p.go);
 
@@ -82,8 +91,8 @@ public class CounterGoods : MonoBehaviour
         if (held != null && dragging) // 마우스를 따라오며 내 쪽으로 올수록 커짐
         {
             hand -= f * Mathf.Max(0, Vector3.Dot(hand - top, f) - Away); // 창밖으로는 안 나가게
-            held.go.transform.position = hand;
-            held.go.transform.localScale = held.size * Mathf.Lerp(Small, 1f, near);
+            held.go.transform.position = hand + held.lift;
+            held.go.transform.localScale = held.size * Mathf.Lerp(held.small, 1f, near);
         }
         if (!mouse.leftButton.wasReleasedThisFrame) return;
         if (held != null)
@@ -103,8 +112,8 @@ public class CounterGoods : MonoBehaviour
     {
         if (held != null && held.go != null && owner != null)
         {
-            held.go.transform.position = PlaceOf(owner, held.lot);
-            held.go.transform.localScale = held.size * Small;
+            held.go.transform.position = PlaceOf(owner, held.lot) + held.lift;
+            held.go.transform.localScale = held.size * held.small;
         }
         held = null; dragging = false;
     }

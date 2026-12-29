@@ -20,7 +20,7 @@ public static class DailyGoals
             int net = gm.dayStartGold >= 0 ? gm.gold - gm.dayStartGold : 0;
             return ($"오늘 {Money.T(DayProfitGoal)} 남기기 (지금 {(net >= 0 ? "+" : "")}{Money.T(net)})", net >= DayProfitGoal);
         }
-        if (gm.day == 3 && Features.Weapons)
+        if (gm.day == 3 && Features.Craft)
         {
             bool crafted = gm.stats.crafted > gm.dayCraftBase, sold = gm.dayWeaponSold > 0;
             return ($"무기를 만들어 팔기 (만들기 {(crafted ? "완료" : "아직")} · 무기 팔기 {(sold ? "완료" : "아직")})", crafted && sold);

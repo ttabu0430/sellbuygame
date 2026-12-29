@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 음식·음료·재료의 상태: 나쁨(-1) / 보통(0) / 좋음(+1). 상태에 따라 시세가 달라짐 (Item.SellPrice)
+// 음식·음료·재료·무기의 상태: 나쁨(-1) / 보통(0) / 좋음(+1). 상태에 따라 시세가 달라짐 (Item.SellPrice)
 //  - 손님이 팔러 온 물건은 돌려 보며 흔적을 찾거나 조수에게 감정을 부탁하기 전에는 상태를 모름 (Item.qualityHidden). 사고 나면 드러남
 //  - 손님도 상태를 알 수도, 모를 수도 있음 (Item.ownerKnows): 알면 그만큼 값을 올리거나 내려 부르고, 모르면 보통 물건 값으로 부름
 //  - 살펴보기: 물건을 들고 돌려서 뒤나 밑의 흔적이 눈앞에 오면 알아냄 (TradePanel.Look). 앞에서는 셋 다 똑같이 보임
+//  - 무기는 앞에서도 흔적이 보임. 살펴보기로 눈앞에 들어 보면 확실히 앎. 흔적의 종류와 근거(글)는 WeaponLooks
 //  - 근거(글)는 물건마다 아래 표에 있음. 새 음식·재료를 넣으면 여기에도 한 줄 넣을 것 (없으면 상태가 안 붙음)
 public static class GoodsQuality
 {
@@ -50,11 +51,11 @@ public static class GoodsQuality
     };
     public static bool InWater(ItemRecipe r) => Has(r) && Water.ContainsKey(r.name);
 
-    public static bool Has(ItemRecipe r) => r.type == ItemType.Goods && Table.ContainsKey(r.name);
+    public static bool Has(ItemRecipe r) => r.type == ItemType.Weapon ? WeaponLooks.Has(r.name) : r.type == ItemType.Goods && Table.ContainsKey(r.name);
     public static float Mul(int quality) => quality > 0 ? GoodMul : quality < 0 ? BadMul : 1f;
 
     // 이 물건의 근거 한 줄
-    public static string Clue(Item i) => (i.inner ? Water : Table).TryGetValue(i.recipe.name, out var c) ? c[i.quality > 0 ? 1 : i.quality < 0 ? 2 : 0] : "";
+    public static string Clue(Item i) => i.recipe.type == ItemType.Weapon ? WeaponLooks.Clue(i) : (i.inner ? Water : Table).TryGetValue(i.recipe.name, out var c) ? c[i.quality > 0 ? 1 : i.quality < 0 ? 2 : 0] : "";
 
     // 흔적이 붙은 모델 이름 뒤에 붙는 말
     public static string ModelTag(Item i) => i.inner ? "" : i.quality > 0 ? "Good" : i.quality < 0 ? "Bad" : "";
@@ -65,6 +66,7 @@ public static class GoodsQuality
         if (gm.day < FromDay || !Has(i.recipe)) return;
         float r = Random.value;
         i.quality = r < GoodChance ? 1 : r < GoodChance + BadChance ? -1 : 0;
+        if (i.recipe.type == ItemType.Weapon) WeaponLooks.SetTrace(i, i.quality); // 생김새와 흔적도 여기서 정해짐
         i.inner = i.quality != 0 && InWater(i.recipe) && Random.value < InnerChance;
         i.qualityHidden = true;
         i.ownerKnows = Random.value < OwnerKnowsChance;
