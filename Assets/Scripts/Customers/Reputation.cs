@@ -19,7 +19,7 @@ public class Reputation : MonoBehaviour
     {
         "마을 사람들이 믿는 정도 · 높을수록 모험가·농부가 자주 와요",
         "모험가·귀족 사이에 알려진 정도 · 높을수록 귀족이 자주 와요",
-        "암흑가에서의 평판 · 높을수록 도적이 자주 와요 · 한 주 동안 손 씻으면 내려가요",
+        "암흑가의 평판 · 높을수록 도적이 자주 와요 · 한 주 손 씻으면 내려가요",
     };
     static readonly string[][] Ranks =
     {
@@ -189,6 +189,7 @@ public class Reputation : MonoBehaviour
         if (log.Count == 0) GUI.Label(new Rect(x, y, bw, 24), "아직 없어요", small);
         foreach (var line in log)
         {
+            if (y + 24 > box.yMax - 8) break; // 인물 효과 글이 길면 오래된 변화는 생략 (창 밖으로 안 넘치게)
             logStyle.normal.textColor = line.up ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.6f, 0.6f);
             GUI.Label(new Rect(x, y, bw, 24), line.text, logStyle);
             y += 24;

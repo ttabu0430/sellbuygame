@@ -128,12 +128,12 @@ public class GameManager : MonoBehaviour
     public bool night;
 
     // 하루 시계 (분, 0시부터). 아침 9시에 시작, 오후 5시에 가게 마감, 밤 12시가 넘으면 아무것도 못 하고 자야 함
-    // - 영업 화면이 열려 있는 동안 1초에 2.5분씩, 손님을 맞을 때마다 10분씩 흐름 (하루 손님 약 7~11명, 빨리 처리할수록 많이)
+    // - 영업 화면이 열려 있는 동안 1초에 2.5분씩, 손님을 맞을 때마다 5분씩 흐름 (하루 손님 약 8~12명, 빨리 처리할수록 많이)
     // - 제작·강화·합성·외출·도박도 시간이 듦 (SpendTime). 밤에 무기를 끝없이 만들 수 없게
     public const int OpenTime = 9 * 60, CloseTime = 17 * 60, Midnight = 24 * 60;
     public static string CloseHourText => $"오후 {CloseTime / 60 - 12}시"; // 마감 시각 (안내 글에 씀)
     public const float MinutesPerSecond = 2.5f;
-    public const int MinutesPerCustomer = 10;
+    public const int MinutesPerCustomer = 5; // 10이었는데, 느긋하게 하면 손님이 하루 8명도 안 돼 빚만 늘어서 줄임
     public int clock = OpenTime;
     float clockAcc;
     public bool AfterHours => clock >= CloseTime;
@@ -184,9 +184,10 @@ public class GameManager : MonoBehaviour
     }
     // 들인 돈 더하기 (하나라도 모르면 모름)
     public static int AddCost(int a, int b) => a < 0 || b < 0 ? -1 : a + b;
-    public void StartDayLog() { dayStartGold = gold; dayCraftBase = stats.crafted; dayWeaponSold = 0; daySold = dayBought = dayMaterials = bestProfit = 0; bestDeal = ""; }
+    public void StartDayLog() { dayStartGold = gold; stats.repaidToday = 0; dayCraftBase = stats.crafted; dayWeaponSold = 0; daySold = dayBought = dayMaterials = bestProfit = 0; bestDeal = ""; }
     // 잠들 때: 오늘 번 돈을 어제 기록으로 넘김 (Sleep 앞에서 부름)
-    public void EndDayLog() { if (dayStartGold >= 0) yesterdayNet = gold - dayStartGold; }
+    public void EndDayLog() { if (dayStartGold >= 0) yesterdayNet = DayNet; }
+    public int DayNet => gold - dayStartGold + stats.repaidToday; // 오늘 번 돈 (미리 갚은 빚은 손해로 안 셈)
     // 재료값 (제작에 쓴 재료의 시세 합)
     public int MaterialPrice(string name) { var r = materialTypes.Find(m => m.name == name); return r != null ? r.sellPrice : 0; }
     public int MaterialValue(Cost[] cost) { int v = 0; if (cost != null) foreach (var c in cost) v += MaterialPrice(c.material) * c.count; return v; }
@@ -248,6 +249,7 @@ public class GameManager : MonoBehaviour
         if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         if (happened != null) pendingNote = happened; // 창(주간 정산)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
+        if (!jailed) WeeklyBill.HelpIfBroke(this); // 돈도 물건도 없으면 조수가 밑천을 빌려줌
         StartDayLog(); // 오늘 하루 기록 새로 시작
         SaveSystem.Save(this);
     }

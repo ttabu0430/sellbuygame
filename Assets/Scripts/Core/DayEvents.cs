@@ -3,7 +3,7 @@ using UnityEngine;
 // 중반 사건: 5일차부터 아침마다 15% 확률로 하나 (일주일에 한 번쯤). 같은 사건은 연달아 안 나옴
 // - 축제: 그날 하루 사러 온 손님이 20% 더 비싸게 삼
 // - 도둑: 밤사이 가방의 싼 물건 하나 또는 돈 일부를 훔쳐 감. 신뢰가 60 이상이면 경비가, 자물쇠가 있으면 자물쇠가 막아 줌
-// - 귀한 손님: 그날 첫 손님(인물·전당·진열품 손님 말고)이 귀족으로 와서 비싼 물건을 시세의 180~220%에 삼
+// - 귀한 손님: 오후 1시(NobleFrom)가 지난 뒤 첫 손님(인물·전당·진열품 손님 말고)이 귀족으로 와서 비싼 물건을 시세의 180~220%에 삼
 // - 상단 도착: 그날 하루 팔러 온 손님이 20% 싸게 팔고, 팔러 오는 모험가가 두 배로 자주 옴
 // 상태는 GameManager.eventDay / eventKind / eventUsed (저장됨)
 public static class DayEvents
@@ -15,6 +15,8 @@ public static class DayEvents
     public const float CaravanMul = 0.8f;
     public const int GuardTrust = 60;
     public const int NobleMinPrice = 100; // 귀한 손님이 찾는 물건: 시세 100 G 이상
+
+    public const int NobleFrom = 13 * 60; // 귀한 손님이 오는 시각 (오전엔 비싼 물건을 구해 둘 시간)
 
     static bool Today(GameManager gm, int kind) => gm.eventKind == kind && gm.eventDay == gm.day;
     public static bool IsFestival(GameManager gm) => Today(gm, Festival);
@@ -37,7 +39,7 @@ public static class DayEvents
         switch (kind)
         {
             case Festival: return "오늘은 마을 축제 날이에요! 손님들이 물건을 20% 더 비싸게 사 가요";
-            case Noble: return $"오늘 귀한 손님이 가게에 들른대요! 시세 {Money.T(NobleMinPrice)} 넘는 물건을 2배쯤에 사 가요";
+            case Noble: return $"오늘 오후에 귀한 손님이 가게에 들른대요! 시세 {Money.T(NobleMinPrice)} 넘는 물건을 2배쯤에 사 가요";
             case Caravan: return "상단이 마을에 도착했어요! 오늘은 물건을 팔러 오는 손님이 많고, 20% 싸게 팔아요";
             default: return Steal(gm);
         }
@@ -76,12 +78,13 @@ public static class DayEvents
     // 손님이 들어올 때 (CustomerManager.Spawn)
     public static void ApplyToCustomer(Customer c, GameManager gm)
     {
-        if (NobleWaiting(gm) && c.character == null && c.display == null && c.ticket == null
+        if (NobleWaiting(gm) && gm.clock >= NobleFrom && string.IsNullOrEmpty(c.character) && c.display == null && c.ticket == null
             && (c.role == CustomerRole.Buyer || c.role == CustomerRole.Seller))
         {
             gm.eventUsed = 1;
             c.role = CustomerRole.Buyer;
             c.offer = null;
+            c.remark = ""; // 원래 손님의 한마디("쉿, 출처는 묻지 마쇼")가 남지 않게
             c.typeName = "귀족";
             c.displayName = "귀한 손님 (대공 레오폴드)";
             c.wantText = $"값비싼 물건 (시세 {Money.T(NobleMinPrice)} 이상)";

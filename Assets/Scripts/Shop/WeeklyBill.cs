@@ -63,6 +63,35 @@ public class WeeklyBill : MonoBehaviour
         if (rent || tax) Settle(gm, rent, tax);
     }
 
+    // 돈도 팔 물건도 없는 아침이면 조수가 밑천을 빌려줌 (빚으로 달아 둠. HelpEvery일에 한 번). 이게 없으면 다시 장사할 길이 없었음
+    public const int HelpBelow = 30, HelpEvery = 7;
+    public static void HelpIfBroke(GameManager gm)
+    {
+        if (gm.stats.helpDay > 0 && gm.day - gm.stats.helpDay < HelpEvery) return;
+        int worth = gm.gold; // 가진 돈 + 물건을 도매로 넘기면 받을 돈
+        foreach (var it in gm.AllOwned(i => !i.fake)) worth += it.SellPrice / 2;
+        foreach (var s in DisplayStand.All) if (s.item != null && !s.item.fake) worth += s.item.SellPrice / 2;
+        if (worth >= HelpBelow) return;
+        gm.stats.helpDay = gm.day;
+        gm.gold += Seed;
+        gm.debt += Seed;
+        FirstDaysGuide.Say("사장님, 가게에 돈도 팔 물건도 거의 없네요...",
+            $"제가 모아 둔 {Money.Say(Seed)}를 빌려드릴게요.\n빚에 같이 달아 둘 테니 나중에 갚아 주세요.",
+            "우선 싼 생필품부터 사고팔면서\n조금씩 다시 모아 봐요!");
+    }
+
+    // 정산 날 전에 미리 갚을 수 있는 돈 (장사 밑천 Seed는 남김)
+    public static int CanRepay(GameManager gm) => Mathf.Clamp(gm.gold - Seed, 0, gm.debt);
+    public static void Repay(GameManager gm, int amount)
+    {
+        amount = Mathf.Min(amount, CanRepay(gm));
+        if (amount <= 0) return;
+        gm.gold -= amount;
+        gm.debt -= amount;
+        gm.stats.repaidToday += amount;
+        if (gm.debt == 0) gm.missedWeeks = 0;
+    }
+
     void Settle(GameManager gm, bool rentDue, bool taxDue)
     {
         var lines = new List<string> { rentDue && taxDue ? "<b>임대료 · 세금 정산</b>" : rentDue ? "<b>임대료 정산</b>" : $"<b>{Calendar.ToDate(gm.day).month}월 세금 정산</b>", "" };
