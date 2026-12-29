@@ -24,7 +24,6 @@ public class PauseMenu : MonoBehaviour
         if (OpeningCutscene.Playing || OpeningCutscene.EndedFrame == Time.frameCount) return; // 오프닝 중 Esc는 건너뛰기 (OpeningCutscene)
         // 제작 안내서가 열려 있으면 Esc는 안내서만 닫음
         if (EvolutionGuide.IsOpen) { EvolutionGuide.Close(); return; }
-        if (Achievements.IsOpen) { Achievements.Close(); return; }
         // 이동 메뉴가 열려 있으면 Esc는 이동 메뉴만 닫음
         if (TravelMenu.IsOpen) { TravelMenu.Instance.Close(); return; }
         // 인벤토리 오른쪽 클릭 메뉴가 떠 있으면 메뉴만 닫음

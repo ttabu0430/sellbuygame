@@ -66,13 +66,12 @@ public static class Keys
         Turn    = new Act("Turn", "물건 돌리기 (끄는 동안)", When.Trade | When.Window, "R", K + "r"),
         Sort    = new Act("Sort", "정리 메뉴 (인벤토리 창 위에서)", When.Trade | When.Window, "마우스 오른쪽", M + "rightButton"),
         Fame    = new Act("Fame", "평판 창 열기 · 닫기", When.Always, "C", K + "c"),
-        Feats   = new Act("Feats", "업적 창 열기 · 닫기", When.Walk | When.Talk | When.Window, "J", K + "j"),
         Menu    = new Act("Menu", "창 닫기 · 일시정지 메뉴", When.Always, "Esc", K + "escape"),
         Click   = new Act(null, "버튼 누르기 · 대화 넘기기 · 물건 끌기", When.Trade | When.Talk | When.Window, "마우스 왼쪽", M + "leftButton"),
         Look    = new Act(null, "시점 돌리기", 0, "마우스 움직이기");
 
     // 키 설정 화면에 나오는 순서
-    public static readonly Act[] All = { Forward, Back, Left, Right, Use, Trade, Refuse, Raise, Lower, Next, Bag, Turn, Sort, Fame, Feats, Menu, Click, Look };
+    public static readonly Act[] All = { Forward, Back, Left, Right, Use, Trade, Refuse, Raise, Lower, Next, Bag, Turn, Sort, Fame, Menu, Click, Look };
 
     // 새 동작을 넣다가 같은 때에 같은 키를 두 번 쓰면 콘솔에 알림
     static Keys() { foreach (var a in All) foreach (var k in a.keys) Debug.Assert(a.Clash(k) == a, $"키가 겹침: {a.name} {k}"); }

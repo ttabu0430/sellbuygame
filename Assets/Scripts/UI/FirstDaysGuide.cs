@@ -7,7 +7,7 @@ using UnityEngine;
 // 손님부터 만남: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화 → 잠
 // → 둘째 날 첫 손님이 강화 무기를 사 감, 다음 손님은 전당 손님 (CustomerManager.FirstDayType) → 셋째 날 만들기·일반 상점
 // 진행 단계는 gm.tutorialStep (저장됨). 날이 바뀌면 그날 단계로 건너뜀 (둘째 날은 5, 셋째 날부터는 7)
-// 평판·업적 키와 가짜 조심은 처음 그 일이 생길 때 따로 알려 줌 (Hints). 거래·강화 결과엔 조수가 한마디 (React)
+// 평판 키와 가짜 조심은 처음 그 일이 생길 때 따로 알려 줌 (Hints). 거래·강화 결과엔 조수가 한마디 (React)
 // 만들기·상점 단계는 끝낼 때까지 날짜와 상관없이 이어지고, 마지막에 조수가 마무리 말을 함
 // Say로 넣은 조수의 말은 튜토리얼이 끝난 뒤에도 대화 상자로 나옴 (예: 첫 임대료 전날 알림)
 // 기본 안내가 끝나야(BasicsOver: 튜토리얼 끝 또는 3일차 지남) 도적·사기꾼(4일차~), 수집가·용사·귀족(6일차~)이 옴 (CustomerManager.Weight)
@@ -77,7 +77,7 @@ public static class FirstDaysGuide
 
     // 첫날: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화(돌려받기까지) → 잠
     // 둘째 날: 강화 무기 팔기 → 전당 / 셋째 날: 만들기 → 일반 상점 (셋째 날 목표가 '무기를 만들어 팔기')
-    // C(평판)·J(업적)·G(제작 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
+    // C(평판)·G(제작 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
     static readonly string[] ShopTalk = { "여기가 우리 가게예요!\n모험가 시절 쓰던 물건은 인벤토리(Tab/I)에 그대로 있어요.", "어! 손님이 벌써 와 있어요!\n카운터에서 E를 눌러 가게 문을 열어요." };
     static readonly Step[] Steps =
     {
@@ -162,7 +162,7 @@ public static class FirstDaysGuide
     // ---- 처음 생길 때 한 번만 하는 안내 (튜토리얼이 끝난 뒤에도). 본 것은 stats에 저장
     // 손님과 거래하는 중이 아닐 때 (영업 중이면 카운터가 빈 사이, 손님이 떠난 바로 뒤)
     static bool Between => (!TradePanel.IsOpen || Cur == null) && Time.unscaledTime >= ReactUntil; // 조수의 한마디가 떠 있으면 끝난 뒤에
-    // 장사와 상관없는 안내(평판·업적)는 영업을 마친 뒤에 (영업 중에 게임을 멈추며 끼어들지 않게)
+    // 장사와 상관없는 안내(평판)는 영업을 마친 뒤에 (영업 중에 게임을 멈추며 끼어들지 않게)
     // 튜토리얼 단계 말(예: 첫 장사 뒤 강화 안내)이 남아 있으면 그 말을 먼저 하고 나서
     static bool Closed => !TradePanel.IsOpen && Time.unscaledTime >= ReactUntil
         && (GameManager.Instance == null || Done(GameManager.Instance) || talkedStep == GameManager.Instance.tutorialStep);
@@ -173,11 +173,6 @@ public static class FirstDaysGuide
         {
             s.hintRep = true;
             Say("가게 평판이 바뀌었어요!\nC를 누르면 가게 평판을 볼 수 있어요.");
-        }
-        if (!s.hintAch && Closed && s.achieved != null && s.achieved.Count > 0)
-        {
-            s.hintAch = true;
-            Say("업적을 달성하셨네요!\nJ를 누르면 업적을 볼 수 있어요.");
         }
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {
@@ -472,7 +467,7 @@ public static class FirstDaysGuide
     // 화면 아래 조작 안내: 튜토리얼 동안은 배운 키만
     public static string Controls(GameManager gm)
     {
-        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판" + (Features.Craft ? " · G 제작 안내서" : "") + " · J 업적 · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
+        if (Done(gm)) return "WASD 이동 · 마우스 시점 · Tab/I 인벤토리 · C 평판" + (Features.Craft ? " · G 제작 안내서" : "") + " · E 상호작용 · Q 보조(선택/거절" + (Features.Enhance ? "/회수" : "") + ") · Esc 메뉴";
         int s = gm.tutorialStep;
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";

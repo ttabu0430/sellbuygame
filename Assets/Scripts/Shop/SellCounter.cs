@@ -370,14 +370,6 @@ public class SellCounter : Interactable
         Characters.Change(c, 5, "거래했어요");
         if (gouged) Characters.Change(c, -5, "바가지를 씌웠어요");
         else if (factor <= 1.2f) Characters.Change(c, 3, "정직한 값이었어요");
-
-        // 플레이 기록
-        var s = GM.stats;
-        if (c.royal && !c.haggled) s.royalHonest++;
-        if (c.typeName == "모험가" && c.rank == 2) s.heroSales++; // 베테랑 모험가 (예전 용사)
-        else if (c.typeName == "귀족") s.nobleSales++;
-        if (item.recipe.type == ItemType.Weapon && item.level >= 5) s.soldPlus5++;
-        if (item.Contraband) s.contrabandSold++;
     }
 
     // 고발: 장물인 걸 확인한 물건을 팔러 온 손님을 조수가 경비대를 불러 와 넘김 (어느 직업이든)
@@ -675,7 +667,6 @@ public class SellCounter : Interactable
         }
 
         if (stolen > 0) Reputation.Add(Reputation.Kind.Trust, -3 * stolen, $"장물 {stolen}개가 적발됐어요");
-        if (banned > 0 || stolen > 0) gm.stats.contrabandCaught++; // 적발 횟수 (장물도 셈. 걸렸다! 업적)
         if (banned > 0)
         {
             Reputation.Add(Reputation.Kind.Trust, -8 * banned, $"유통 금지 물건 {banned}개가 적발됐어요");

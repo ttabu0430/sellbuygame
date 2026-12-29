@@ -79,7 +79,7 @@ public class InventoryWindow : MonoBehaviour
     }
 
     // 오프닝 중이거나 이 창들이 떠 있으면 Tab·I가 안 먹음
-    static bool Blocked => OpeningCutscene.Playing || WeeklyBill.IsOpen || Achievements.IsOpen || EvolutionGuide.IsOpen;
+    static bool Blocked => OpeningCutscene.Playing || WeeklyBill.IsOpen || EvolutionGuide.IsOpen;
 
     public void SetOpen(bool open)
     {

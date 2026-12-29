@@ -167,7 +167,6 @@ public class EnhanceAnvil : Interactable
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();
-            gm.stats.shattered++;
             result = StrikeResult.Destroy;
         }
         else if (drop)

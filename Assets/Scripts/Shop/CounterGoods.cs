@@ -38,7 +38,7 @@ public class CounterGoods : MonoBehaviour
     Vector3? dropFrom; // 끌어다 놓은 자리
 
     public bool Holding => held != null; // 작은 물건을 누르고 있는가
-    public static bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
+    public static bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
 
     // TradePanel.Update가 매 프레임 부름. big = 가운데 큰 물건
     public void Tick(SellCounter sc, Customer c, GameObject big)

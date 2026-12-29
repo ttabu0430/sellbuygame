@@ -467,7 +467,7 @@ public class TradePanel : MonoBehaviour
         Magnify();
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
         if (!IsOpen || Time.frameCount <= openFrame + 1 || Time.frameCount <= talkFrame + 1) return; // 카운터에서 E로 연 순간·조수 말을 E로 넘긴 순간엔 안 눌리게
-        if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen || InventoryWindow.Picking) return;
+        if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || InventoryWindow.Picking) return;
         if (counter == null) return;
         var c = counter.Ready();
         if (c == null) return;

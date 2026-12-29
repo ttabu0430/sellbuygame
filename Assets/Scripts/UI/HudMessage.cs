@@ -18,7 +18,7 @@ public class HudMessage : MonoBehaviour
         UIScale.Apply();
         float sw = UIScale.W, sh = UIScale.H;
         var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.UpperCenter, wordWrap = true };
-        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
+        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen;
         if (windowOpen)
         {
             float w = Reputation.IsOpen ? Mathf.Min(900, sw - 1200) : 900; // 평판 창(오른쪽 590)은 안 가리게

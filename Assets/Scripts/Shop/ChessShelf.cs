@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 체스 말 모으기: 팔러 온 손님이 가끔 체스 말을 하나 섞어 가져옴 → 사서 가게 안 장식장에 올려 꾸밈 → 6종류를 다 모으면 업적 (Achievements의 chess)
+// 체스 말 모으기: 팔러 온 손님이 가끔 체스 말을 하나 섞어 가져옴 → 사서 가게 안 장식장에 올려 꾸밈 → 6종류를 다 모으면 완성
 // - 아직 없는 말만 나옴 (팔아 버리면 그 말이 다시 나옴). 장물·가품·상태는 없음
 // - 장식장: E로 가진 말을 모두 올림. 자리는 말마다 정해져 있음. 올린 말은 GameManager.chessPlaced에 저장되고, 손님이 사 가지 않음
 // - 장식장과 말은 아직 모델이 없어 임시 도형 (모델이 생기면 말은 ItemVisual.Models에 한 줄씩)
@@ -30,7 +30,6 @@ public class ChessShelf : Interactable
     // 이 말을 가졌는가 (장식장·가방·가판대·진열대)
     public static bool Has(GameManager gm, ItemRecipe r) =>
         gm.chessPlaced.Contains(r.name) || gm.AnyOwned(i => i.recipe == r) || DisplayStand.All.Exists(s => s.item != null && s.item.recipe == r);
-    public static bool Complete(GameManager gm) => gm.chess.TrueForAll(r => Has(gm, r));
 
     // 팔러 온 손님의 물건에 체스 말을 섞음 (CustomerTypes.Setup)
     public static void MaybeOffer(Customer c, GameManager gm)

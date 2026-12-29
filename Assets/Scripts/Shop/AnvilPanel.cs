@@ -86,7 +86,7 @@ public class AnvilPanel : MonoBehaviour
 
     void Update()
     {
-        if (!IsOpen || PauseMenu.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen) return;
+        if (!IsOpen || PauseMenu.IsOpen || EvolutionGuide.IsOpen) return;
         if (FirstDaysGuide.Talking || Time.frameCount - FirstDaysGuide.EndedFrame <= 1) return; // 조수 말을 넘기는 클릭·Space로 망치질하지 않게
         var mouse = Mouse.current;
         var kb = Keyboard.current;

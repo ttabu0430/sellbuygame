@@ -156,7 +156,7 @@ public class GameManager : MonoBehaviour
 
     // 평판 (Reputation): 신뢰는 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
-    [System.NonSerialized] public RunStats stats = new RunStats(); // 플레이 기록 (업적·튜토리얼)
+    [System.NonSerialized] public RunStats stats = new RunStats(); // 플레이 기록 (튜토리얼 등)
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     [System.NonSerialized] public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>(); // 길드 의뢰 (게시판 + 받은 것)
     [System.NonSerialized] public int questsDay; // 게시판을 마지막으로 채운 날
@@ -640,7 +640,7 @@ public class GameManager : MonoBehaviour
         var big = new GUIStyle(GUI.skin.label) { fontSize = 22 };
         var center = new GUIStyle(big) { alignment = TextAnchor.MiddleCenter };
 
-        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(bottles > 0 ? $"   ·   빈 병 {bottles}개" : "")}{(string.IsNullOrEmpty(stats.title) ? "" : $"   ·   〈{stats.title}〉")}", big);
+        GUI.Label(new Rect(20, 20, 1000, 30), $"가진 돈: {Money.T(gold - CoinPay.Pending)}   ·   {ClockText(clock)}{(night ? " (밤)" : "")}{(DayEvents.HudTag(this) is var tag && tag != "" ? $"   ·   <color=#ffd966>{tag}</color>" : "")}{(locks > 0 ? "   ·   <color=#bbb>자물쇠 있음</color>" : "")}{(bottles > 0 ? $"   ·   빈 병 {bottles}개" : "")}", big);
 
         // 튜토리얼 대화·안내·화살표는 TutorialOverlay가 그림
 
@@ -650,7 +650,7 @@ public class GameManager : MonoBehaviour
         DailyGoals.Draw(this, big); // 오늘 목표 (재료 아래)
 
         // 조준점 (가운데 창이 열려 있으면 안 그림)
-        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen || Achievements.IsOpen;
+        bool windowOpen = InventoryWindow.IsOpen || PanelStation.Current != null || TravelMenu.IsOpen || PauseMenu.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || EvolutionGuide.IsOpen;
         Rect at = string.IsNullOrEmpty(prompt) ? default : PromptRect(center, sw, sh);
         var mid = new Rect(sw / 2 - 10, sh / 2 - 15, 20, 30);
         if (!windowOpen && !at.Overlaps(mid) && !NearLabel.CoversCrosshair) GUI.Label(mid, "+", center); // 글자와 겹치면 조준점을 숨김

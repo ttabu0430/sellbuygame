@@ -149,7 +149,6 @@ public class BlackMarketStall : PanelStation
         if (it.Contraband && Evolved(it)) Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 저주받은 합성 무기를 넘겼어요"); // 내가 만든 무기라 밀수 기록에는 안 셈
         else if (it.Contraband)
         {
-            gm.stats.contrabandSold++;
             Reputation.Add(Reputation.Kind.Shady, 3, "암시장에 유통 금지 물건을 팔았어요");
         }
         else if (it.stolen) Reputation.Add(Reputation.Kind.Shady, 1, "암시장에 장물을 넘겼어요");
