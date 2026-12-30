@@ -10,7 +10,7 @@ public static class DailyGoals
 
     // 다음 임대료 날과 그날 낼 돈 (임대료 + 밀린 빚. 세금은 달마다 따로 냄)
     static int RentDay(GameManager gm) => WeeklyBill.NextRentDay(gm.day + 1);
-    static int NextBill(GameManager gm) => WeeklyBill.RentFor(RentDay(gm)) + gm.debt;
+    static int NextBill(GameManager gm) => WeeklyBill.Rent + gm.debt;
 
     // 오늘 목표 글과 이뤘는지 (없으면 null)
     static (string text, bool done)? Goal(GameManager gm)

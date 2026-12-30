@@ -11,8 +11,9 @@ public class ChessShelf : Interactable
     public const string Group = "체스 말";
     public const float OfferChance = 0.12f; // 팔러 온 손님이 체스 말을 섞어 올 확률 (튜토리얼이 끝난 뒤부터)
 
-    static readonly Vector3 Spot = new Vector3(1.5f, 0f, 3.95f); // 가게 안 북쪽 벽 앞
-    const float TableTop = 0.64f, BoardTop = 0.102f, Square = 0.085f; // 탁자 높이, 탁자 위 판의 높이, 한 칸 (모델과 같게)
+    static readonly Vector3 Spot = new Vector3(1.5f, 0f, 3.83f); // 가게 안 북쪽 벽 앞 (Big을 바꾸면 벽에 닿지 않게 같이 옮기기)
+    const float Big = 1.25f; // 탁자·판·말을 모델보다 얼마나 크게 놓을지
+    const float TableTop = 0.64f * Big, BoardTop = 0.102f * Big, Square = 0.085f * Big; // 탁자 높이, 탁자 위 판의 높이, 한 칸 (모델 크기 × Big)
 
     // 말 6종류 (순서는 Files와 같게)
     public static List<ItemRecipe> Pieces() => new List<ItemRecipe>
@@ -48,15 +49,13 @@ public class ChessShelf : Interactable
     {
         var go = new GameObject("ChessShelf");
         go.transform.position = Spot;
-        Instantiate(Resources.Load<GameObject>("Furniture/ChessTable"), go.transform, false).transform.localScale = new Vector3(1.03f, 1, 1); // 살짝 가로로 넓어야 이름표가 앞면에 붙음 (NearLabel.Spot)
-        Instantiate(Resources.Load<GameObject>("Furniture/ChessBoard"), go.transform, false).transform.localPosition = Vector3.up * TableTop;
+        Instantiate(Resources.Load<GameObject>("Furniture/ChessTable"), go.transform, false).transform.localScale = new Vector3(1.03f, 1, 1) * Big; // 살짝 가로로 넓어야 E 안내 글이 앞면에 붙음 (NearLabel.Spot)
+        var board = Instantiate(Resources.Load<GameObject>("Furniture/ChessBoard"), go.transform, false).transform;
+        board.localPosition = Vector3.up * TableTop;
+        board.localScale = Vector3.one * Big;
         var box = go.AddComponent<BoxCollider>();
-        box.size = new Vector3(0.95f, TableTop + BoardTop, 0.92f);
+        box.size = new Vector3(0.95f * Big, TableTop + BoardTop, 0.92f * Big);
         box.center = Vector3.up * box.size.y / 2;
-        var near = go.AddComponent<NearLabel>();
-        near.label = "체스판";
-        near.height = 0.3f; // 올려 둔 말보다 위에
-        near.behind = true;
         go.AddComponent<ChessShelf>();
     }
 
@@ -65,7 +64,7 @@ public class ChessShelf : Interactable
 
     // 종류마다 설 칸 (Pieces 순서). 왼쪽부터 0~7. 폰만 둘째 줄이고 나머지는 맨 뒷줄
     static readonly int[][] Files = { new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, new[] { 0, 7 }, new[] { 1, 6 }, new[] { 2, 5 }, new[] { 3 }, new[] { 4 } };
-    const float OnBoard = 1.1f; // 판 위의 크기 (아이템은 잘 보이게 이보다 큼)
+    const float PawnSize = 0.88f * Big, PieceSize = 1.01f * Big; // 판 위의 크기: 폰, 나머지 (아이템은 잘 보이게 이보다 큼)
     static Vector3 SlotOf(int file, int row) => Spot + new Vector3((file - 3.5f) * Square, TableTop + BoardTop, (row - 3.5f) * Square);
 
     void Start() => Refresh();
@@ -79,19 +78,20 @@ public class ChessShelf : Interactable
             if (!GM.chessPlaced.Contains(r.name) || shown.Contains(r.name)) continue;
             shown.Add(r.name);
             string file = ItemVisual.FileOf(new Item(r));
+            float size = i == 0 ? PawnSize : PieceSize;
             foreach (int f in Files[i])
             {
                 bool turn = r.name == "체스 나이트" && f < 4; // 나이트 둘은 가운데를 보게
-                Put("Items/" + file, SlotOf(f, i == 0 ? 1 : 0), turn);
-                Put("Furniture/" + file + "Silver", SlotOf(f, i == 0 ? 6 : 7), turn);
+                Put("Items/" + file, SlotOf(f, i == 0 ? 1 : 0), turn, size);
+                Put("Furniture/" + file + "Silver", SlotOf(f, i == 0 ? 6 : 7), turn, size);
             }
         }
     }
 
-    void Put(string path, Vector3 at, bool turn)
+    void Put(string path, Vector3 at, bool turn, float size)
     {
         var go = Instantiate(Resources.Load<GameObject>(path), at, Quaternion.Euler(0, turn ? 0 : 180, 0)); // 자식으로 두면 이름표 높이가 말 때문에 달라짐
-        go.transform.localScale = Vector3.one * OnBoard;
+        go.transform.localScale = Vector3.one * size;
         // 말 밑에 닿는 부드러운 그림자 (작은 말은 방 조명 그림자가 거의 안 보여 떠 보임)
         var b = go.GetComponent<Renderer>().bounds;
         var shade = Instantiate(Resources.Load<GameObject>("Furniture/ChessShadow"), at + new Vector3(0, 0.001f, 0.006f), Quaternion.Euler(90, 0, 0));
@@ -107,12 +107,11 @@ public class ChessShelf : Interactable
         return l;
     }
 
+    // 올릴 말이 있을 때만 글이 뜸 (체스판 이름이나 모은 수는 보여 주지 않음)
     public override string GetPrompt()
     {
-        int n = Ready().Count, placed = GM.chessPlaced.Count, all = GM.chess.Count;
-        return n > 0 ? $"[E] 체스 말 {n}개 올리기 ({placed}/{all})"
-             : placed >= all ? "체스판 (모두 모았어요!)"
-             : $"체스판 {placed}/{all} (팔러 온 손님이 가끔 체스 말을 가져와요)";
+        int n = Ready().Count;
+        return n > 0 ? $"[E] 체스 말 {n}개 올리기" : "";
     }
 
     public override void Interact()

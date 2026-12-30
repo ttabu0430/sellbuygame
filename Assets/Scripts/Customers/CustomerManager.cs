@@ -154,6 +154,8 @@ public class CustomerManager : MonoBehaviour
     // 아침마다: 맡아 둔 물건의 남은 날을 하루 줄임 (0이 되면 그날 찾으러 오거나 가게 소유가 됨)
     public void OnMorning()
     {
+        // 어제 돌아가던 손님은 치움 (하루를 빨리 마치면 말풍선이 아침까지 떠 있었음)
+        foreach (var c in FindObjectsByType<Customer>()) if (c != Current) Destroy(c.gameObject);
         foreach (var t in tickets) if (t.dueIn > 0) t.dueIn--;
     }
 
@@ -269,6 +271,7 @@ public class CustomerManager : MonoBehaviour
                     c.displayName = PickName(def, false); // 다시 뽑을 수도 있어서 기록은 고른 뒤에
                     CustomerTypes.Setup(c, def.type, gm);
                     lastType = def.type;
+                    WantWhatWeHave(c, def.type, gm);
                     TryMakeDisplayBuyer(c);
                     if (tries >= 8 || !NothingToSell(c, gm)) break;
                     if (c.display != null) { c.display.reserved = false; c.display = null; }
@@ -303,7 +306,7 @@ public class CustomerManager : MonoBehaviour
         if (arriveNow) { arriveNow = false; c.ArriveNow(); }
     }
 
-    // ---- 첫날 손님 순서: ① 숙련 모험가가 여행용 망토(FirstDaysGuide.FirstWant)을 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
+    // ---- 첫날 손님 순서: ① 숙련 모험가가 숏소드(FirstDaysGuide.FirstWant)를 사러 → ② 초보 모험가가 싸게 팔러 (그다음부터는 보통 손님)
     // 시작 물건이 가방에 없으면 그 손님은 건너뜀. 순서는 GameManager.firstDayStep (저장됨)
     static bool IsBase(Item i, string name) => i != null && (i.recipe.name == name || (i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == name));
     // 가방이나 모루 위에 있는가 (튜토리얼에서 검을 모루에 올려 둔 채 가게를 열 수도 있음)
@@ -327,6 +330,17 @@ public class CustomerManager : MonoBehaviour
     // 튜토리얼 동안: 사는 손님인데 인벤토리에 그 손님이 살 물건이 하나도 없음 (진열대를 보고 온 손님은 빼고)
     static bool NothingToSell(Customer c, GameManager gm) =>
         !FirstDaysGuide.BasicsOver(gm) && c.role == CustomerRole.Buyer && c.display == null && !gm.AnyOwned(i => c.Accepts(i) && !FirstDaysGuide.Reserved(i));
+
+    // 사러 온 손님이 찾는 물건이 가게에 없으면, 이 확률로 가게에 있는 물건의 소문을 듣고 온 것으로 바꿈 (그대로 두면 열에 여섯이 빈손으로 돌아갔음)
+    public const float StockedChance = 0.5f;
+    static bool HasFor(Customer c, GameManager gm) => gm.AnyOwned(i => c.Accepts(i) && !i.KnownFake);
+    static void WantWhatWeHave(Customer c, string type, GameManager gm)
+    {
+        if (c.role != CustomerRole.Buyer || !FirstDaysGuide.BasicsOver(gm) || HasFor(c, gm) || Random.value >= StockedChance) return;
+        for (int k = 0; k < 12 && !(c.role == CustomerRole.Buyer && HasFor(c, gm)); k++) Redo();
+        for (int k = 0; k < 40 && c.role != CustomerRole.Buyer; k++) Redo(); // 맞는 게 없어도 사는 손님인 것은 그대로
+        void Redo() { c.offer = null; c.remark = ""; CustomerTypes.Setup(c, type, gm); }
+    }
 
     string FirstDayType(GameManager gm)
     {

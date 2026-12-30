@@ -15,7 +15,10 @@ public class SellCounter : Interactable
     public const float StolenFineRate = 1f; // 장물 벌금: 시세만큼 (finePerStolen보다 크면)
     public const float UnknownFineRate = 0.3f; // 모르고 산 장물: 시세의 30% (압수만으로도 손해라서)
     public const int UnknownFineMin = 5;
-    public const int JailAt = 3;     // 장물이 이만큼 이상 나오면 벌금 대신 감옥
+    public const int JailAt = 3;     // 장물인 걸 알고 가진 것이 이만큼 이상 나오면 벌금 대신 감옥
+    public const int JailAtUnknown = 6; // 모르고 산 것까지 모두 합쳐 이만큼 이상이면 감옥 (모르고 산 3개로 바로 감옥에 가는 건 억울해서)
+    public const int StolenTrust = 3, StolenTrustUnknown = 1; // 적발된 장물 하나마다 깎이는 신뢰 (알고 가진 것 / 모르고 산 것)
+    public const int FakeTrust = 5, FakeTrustUnknown = 2;     // 가짜를 팔려다 들켰을 때 깎이는 신뢰 (알고 / 모르고)
     public const int JailDays = 3;   // 감옥에 갇히는 날 수
     public int BribeCost => Mathf.Max(bribe, Mathf.RoundToInt(GM.gold * BribeRate));
     [Range(0, 1)] public float bribeSuccess = 0.6f;
@@ -104,7 +107,7 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:
             {
                 int known = GM.AllOwned(i => i.KnownStolen).Count + DisplayStand.All.FindAll(s => s.item != null && s.item.KnownStolen).Count;
-                return $"장물 검사를 나왔어요\n<size=17>장물은 압수하고 벌금을 매겨요 (모르고 산 건 가볍게). {JailAt}개 이상이면 감옥 {JailDays}일이에요.\n내가 아는 장물 {known}개</size>";
+                return $"장물 검사를 나왔어요\n<size=17>장물은 압수, 벌금 (모르고 산 건 가볍게)\n감옥 {JailDays}일: 알고 가진 것 {JailAt}개,\n모르고 산 것까지는 모두 {JailAtUnknown}개부터\n내가 아는 장물 {known}개</size>";
             }
             case CustomerRole.Beggar:
                 return $"구걸 중이에요\n{Money.Say(c.beggarAsk)}만 달래요";
@@ -221,8 +224,9 @@ public class SellCounter : Interactable
                 if (!c.Accepts(held)) { gm.ShowMessage($"손님은 {Josa.Eul(c.wantText)} 원해요"); return; }
                 if (held.fake)
                 {
+                    bool knew = held.KnownFake;
                     held.appraised = true; // 이제 가품인 걸 앎 (이름에 [가품])
-                    Reputation.Add(Reputation.Kind.Trust, -5, "가짜를 팔려다 들켰어요");
+                    Reputation.Add(Reputation.Kind.Trust, knew ? -FakeTrust : -FakeTrustUnknown, knew ? "가짜를 팔려다 들켰어요" : "가짜인 줄 모르고 팔려다 들켰어요");
                     Characters.Change(c, -5, "가짜를 팔려고 했어요");
                     gm.ShowMessage("가짜를 팔려다 들켰어요");
                     c.Say("이거 가짜잖아요!");
@@ -243,7 +247,7 @@ public class SellCounter : Interactable
                     int bonus = Mathf.RoundToInt(Mathf.Min(RoyalBonusMax, held.recipe.sellPrice * RoyalBonus) * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
                     CoinPay.Show(transform.position + TradePanel.CounterSpot, c, pay + bonus);
-                    gm.RecordSale(pay + bonus); // 세금 매기는 가게 매출
+                    gm.RecordSale(pay + bonus, held.cost); // 세금은 남긴 돈에 매김
                     c.Say("사실 나는 이 나라의 왕족이오. 정직한 상인에게 사례를!");
                     gm.ShowMessage($"{held.Name} 판매 + 왕족의 사례! +{Money.T(pay + bonus)}{gm.RecordDeal(held, pay + bonus)}", 4f);
                     CM.Finish("이 가게는 기억해 두겠소");
@@ -252,7 +256,7 @@ public class SellCounter : Interactable
                 {
                     gm.gold += pay;
                     CoinPay.Show(transform.position + TradePanel.CounterSpot, c, pay);
-                    gm.RecordSale(pay);
+                    gm.RecordSale(pay, held.cost);
                     gm.ShowMessage($"{held.Name} 판매! +{Money.T(pay)}{gm.RecordDeal(held, pay)}", 3.5f);
                     // 조수의 한마디: 시세보다 비싸게·싸게 팔았는가
                     if (pay >= held.SellPrice * 1.25f)
@@ -287,7 +291,7 @@ public class SellCounter : Interactable
             case CustomerRole.Redeem:
                 gm.gold += c.ticket.repay;
                 CoinPay.Show(transform.position + TradePanel.CounterSpot, c, c.ticket.repay);
-                gm.RecordSale(c.ticket.repay - c.ticket.loan); // 전당 이자만 매출
+                gm.RecordSale(c.ticket.repay - c.ticket.loan); // 전당 이자만 번 돈
                 CM.tickets.Remove(c.ticket);
                 Reputation.Add(Reputation.Kind.Trust, 1, "맡은 물건을 약속대로 돌려줬어요");
                 gm.ShowMessage($"{Josa.Eul(c.ticket.item.Name)} 돌려주고 {Money.T(c.ticket.repay)} 받았어요");
@@ -621,7 +625,7 @@ public class SellCounter : Interactable
         int price = Wholesale(item);
         gm.RemoveItem(item);
         gm.gold += price;
-        gm.RecordSale(price);
+        gm.RecordSale(price, item.cost);
         string profit = gm.RecordDeal(item, price);
         gm.ShowMessage(item.fake ? $"도매상: 이건 가짜네요. 은화 1개밖에 못 드려요" : $"{item.Name} 도매 처분 +{Money.T(price)}{profit}", 3.5f);
     }
@@ -650,17 +654,17 @@ public class SellCounter : Interactable
             CM.Finish(caught ? BribeWarning : "협조 고맙소");
             return;
         }
-        int stolen = 0, stolenFine = 0, banned = 0, bannedFine = 0;
+        int stolen = 0, known = 0, stolenFine = 0, banned = 0, bannedFine = 0;
         foreach (var it in gm.AllOwned(i => i.stolen || i.Contraband))
         {
-            if (it.Contraband) { banned++; bannedFine += ContrabandFine(it); } else { stolen++; stolenFine += StolenFine(it); }
+            if (it.Contraband) { banned++; bannedFine += ContrabandFine(it); } else { stolen++; if (it.KnownStolen) known++; stolenFine += StolenFine(it); }
             gm.RemoveItem(it);
         }
         foreach (var s in DisplayStand.All)
         {
             if (s.item == null || s.reserved) continue;
             if (s.item.Contraband) { banned++; bannedFine += ContrabandFine(s.item); s.Clear(); }
-            else if (s.item.stolen) { stolen++; stolenFine += StolenFine(s.item); s.Clear(); }
+            else if (s.item.stolen) { stolen++; if (s.item.KnownStolen) known++; stolenFine += StolenFine(s.item); s.Clear(); }
         }
 
         if (stolen == 0 && banned == 0)
@@ -672,13 +676,13 @@ public class SellCounter : Interactable
             return;
         }
 
-        if (stolen > 0) Reputation.Add(Reputation.Kind.Trust, -3 * stolen, $"장물 {stolen}개가 적발됐어요");
+        if (stolen > 0) Reputation.Add(Reputation.Kind.Trust, -StolenTrust * known - StolenTrustUnknown * (stolen - known), $"장물 {stolen}개가 적발됐어요");
         if (banned > 0)
         {
             Reputation.Add(Reputation.Kind.Trust, -8 * banned, $"유통 금지 물건 {banned}개가 적발됐어요");
             Reputation.Add(Reputation.Kind.Shady, 2 * banned, "유통 금지 물건을 다뤘어요");
         }
-        if (stolen >= JailAt)
+        if (known >= JailAt || stolen >= JailAtUnknown)
         {
             gm.stats.jailed++;
             CM.Finish("경비대로 갑시다. 감옥에서 반성하시오!");

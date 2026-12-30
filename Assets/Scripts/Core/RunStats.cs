@@ -23,7 +23,6 @@ public class RunStats
     public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
     public bool hintRep, hintEvo, hintFake, hintAppraise, hintGuard, hintQuality, hintWeapon, hintWater, hintChess; // 조수가 평판(C)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심·값 모르는 손님(살펴보기·감정)을 알려 줬는가 (처음 한 번만)
     public int rentGoalDay;  // 어느 날 임대료까지 모았다고 알렸는지 (DailyGoals, 임대료마다 한 번)
-    public int rentNext;     // 다음 임대료 (정산 때마다 장사 형편에 맞춰 정함. 0이면 아직 안 정함 → WeeklyBill.RentTable)
     public int helpDay;      // 조수가 밑천을 마지막으로 빌려준 날 (WeeklyBill.HelpIfBroke)
     public int repaidToday;  // 오늘 미리 갚은 빚 (하루 정산에서 번 돈을 셀 때 뺀 돈으로 안 침)
     public int auctionSold;      // 경매장에 진화 무기를 출품해 판 횟수

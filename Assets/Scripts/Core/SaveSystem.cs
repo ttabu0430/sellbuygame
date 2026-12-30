@@ -10,7 +10,7 @@ using UnityEngine;
 // 예전 방식(PlayerPrefs)으로 저장된 기록이 있으면 처음 불러올 때 옮겨 옴
 public static class SaveSystem
 {
-    const int Version = 2;
+    const int Version = 3; // 3: 세금이 매출의 10%에서 번 돈의 20%로 바뀜
 
     // 저장 칸: 0번은 자동 저장(10초마다·잠잘 때·끌 때 덮어씀, 직접 저장 불가), 1~ManualSlots번은 ESC 메뉴에서 직접 저장
     public const int ManualSlots = 5;
@@ -261,7 +261,8 @@ public static class SaveSystem
         gm.day = Mathf.Max(1, d.day);
         gm.night = d.night;
         gm.clock = d.clock > 0 ? d.clock : GameManager.OpenTime;
-        gm.weekSales = d.weekSales; gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay; gm.lastGuardDay = d.lastGuardDay;
+        gm.weekSales = d.version < 3 ? d.weekSales / 2 : d.weekSales; // 옛 기록은 매출이라 절반만 (세율이 두 배가 되어서)
+        gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay; gm.lastGuardDay = d.lastGuardDay;
         gm.guardDue = d.guardDue;
         gm.askDay = d.askDay; gm.askCount = d.askCount; gm.honestDay = d.honestDay; gm.honestCount = d.honestCount;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;

@@ -121,7 +121,7 @@ public static class GuildQuests
         }
         int pay = GuildMaster.Reward(q); // 길드 금 등급부터 보너스
         gm.gold += pay;
-        gm.RecordSale(pay);
+        gm.RecordSale(pay, cost);
         gm.guildDone++;
         Reputation.Add(Reputation.Kind.Fame, q.fame, q.special ? "길드장의 특별 의뢰를 끝냈어요" : "길드 의뢰를 끝냈어요");
         good = true;

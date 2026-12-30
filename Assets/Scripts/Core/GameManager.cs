@@ -149,7 +149,7 @@ public class GameManager : MonoBehaviour
 
     public static string ClockText(int m) { if (m >= Midnight) return "밤 12:00"; int h = m / 60, mm = m % 60; int h12 = h % 12 == 0 ? 12 : h % 12; return $"{(h < 12 ? "오전" : "오후")} {h12}:{mm:00}"; }
 
-    // 주간 정산 (WeeklyBill): 이번 주 가게 매출, 밀린 빚, 연속으로 못 낸 주 수
+    // 정산 (WeeklyBill): 이번 달 가게에서 번 돈 (weekSales: 이름만 예전 그대로. 손해 보고 팔면 줄어듦), 밀린 빚, 연속으로 못 낸 주 수
     [System.NonSerialized] public int weekSales, debt, missedWeeks;
     [System.NonSerialized] public int lastGuardDay; // 경비병이 마지막으로 온 날
     [System.NonSerialized] public bool guardDue;    // 경비병이 와 있을 때 저장한 기록을 불러옴: 가게를 열면 경비병부터 다시 옴
@@ -203,7 +203,8 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public int specialWeek; // 특별 의뢰를 마지막으로 만든 주 (+1, 0이면 아직 없음)
     public int GetRep(Reputation.Kind k) => k == Reputation.Kind.Trust ? trust : k == Reputation.Kind.Fame ? fame : shady;
     public void SetRep(Reputation.Kind k, int v) { if (k == Reputation.Kind.Trust) trust = v; else if (k == Reputation.Kind.Fame) fame = v; else shady = v; }
-    public void RecordSale(int amount) { weekSales += Mathf.Max(0, amount); stats.trades++; }
+    // 가게에서 판 값과 그 물건에 들인 돈 → 남긴 돈만 세금 계산에 쌓음 (들인 돈을 모르면 0으로 침)
+    public void RecordSale(int amount, int cost = 0) { weekSales += Mathf.Max(0, amount) - Mathf.Max(0, cost); stats.trades++; }
 
     // 소문 손님에게 들어서 알게 된 장소 (도박장·경매장). 모르는 곳은 이동 메뉴에 안 나옴
     [System.NonSerialized] public List<string> knownPlaces = new List<string>();
@@ -523,8 +524,10 @@ public class GameManager : MonoBehaviour
     // 새 게임 시작 물건: 첫 손님부터 팔거나 만들 게 있도록
     public void GiveStartingKit()
     {
-        // 가방에는 모험가 시절 쓰던 물건(망토는 첫 손님이 사 감), 가판대에는 드워프가 남긴 물건
-        foreach (var n in new[] { FirstDaysGuide.FirstWant, "등불" }) AddItem(new Item(goods.Find(g => g.name == n)) { cost = 0 });
+        // 가방에는 모험가 시절 쓰던 물건(검은 첫 손님이 사 감), 가판대에는 드워프가 남긴 물건
+        var first = weapons.Find(w => w.name == FirstDaysGuide.FirstWant) ?? goods.Find(g => g.name == FirstDaysGuide.FirstWant);
+        AddItem(new Item(first) { cost = 0, look = 1 }); // 1 = 곧은 날에 일자 막이인 평범한 검 (WeaponLooks의 Knight)
+        AddItem(new Item(goods.Find(g => g.name == "등불")) { cost = 0 });
         foreach (var n in new[] { "와인", "가죽 장화", "양초 묶음", "밧줄" }) AddToShelf(new Item(goods.Find(g => g.name == n)) { cost = 0 });
         if (Features.Enhance) AddItem(new Item(weapons.Find(w => w.name == "활")) { cost = 0 }); // 첫날 밤 강화 연습용
     }

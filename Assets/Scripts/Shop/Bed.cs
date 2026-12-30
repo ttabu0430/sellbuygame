@@ -46,7 +46,7 @@ public class Bed : PanelStation
         if (gm.debt > 0) DrawRepay(gm, ref y, x, w);
         Row(ref y, x, w, "다음 세금", TaxText(gm));
         if (DayEvents.HudTag(gm) != "") Row(ref y, x, w, "오늘의 사건", DayEvents.HudTag(gm));
-        Row(ref y, x, w, "이번 달 가게 매출", $"{Money.T(gm.weekSales)}   <size=16><color=#aaa>(월말 세금은 이 매출로 매겨요)</color></size>");
+        Row(ref y, x, w, "이번 달 가게에서 번 돈", $"{Money.T(gm.weekSales)}   <size=16><color=#aaa>(월말 세금은 이 돈으로 매겨요)</color></size>");
 
         if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), Features.Bedroom ? "잠자기 (다음 날 아침으로)" : "다음 날로 넘어가기", Button(22)))
         {
@@ -105,15 +105,15 @@ public class Bed : PanelStation
     static string RentText(GameManager gm)
     {
         int next = WeeklyBill.NextRentDay(gm.day + 1);
-        return $"{When(gm, next)} · {Money.T(WeeklyBill.RentFor(next))}" + (gm.debt > 0 ? $" + 밀린 돈 {Money.T(gm.debt)}" : "");
+        return $"{When(gm, next)} · {Money.T(WeeklyBill.Rent)}" + (gm.debt > 0 ? $" + 밀린 돈 {Money.T(gm.debt)}" : "");
     }
 
-    // 다음 세금: 언제, 지금까지 매출로 치면 얼마
+    // 다음 세금: 언제, 지금까지 번 돈으로 치면 얼마
     static string TaxText(GameManager gm)
     {
         var bill = WeeklyBill.Instance;
         if (bill == null) return "-";
-        return $"{When(gm, WeeklyBill.NextTaxDay(gm.day + 1))} · 지금까지 매출로 약 {Money.T(bill.TaxNow(gm))}";
+        return $"{When(gm, WeeklyBill.NextTaxDay(gm.day + 1))} · 지금까지 번 돈으로 약 {Money.T(bill.TaxNow(gm))}";
     }
 
     static string When(GameManager gm, int day)

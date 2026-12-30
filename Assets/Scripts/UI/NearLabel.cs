@@ -8,8 +8,6 @@ public class NearLabel : MonoBehaviour
     public float showDistance = 1.5f;   // 이 거리 안이면 보임
     public float height = 0.2f;         // 물건 꼭대기에서 얼마나 위에
 
-    public bool behind;                 // 글자를 물건 너머에 띄움 (위에 올려 둔 것을 가리지 않게. 체스판)
-
     TextMesh text;
     MeshRenderer textRenderer;
     Bounds bounds;
@@ -61,7 +59,6 @@ public class NearLabel : MonoBehaviour
         var t = text.transform;
         Vector3 c = cam.transform.position;
         t.position = Spot(bounds, c, labelY);
-        if (behind) t.position = new Vector3(2 * bounds.center.x - t.position.x, labelY, 2 * bounds.center.z - t.position.z);
         Vector3 dir = t.position - c; dir.y = 0;
         if (dir.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(dir);
 
