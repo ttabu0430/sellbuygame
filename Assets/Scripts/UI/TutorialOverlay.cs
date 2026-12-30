@@ -26,9 +26,9 @@ public class TutorialOverlay : MonoBehaviour
             GUI.color = new Color(0, 0, 0, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            if (FirstDaysGuide.ExtraArrow != null) DrawUiArrow(FirstDaysGuide.ExtraArrow, sw); // 따로 하는 말이 버튼을 가리킬 때
-            else if (!done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
+            if (FirstDaysGuide.ExtraArrow == null && !done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
             DrawTalk(gm, sw, sh);
+            if (FirstDaysGuide.ExtraArrow != null) DrawUiArrow(FirstDaysGuide.ExtraArrow, sw); // 따로 하는 말이 버튼을 가리킬 때 (대화 상자에 가리지 않게 나중에 그림)
             // 대화 중엔 클릭이 다른 화면으로 가지 않게 여기서 받음
             var e = Event.current;
             if (e.type == EventType.MouseDown) { FirstDaysGuide.NextPage(); e.Use(); }

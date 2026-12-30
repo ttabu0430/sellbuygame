@@ -42,22 +42,29 @@ public class WeeklyBill : MonoBehaviour
         if (gm.day == 2)
         {
             if (!FirstDaysGuide.Done(gm))
-                FirstDaysGuide.Say("좋은 아침이에요, 사장님!",
-                    (Features.Opening ? "참, 드워프님 말씀대로 " : "참, ") + $"임대료는 {Calendar.StartMonth}월 {FirstPayDay}일부터\n3주마다 월요일 아침에 내요. 한 번에 {Money.Say(Rent)}예요.",
-                    $"세금은 따로, 달마다 마지막 날 아침에\n그달 가게에서 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%를 내요. 첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이에요.");
+                FirstDaysGuide.Say("좋은 아침이에요, 사장님! 잘 주무셨어요?\n문 열기 전에, 어제 못 한 돈 얘기를 마저 할게요.",
+                    $"임대료 {Money.Say(Rent)}는 첫 번째를 낸 뒤에도 3주마다 월요일 아침에 내요.\n첫 임대료 전날엔 제가 다시 알려 드릴게요.",
+                    $"그리고 달마다 마지막 날엔 그달 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%를 세금으로 내요.\n첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이니까 조금씩 모아 두면 걱정 없어요!");
             else
                 Show($"<b>알림</b>\n\n임대료: {Calendar.DateString(FirstPayDay)}부터 3주마다 월요일 아침\n" +
                      $"한 번에 {Money.T(Rent)}\n\n" +
                      $"세금: 달마다 마지막 날 아침, 그달 가게에서 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%");
         }
+        // 첫 임대료 일주일 전 아침: 얼마나 모았는지 한 번 짚어 줌 (모자라면 준비할 시간이 있게)
+        if (gm.day == FirstPayDay - 7 && !gm.Jailed)
+        {
+            int need = gm.debt + Rent;
+            FirstDaysGuide.Say("벌써 첫 임대료 날이 일주일 앞이에요!\n" + (gm.gold >= need ? $"{Money.Say(need)}는 다 모으셨네요. 이대로만 하시면 돼요."
+                : $"{Money.Say(need)} 가운데 지금 {Money.Say(gm.gold)}가 있어요.\n이제부턴 사는 것보다 파는 데 힘써 봐요. 진열대를 채워 두면 도움이 돼요."));
+        }
         // 첫 임대료 전날 아침: 조수가 낼 돈과 가진 돈을 알려 줌 (튜토리얼이 끝났어도)
         if (gm.day == FirstPayDay - 1 && !gm.Jailed)
         {
             int need = gm.debt + Rent;
-            FirstDaysGuide.Say("사장님, 내일이 첫 임대료 날이에요!",
-                $"임대료 {Money.Say(Rent)}" + (gm.debt > 0 ? $"에 밀린 돈 {Money.Say(gm.debt)}까지 모두 {Money.Say(need)}" : "") + "가 필요해요.",
-                gm.gold >= need + Seed ? $"지금 {Money.T(gm.gold)} 있으니까 충분해요!"
-                : gm.gold >= need ? $"지금 {Money.T(gm.gold)} 있어요. 내일은 장사 밑천으로 {Money.Say(Seed)}를 남겨 두고 내요.\n조금 모자란 돈은 빚으로 달아 두면 돼요." : $"지금 {Money.Say(gm.gold)}라서, {Money.Say(need - gm.gold)}쯤 더 벌어야 해요.\n오늘 힘내 봐요, 사장님!");
+            FirstDaysGuide.Say("사장님, 내일 아침이 첫 임대료 날이에요!\n" + $"임대료 {Money.Say(Rent)}" + (gm.debt > 0 ? $"에 밀린 돈 {Money.Say(gm.debt)}까지 모두 {Money.Say(need)}" : "") + "가 필요해요.",
+                gm.gold >= need + Seed ? $"지금 {Money.Say(gm.gold)}가 있으니까 충분해요!"
+                : gm.gold >= need ? $"지금 {Money.Say(gm.gold)}가 있어요. 내일은 장사 밑천으로 {Money.Say(Seed)}를 남겨 두고 내요.\n조금 모자란 돈은 빚으로 달아 두면 돼요."
+                : $"지금 {Money.Say(gm.gold)}라서, {Money.Say(need - gm.gold)}쯤 더 벌어야 해요.\n급하면 안 팔리는 물건을 도매로 넘기는 방법도 있어요. 오늘 힘내 봐요!");
         }
         bool rent = IsRentDay(gm.day), tax = IsTaxDay(gm.day);
         if (rent || tax) Settle(gm, rent, tax);

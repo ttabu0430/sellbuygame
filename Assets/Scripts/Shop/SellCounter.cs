@@ -228,7 +228,7 @@ public class SellCounter : Interactable
                     held.appraised = true; // 이제 가품인 걸 앎 (이름에 [가품])
                     Reputation.Add(Reputation.Kind.Trust, knew ? -FakeTrust : -FakeTrustUnknown, knew ? "가짜를 팔려다 들켰어요" : "가짜인 줄 모르고 팔려다 들켰어요");
                     Characters.Change(c, -5, "가짜를 팔려고 했어요");
-                    gm.ShowMessage("가짜를 팔려다 들켰어요");
+                    gm.ShowMessage(c.display != null ? "진열한 물건이 가짜인 걸 들켰어요. 진열대에서 내려 주세요" : "가짜를 팔려다 들켰어요", 4f);
                     c.Say("이거 가짜잖아요!");
                     CM.Finish("가짜를 팔려고 하다니!");
                     return;

@@ -53,9 +53,7 @@ public class TradePanel : MonoBehaviour
         foreach (var tm in FindObjectsByType<TextMesh>())
             if (tm.text == "카운터") { counterLabel = tm.GetComponent<Renderer>(); counterLabel.enabled = false; }
 
-        // 처음 가게를 열 때: 조수가 가판대(가게 재고)를 가리키며 알려 줌
-        if (!GameManager.Instance.stats.openedShop && GameManager.Instance.shelf.Count > 0)
-            FirstDaysGuide.SayAt("shelf", "우리 가게에 남아있던 아이템 목록이에요. (전 주인 드워프님이 팔다 남긴 것)\n여기 물건도 손님에게 바로 팔 수 있어요."); // 한 쪽으로 (인벤토리 키는 가게 열기 전 안내에서. 파는 법·초록 테두리는 바로 뒤 첫 손님 안내에서)
+        // 가판대(남아 있던 물건)와 도매 처분은 첫 거래를 마친 뒤 조수가 알려 줌 (FirstDaysGuide.GapTalk). 첫 손님 말에 끼어들지 않게
         InventoryWindow.DropOutside = DropOnCustomer; // 가판대·인벤토리 물건을 카운터에 올리거나, 손님에게 끌어다 놓아 팔기
         InventoryWindow.Clicked = counter.PlaceItem;  // 물건을 클릭하면 카운터에 올림
         GameManager.Instance.stats.openedShop = true;
@@ -736,6 +734,7 @@ public class TradePanel : MonoBehaviour
             // 다시 찾아오는 인물: 이야기 나누기
             if (!string.IsNullOrEmpty(c.character))
             {
+                Mark("talk", new Rect(x, y, w, bh));
                 if (GUI.Button(new Rect(x, y, w, bh), "이야기 나누기", btn)) TalkTo(c, gm);
                 y += bh + gap;
             }
@@ -780,6 +779,7 @@ public class TradePanel : MonoBehaviour
         {
             // 손님이 없을 때: 인벤토리·가판대에서 물건을 골라 도매 처분
             bool picking = InventoryWindow.Picking;
+            Mark("wholesale", new Rect(x, y, w, bh));
             if (GUI.Button(new Rect(x, y, w, bh), picking ? "도매 처분 취소" : "도매 처분 (물건 고르기, 시세의 50%)", btn))
             {
                 if (picking) InventoryWindow.CancelPick();
@@ -845,6 +845,7 @@ public class TradePanel : MonoBehaviour
     {
         var tc = c.walkOffBase < 0.12f ? new Color(0.6f, 0.95f, 0.6f) : c.walkOffBase < 0.3f ? new Color(0.95f, 0.9f, 0.6f) : new Color(1f, 0.6f, 0.55f);
         var box = new Rect(x, y, w, TemperH);
+        Mark("temper", box); // 조수가 성향을 알려 줄 때 가리킴
         GUI.color = new Color(tc.r, tc.g, tc.b, 0.12f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = tc;

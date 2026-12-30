@@ -43,9 +43,11 @@ public class DisplayStand : Interactable
         var gm = GameManager.Instance;
         if (item != null || it == null || !gm.Owns(it)) return;
         if (FirstDaysGuide.Reserved(it)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; } // 첫날 밤 강화 연습에 쓸 활
+        if (it.KnownFake) { gm.ShowMessage("가품은 진열할 수 없어요. 손님이 금방 알아봐요"); return; }
         gm.RemoveItem(it);
         item = it;
         visual = ItemVisual.PlaceOn(item, transform);
+        gm.stats.displayed = true;
         gm.ShowMessage($"{item.Name} 진열!");
     }
 
@@ -72,7 +74,7 @@ public class DisplayStand : Interactable
     public static DisplayStand PickFree()
     {
         // 유통 금지 물건은 진열해도 일반 손님이 사 가지 않음 (암시장에서만)
-        var free = All.FindAll(s => s.item != null && !s.reserved && !s.item.Contraband);
+        var free = All.FindAll(s => s.item != null && !s.reserved && !s.item.Contraband && !s.item.KnownFake); // 들킨 가품이 손님을 계속 불러 신뢰가 0까지 깎이던 것을 막음
         return free.Count > 0 ? free[Random.Range(0, free.Count)] : null;
     }
 }
