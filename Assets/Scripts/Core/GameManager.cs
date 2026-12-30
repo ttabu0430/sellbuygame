@@ -218,6 +218,7 @@ public class GameManager : MonoBehaviour
     public void StartNight()
     {
         night = true;
+        if (!Features.Travel) clock = Mathf.Max(clock, (int)SkyTime.NightTime); // 일찍 닫아도 저녁이 됨 ("오전 10:38 (밤)"이 안 되게). 밤에 나다닐 수 있으면 남은 시간을 써야 하므로 그대로
         ShowMessage("가게 문을 닫았어요. " + NightHint);
     }
 

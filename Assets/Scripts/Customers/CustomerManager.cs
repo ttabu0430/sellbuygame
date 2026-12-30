@@ -92,7 +92,7 @@ public class CustomerManager : MonoBehaviour
             {
                 nextRequested = false;
                 TradePanel.Instance.Close();
-                gm.ShowMessage($"{GameManager.ClockText(GameManager.CloseTime)}, 가게 문을 닫았어요. {GameManager.NightHint}", 3f);
+                gm.ShowMessage($"{GameManager.CloseHourText}가 지나 가게 문을 닫았어요. {GameManager.NightHint}", 3f);
                 return;
             }
             if (!lastCallWarned) { lastCallWarned = true; gm.ShowMessage($"{GameManager.CloseHourText}예요. 지금 손님이 오늘 마지막 손님이에요", 3f); }

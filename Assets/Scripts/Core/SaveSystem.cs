@@ -69,6 +69,7 @@ public static class SaveSystem
         public int rumorDay;
         public int weekSales, debt, missedWeeks, lastShadyDay, lastGuardDay;
         public bool guardDue; // 저장할 때 경비병이 와 있었음
+        public string tipWeapon; public int tipDay; // 루나의 쪽지 (Characters.tipWeapon): 불러와도 그날 약속한 손님이 오게
         public int askDay, askCount, honestDay, honestCount;
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
@@ -144,6 +145,7 @@ public static class SaveSystem
             gold = gm.gold + AuctionDesk.PendingGold, day = gm.day, night = gm.night, clock = gm.clock,
             weekSales = gm.weekSales, debt = gm.debt, missedWeeks = gm.missedWeeks, lastShadyDay = gm.lastShadyDay, lastGuardDay = gm.lastGuardDay,
             guardDue = gm.guardDue || (CustomerManager.Instance != null && CustomerManager.Instance.Current != null && CustomerManager.Instance.Current.role == CustomerRole.Guard),
+            tipWeapon = Characters.tipWeapon != null ? Characters.tipWeapon.name : "", tipDay = Characters.tipDay,
             askDay = gm.askDay, askCount = gm.askCount, honestDay = gm.honestDay, honestCount = gm.honestCount,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
             stats = gm.stats,
@@ -239,6 +241,7 @@ public static class SaveSystem
         loadSlot = 0;
         FirstDaysGuide.ResetTalk(); // 앞 게임에서 하던 조수의 말이 이어지지 않게
         DailyGoals.ResetDay();
+        Characters.tipWeapon = null; Characters.tipDay = -1; // 앞 게임의 쪽지가 남지 않게
 
         // 칸이 생기기 전 기록(save.json)은 자동 저장 칸으로 옮김
         if (File.Exists(OldPath) && !File.Exists(SlotPath(0)))
@@ -264,6 +267,7 @@ public static class SaveSystem
         gm.weekSales = d.version < 3 ? d.weekSales / 2 : d.weekSales; // 옛 기록은 매출이라 절반만 (세율이 두 배가 되어서)
         gm.debt = d.debt; gm.missedWeeks = d.missedWeeks; gm.lastShadyDay = d.lastShadyDay; gm.lastGuardDay = d.lastGuardDay;
         gm.guardDue = d.guardDue;
+        if (!string.IsNullOrEmpty(d.tipWeapon)) { Characters.tipWeapon = gm.FindRecipe(ItemType.Weapon, d.tipWeapon) ?? gm.FindRecipe(ItemType.Goods, d.tipWeapon); Characters.tipDay = d.tipDay; }
         gm.askDay = d.askDay; gm.askCount = d.askCount; gm.honestDay = d.honestDay; gm.honestCount = d.honestCount;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();

@@ -46,7 +46,7 @@ public class Bed : PanelStation
         if (gm.debt > 0) DrawRepay(gm, ref y, x, w);
         Row(ref y, x, w, "다음 세금", TaxText(gm));
         if (DayEvents.HudTag(gm) != "") Row(ref y, x, w, "오늘의 사건", DayEvents.HudTag(gm));
-        Row(ref y, x, w, "이번 달 가게에서 번 돈", $"{Money.T(gm.weekSales)}   <size=16><color=#aaa>(월말 세금은 이 돈으로 매겨요)</color></size>");
+        Row(ref y, x, w, "이번 달 번 돈", $"{Money.T(gm.weekSales)}   <size=16><color=#aaa>(월말 세금은 이 돈으로 매겨요)</color></size>");
 
         if (GUI.Button(new Rect(x + w / 2 - 150, y + 20, 300, 56), Features.Bedroom ? "잠자기 (다음 날 아침으로)" : "다음 날로 넘어가기", Button(22)))
         {

@@ -219,7 +219,7 @@ public class Customer : MonoBehaviour
                 {
                     haggleCount++;
                     SetPrice(item, mid);
-                    say = $"{Money.Say(price)}요? 으음... 조금만 봐 주세요. {Money.T(mid)} 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
+                    say = $"{Money.Say(price)}요? 으음... 조금만 봐 주세요.\n{Money.Say(mid)}는 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
                     RefreshBubble();
                     return OfferResult.Counter;
                 }
@@ -237,7 +237,7 @@ public class Customer : MonoBehaviour
         if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
         if (Random.value < walk)
         {
-            say = $"{Money.T(price)}? 장난해요? 됐어요!";
+            say = $"{Money.Say(price)}요? 장난해요? 됐어요!";
             return OfferResult.WalkOff;
         }
         bool last = haggleCount >= MaxHaggles || Mathf.Abs(cur - limit) <= 1;
@@ -312,6 +312,11 @@ public class Customer : MonoBehaviour
     {
         if (speech == null) return;
         if (Time.unscaledTime >= speechUntil) { speech = null; if (speechQueue.Count > 0) ShowNext(speechQueue.Dequeue()); if (speech == null) return; }
+        if (!TradePanel.IsOpen) // 문을 닫으면 카운터를 내려다봄: 화면 밖 손님의 말이 구석에 뜨지 않게 (영업 중엔 걸어 나가는 손님 말도 끝까지 보임)
+        {
+            var at = Camera.main != null ? Camera.main.WorldToViewportPoint(HeadPos) : Vector3.zero;
+            if (at.z <= 0 || at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1) return;
+        }
         GUI.depth = -50; // 거래 창보다 위 (튜토리얼 대화보다는 아래)
         UIScale.Apply();
         SpeechBubble.Draw(HeadPos, speech, null);

@@ -573,10 +573,16 @@ public class TradePanel : MonoBehaviour
     }
 
     // "거래한다 (방패 판매 +금화 3)" → 두 줄로 (금액이 단어 중간에서 안 잘리게)
-    static string TwoLines(string label)
+    // 한 줄에 안 들어가면 금액을 통째로 다음 줄로 내림 ("금화 11 은 / 화 7"처럼 끊기지 않게)
+    static string TwoLines(string label, float w)
     {
         int p = label.IndexOf(" (");
-        return p < 0 ? $"{label}  <size=14>[E]</size>" : $"{label.Substring(0, p)}  <size=14>[E]</size>\n<size={(label.Length - p > 18 ? 13 : 16)}>{label.Substring(p + 2, label.Length - p - 3)}</size>";
+        if (p < 0) return $"{label}  <size=14>[E]</size>";
+        string inner = label.Substring(p + 2, label.Length - p - 3);
+        int size = label.Length - p > 18 ? 13 : 16, money = Mathf.Max(inner.LastIndexOf(" +"), inner.LastIndexOf(" -"));
+        if (money > 0 && new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = FontStyle.Bold, wordWrap = false }.CalcSize(new GUIContent(inner)).x > w - 16)
+            inner = inner.Substring(0, money) + "\n" + inner.Substring(money + 1);
+        return $"{label.Substring(0, p)}  <size=14>[E]</size>\n<size={size}>{inner}</size>";
     }
 
     // 색 버튼 (거래 초록 · 거절 빨강): 단색 바탕이라 눈에 잘 띔
@@ -667,7 +673,7 @@ public class TradePanel : MonoBehaviour
                 var st = Characters.Get(gm, c.character);
                 sub = $"{Characters.StageNames[st.stage]} · 호감 {st.affinity}";
             }
-            GUI.Label(new Rect(x, y, w, 30), $"{c.displayName}  <size=15>({sub})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
+            GUI.Label(new Rect(x, y, w, 38), $"{c.displayName}  <size=15>({sub})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
             y += 34;
             y += 6;
             if (!string.IsNullOrEmpty(c.remark)) { float rh = small.CalcHeight(new GUIContent(c.remark), w); GUI.Label(new Rect(x, y, w, rh), c.remark, small); y += rh + 4; }
@@ -705,7 +711,7 @@ public class TradePanel : MonoBehaviour
                 CoinBox(new Rect(x + w - boxW, y, boxW, mainH), false);
             }
             Mark("trade", new Rect(x, y, w, mainH)); // 튜토리얼 화살표 (▲값▼ 바깥을 가리키게 패널 너비로)
-            if (GUI.Button(new Rect(x, y, tradeW, mainH), TwoLines(TradeLabel(c)), ColorButton(TradeColor, canAsk ? 19 : 24))) Trade(c);
+            if (GUI.Button(new Rect(x, y, tradeW, mainH), TwoLines(TradeLabel(c), tradeW), ColorButton(TradeColor, canAsk ? 19 : 24))) Trade(c);
             y += mainH;
             y += gap;
 

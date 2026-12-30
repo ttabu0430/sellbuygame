@@ -29,7 +29,7 @@ public class SkyTime : MonoBehaviour
         new Look(18.2f, C(0.16f, 0.17f, 0.44f), C(0.74f, 0.40f, 0.52f), V(0.5f, 0.24f, 0.36f),    V(0.22f, 0.12f, 0.24f),   V(0.66f, 0.56f, 0.76f),  C(0.8f, 0.6f, 0.75f), 0.55f, 0.35f), // 해 진 뒤
         new Look(19.5f, C(0.05f, 0.08f, 0.24f), C(0.16f, 0.24f, 0.48f), V(0.09f, 0.12f, 0.25f),   V(0.045f, 0.06f, 0.15f),  V(0.36f, 0.43f, 0.70f),  C(0.6f, 0.7f, 1f), 0.35f, 1),   // 밤
     };
-    const float NightTime = 19.5f * 60;
+    public const float NightTime = 19.5f * 60;
 
     Material sky; Light sunLight; float power;
     float now = -1;

@@ -190,12 +190,12 @@ public static class FirstDaysGuide
         if (!s.hintWeapon && unknown && c.offer.recipe.type == ItemType.Weapon)
         {
             s.hintWeapon = true;
-            Say("무기도 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 들고 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 마우스 휠로 가까이 보세요.\n아주 옅은 건 우클릭으로 돋보기를 들고 대 봐야 보여요.", "앞뒤를 돋보기로 훑어도 없으면 보통 무기예요.\n좋은 무기는 비싸게, 나쁜 무기는 싸게 사세요!");
+            Say("무기도 상태에 따라 값이 달라요!\n무기를 클릭해 들고, 잡고 끌어서 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 마우스 휠로 가까이 보세요.\n아주 옅은 건 우클릭으로 돋보기를 들고 대 봐야 보여요.", "앞뒤를 돋보기로 훑어도 없으면 보통 무기예요.\n좋은 무기는 비싸게, 나쁜 무기는 싸게 사세요!");
         }
         if (!s.hintQuality && unknown && c.offer.recipe.type != ItemType.Weapon)
         {
             s.hintQuality = true;
-            Say("물건은 상태에 따라 값이 달라요!\n'물건 살펴보기'를 눌러 물건을 들고 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");
+            Say("물건은 상태에 따라 값이 달라요!\n물건을 클릭해 들고, 잡고 끌어서 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "다 봤으면 빈 곳을 클릭하세요.\n물건을 카운터에 다시 내려놓아요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모를 때가 있으니 잘 살펴보세요!\n모르고 사면 손해일 수도, 횡재일 수도 있어요.");
         }
         if (s.hintQuality && !s.hintWater && !Talking && counter.CanWaterTest(c))
         {
@@ -205,7 +205,7 @@ public static class FirstDaysGuide
         if (!s.hintGuard && c != null && c.role == CustomerRole.Guard)
         {
             s.hintGuard = true;
-            Say("경비병이 장물을 찾으러 왔어요!\n모르고 산 장물도 압수당하지만 벌금은 가벼워요.", $"장물이 {SellCounter.JailAt}개 이상 나오면\n감옥에 {SellCounter.JailDays}일이나 갇혀요!", "뇌물을 주면 그냥 돌아갈 수도 있어요.\n안 통하면 벌금이 두 배가 되니 잘 생각하세요.");
+            Say("경비병이 장물을 찾으러 왔어요!\n모르고 산 장물도 압수당하지만 벌금은 가벼워요.", $"알고 가진 장물이 {SellCounter.JailAt}개 이상 나오면\n감옥에 {SellCounter.JailDays}일이나 갇혀요!\n모르고 산 것까지 모두 {SellCounter.JailAtUnknown}개 이상이어도 갇혀요.", "뇌물을 주면 그냥 돌아갈 수도 있어요.\n안 통하면 벌금이 두 배가 되니 잘 생각하세요.");
         }
         if (!s.hintAppraise && c != null && c.unaware && c.offer != null && c.offer.hiddenLevel)
         {
