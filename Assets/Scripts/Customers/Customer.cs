@@ -83,6 +83,7 @@ public class Customer : MonoBehaviour
     public bool pickup;         // 주문한 무기를 찾으러 온 손님 (못 주면 신뢰가 깎임)
     public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
     public bool unaware;  // 파는 물건의 값을 모름 (강화 단계를 모르고 +0 값으로 싸게 팖). CustomerTypes.UnawareSeller
+    [System.NonSerialized] public bool flawLesson; // 둘째 날 흠 있는 검을 팔러 온 손님 (FirstDaysGuide.FlawLesson)
     public bool examined; // 이 손님의 물건을 살펴봤는가 (한 번만)
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;
@@ -118,6 +119,7 @@ public class Customer : MonoBehaviour
     public readonly System.Collections.Generic.List<Lot> more = new System.Collections.Generic.List<Lot>(); // 첫 물건 말고 더 가져온 것 (CustomerTypes.AddMore)
     public readonly System.Collections.Generic.List<Lot> lots = new System.Collections.Generic.List<Lot>(); // 아직 거래하지 않은 물건 모두
     public Lot taken;       // 내 쪽으로 가져온 물건 (없으면 null, 그때 offer도 null)
+    public const int MinAsk = 5; // 손님이 물건 하나에 부르는 가장 싼 값 (은화)
     public int traded;      // 이 손님과 거래한 물건 수
 
     // 카운터에 도착하기 전에 한 번 (CustomerManager.Spawn 끝): 가져온 물건을 모두 손님 쪽에 내려놓음
@@ -128,6 +130,8 @@ public class Customer : MonoBehaviour
         lots.Add(new Lot { item = offer, ask = askPrice, min = minPrice, remark = remark });
         foreach (var l in more) { l.remark = unaware ? "" : remark; lots.Add(l); } // "값을 잘 모르는 눈치"는 그 무기에만
         more.Clear();
+        foreach (var l in lots) // 너무 싸게 부르면 깎을 틈이 없으므로 (흠이 심한 싼 무기도)
+            if (l.item.recipe.type == ItemType.Goods || l.ask < MinAsk) { l.ask = Mathf.Max(MinAsk, l.ask); l.min = Mathf.Min(l.min, l.ask - 1); }
         for (int i = 0; i < lots.Count; i++) lots[i].place = i;
         offer = null;
     }

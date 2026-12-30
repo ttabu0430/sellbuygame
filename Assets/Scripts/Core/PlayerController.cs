@@ -46,6 +46,18 @@ public class PlayerController : MonoBehaviour
         cam.localEulerAngles = new Vector3(pitch, 0, 0);
     }
 
+    // 조수가 가게 안 물건을 가리키며 말하는 동안 (시간이 멈춰 있음): dist 안까지 다가가며 부드럽게 바라봄
+    public void Face(Vector3 target, float dist)
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f), k = 1 - Mathf.Exp(-6 * dt);
+        Vector3 to = target - cam.position, flat = new Vector3(to.x, 0, to.z);
+        if (flat.magnitude > dist) { cc.Move(flat.normalized * Mathf.Min(2.5f * dt, flat.magnitude - dist)); to = target - cam.position; flat = new Vector3(to.x, 0, to.z); }
+        if (flat.sqrMagnitude < 0.0001f) return;
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), k);
+        pitch = Mathf.Lerp(pitch, Mathf.Clamp(-Mathf.Atan2(to.y, flat.magnitude) * Mathf.Rad2Deg, -80f, 80f), k);
+        cam.localEulerAngles = new Vector3(pitch, 0, 0);
+    }
+
     void LockCursor(bool locked)
     {
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;

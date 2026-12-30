@@ -133,7 +133,7 @@ public class TradePanel : MonoBehaviour
             shownAt = Time.unscaledTime; // 조수·손님이 말하는 동안(시간이 멈춤)에도 끝까지 내려앉게
             shownFrom = goods.ComesFrom(item);
             shownModel = item != null ? ItemVisual.PlaceAt(item, ItemSpot, 285) : null;
-            spin = Quaternion.identity; drag = Vector2.zero; turned = false; spinPress = null; inspecting = false; lift = 0; clueSeen = lensFront = lensBack = 0; backSeen = underSeen = lookedOver = lensHeld = false;
+            spin = Quaternion.identity; drag = Vector2.zero; turned = false; turnedBy = 0; spinPress = null; inspecting = false; lift = 0; clueSeen = lensFront = lensBack = 0; backSeen = underSeen = lookedOver = lensHeld = false;
             if (water != null) { water.Clear(); water = null; }
             if (shownModel != null)
             {
@@ -204,6 +204,8 @@ public class TradePanel : MonoBehaviour
     // 물건 살펴보기: 물건을 눈앞으로 들어 올려 돌려 봄 (버튼으로도, 물건을 클릭해서도)
     bool inspecting; float lift; // lift: 0 카운터 위, 1 눈앞
     public static bool Inspecting => Instance != null && Instance.inspecting;
+    float turnedBy; // 돌려 본 만큼 (도)
+    public static bool LookedOver => Inspecting && Instance.turnedBy > 150 && (Instance.shown == null || !Instance.shown.qualityHidden || Instance.lookedOver); // 충분히 돌려 봤는가 (튜토리얼)
     void PickUp(bool up)
     {
         if (up == inspecting) return;
@@ -256,7 +258,7 @@ public class TradePanel : MonoBehaviour
             }
         }
         clueSeen = found ? clueSeen + Time.deltaTime : 0;
-        if (clueSeen > 0.6f) { clueSeen = 0; counter.FoundQuality(); }
+        if (clueSeen > 0.6f && (!FirstDaysGuide.FlawOn || turnedBy > 60)) { clueSeen = 0; counter.FoundQuality(); } // 둘째 날 수업에서는 직접 돌려 본 다음에
     }
 
     // 무기를 들고 있는 동안: 휠로 가까이 보고(마우스가 가리키는 곳을 크게), 돋보기를 대면 그 자리만 더 크게 보임
@@ -400,7 +402,7 @@ public class TradePanel : MonoBehaviour
         {
             var d = drag * (1 - Mathf.Exp(-SpinEase * Time.unscaledDeltaTime)); // 남은 만큼을 조금씩 나눠 돌림 (아무리 빨리 끌어도 반대로 안 돎)
             drag -= d;
-            if (d != Vector2.zero) { spin = Quaternion.Normalize(Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * spin); turned = true; }
+            if (d != Vector2.zero) { spin = Quaternion.Normalize(Quaternion.AngleAxis(-d.x, Vector3.up) * Quaternion.AngleAxis(d.y, cam.transform.right) * spin); turned = true; turnedBy += d.magnitude; }
         }
         else spin = Quaternion.Angle(spin, Quaternion.identity) < 0.05f ? Quaternion.identity : Quaternion.Slerp(spin, Quaternion.identity, 1 - Mathf.Exp(-BackEase * Time.unscaledDeltaTime));
         shownModel.transform.SetPositionAndRotation(Rest(), spin * shownRot);
@@ -541,10 +543,12 @@ public class TradePanel : MonoBehaviour
     // 부르는 값을 내가 정한 개수 그대로: "금화 3 은화 12"
     string AskText => askGold == 0 ? $"은화 {askSilver}" : askSilver == 0 ? $"금화 {askGold}" : $"금화 {askGold} 은화 {askSilver}";
 
-    // 금화나 은화를 하나 늘리거나 줄임. 0개 아래로는 안 내려가고, 둘 다 0이 되는 것도 안 됨
+    // 금화나 은화를 하나 늘리거나 줄임. 은화를 다 쓰면 금화를 헐어서 내려감. 둘 다 0이 되는 것은 안 됨
     void AddAsk(bool gold, int d)
     {
         int g = askGold + (gold ? d : 0), s = askSilver + (gold ? 0 : d);
+        if (d < 0 && g >= 0 && s < 0 && g > 0) { g--; s = Money.Gold - 1; }              // 은화가 모자라면 금화 하나를 헐어서: 금화 1 → 은화 9
+        else if (d < 0 && gold && g == 0 && s == 0) s = Money.Gold - 1;                  // 금화 1개뿐일 때 금화를 내려도 은화 9
         if (g >= 0 && s >= 0 && g + s > 0) { askGold = g; askSilver = s; }
     }
 
@@ -626,11 +630,17 @@ public class TradePanel : MonoBehaviour
         try { Draw(gm, cm); }
         finally { GUI.enabled = true; UIScale.Reset(); } // 그리다 오류가 나도 화면 배율을 되돌려 다른 창·조수 대화가 안 멈추게
         if (inspecting) { DrawTip(); DrawLens(); }
+        else if (shownModel != null && !placing)
+        {
+            var at = CounterGoods.ScreenRect(shownModel); float s = UIScale.S;
+            FirstDaysGuide.Mark("offer", new Rect(at.x / s, (Screen.height - at.yMax) / s, at.width / s, at.height / s)); // 튜토리얼 화살표
+        }
     }
 
     // 들고 있는 물건 아래 안내 (패널이 아니라서 줄이지 않음)
     static void DrawTip()
     {
+        if (FirstDaysGuide.Looking) return; // 보는 법을 배우는 동안은 아래 안내 한 줄이 대신함
         UIScale.Apply();
         var tip = new Rect(UIScale.W / 2 - 430, UIScale.H - 90, 860, 44);
         GUI.color = new Color(0, 0, 0, 0.7f);

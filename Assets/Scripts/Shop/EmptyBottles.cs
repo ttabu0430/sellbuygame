@@ -57,6 +57,9 @@ public class EmptyBottles : MonoBehaviour
     readonly List<GameObject> pile = new List<GameObject>();
     SellCounter counter;
     Transform crate;
+    static EmptyBottles me;
+    void Awake() => me = this;
+    public static Bounds? CrateBounds => me != null && me.crate != null ? TradePanel.BoundsOf(me.crate.gameObject) : (Bounds?)null; // 조수가 가리킬 자리
 
     // 손님 앞 창턱의 오른편 (왼편은 손님이 가져온 물건 자리). 한 줄에 3개씩
     Vector3 Slot(int i)

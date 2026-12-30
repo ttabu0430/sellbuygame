@@ -9,6 +9,7 @@ public static class Features
 {
     public static readonly bool Opening = false;  // 오프닝 (편지 → 골목 → 드워프)
     public static readonly bool Travel  = false;  // 뒷문으로 다른 장소 가기 (길드 의뢰와 경매에 무기가 나오므로 Weapons도 켜야 함. 일반 상점·암시장·길드·도박장·격투장·경매장, 소문 손님)
+    public static readonly bool Yard    = true;   // 뒷문으로 나가 가게 둘레를 걸어 다님 (끄면 뒷문 자리가 벽으로 막힘. 다른 장소로 가는 것은 Travel)
     public static readonly bool Bedroom = false;  // 침실과 침대 (끄면 밤에 카운터에서 하루를 마침)
     public static readonly bool Enhance = false;  // 모루 강화 (Weapons도 켜야 함)
     public static readonly bool Weapons = true;   // 손님과 사고파는 무기 (새 무기 9종류 81가지, WeaponLooks). 끄면 GameManager.weapons가 빈 목록
@@ -18,7 +19,7 @@ public static class Features
     static readonly (string path, bool on)[] Objects =
     {
         // 골목(Town)은 오프닝을 빼도 창밖으로 보이는 배경이라 늘 켜 둠
-        ("BackDoor", Travel), ("Shop_Furniture/Prop_BackDoor", Travel), ("Places", Travel), ("Closed_Doors/BackDoor", !Travel),
+        ("BackDoor", Travel), ("Shop_Furniture/Prop_BackDoor", Travel), ("Places", Travel), ("Closed_Doors/BackDoor", !Travel && !Yard), ("Back_Yard", Yard && !Travel), ("Back_Yard/Ground_Patch", !Bedroom),
         ("Annex", Bedroom), ("Shop_Furniture/Prop_Bed", Bedroom), ("Shop_Furniture/Prop_Doorway", Bedroom), ("Closed_Doors/Bedroom", !Bedroom),
         ("EnhanceAnvil", Enhance), ("Shop_Furniture/Prop_Anvil", Enhance),
         ("Workbench", Craft), ("Shop_Furniture/Prop_Workbench", Craft),

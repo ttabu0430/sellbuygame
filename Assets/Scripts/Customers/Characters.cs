@@ -46,7 +46,7 @@ public static class Characters
         },
         new Def
         {
-            id = "클라라", displayName = "영애 클라라", customerType = "귀족", color = new Color(0.8f, 0.3f, 0.55f), fromDay = 4,
+            id = "클라라", displayName = "영애 클라라", customerType = "귀족", color = new Color(0.8f, 0.3f, 0.55f), fromDay = 8,
             perks = new[] { "귀족 손님이 흥정에 덜 떠남", "귀족 손님이 자주 옴", "경매 경쟁자 한도 귀띔" },
             smallTalk = new[]
             {
@@ -65,7 +65,7 @@ public static class Characters
         new Def
         {
             // 레이븐: 여자 도적 (2026-12-22 정함. 대사는 성별 표현이 없어 그대로)
-            id = "레이븐", displayName = "도적 레이븐", customerType = "도적", color = new Color(0.15f, 0.15f, 0.2f), fromDay = 3,
+            id = "레이븐", displayName = "도적 레이븐", customerType = "도적", color = new Color(0.15f, 0.15f, 0.2f), fromDay = 5,
             perks = new[] { "도적의 장물을 20% 싸게", "경비병 검사 때 장물을 숨겨 줌 (주 1번)", "뇌물이 반드시 통함" },
             smallTalk = new[]
             {
@@ -83,7 +83,7 @@ public static class Characters
         },
         new Def
         {
-            id = "왕녀", displayName = "수상한 여행자", customerType = "귀족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 6,
+            id = "왕녀", displayName = "수상한 여행자", customerType = "귀족", color = new Color(0.55f, 0.5f, 0.45f), fromDay = 9,
             perks = new[] { "왕족 사례금 1.5배", "월말 세금 10% 할인", "압류를 한 번 막아 줌" },
             smallTalk = new[]
             {
@@ -102,7 +102,7 @@ public static class Characters
         new Def
         {
             // 세실리아: 여자 기사 (2026-12-22). 기사 손님처럼 무기를 사러 옴
-            id = "세실리아", displayName = "기사 세실리아", customerType = "기사", color = new Color(0.55f, 0.6f, 0.7f), fromDay = 5,
+            id = "세실리아", displayName = "기사 세실리아", customerType = "기사", color = new Color(0.55f, 0.6f, 0.7f), fromDay = 6,
             perks = new[] { Features.Weapons ? "기사 손님에게 무기를 10% 비싸게 팔기" : "기사 손님에게 물건을 10% 비싸게 팔기", "강화에서 부서지거나 단계가 내려갈 때 한 번 막아 줌 (주 1번)", "도적 손님이 장물 값을 올려 부르지 못함" },
             smallTalk = new[]
             {

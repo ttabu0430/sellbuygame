@@ -23,9 +23,9 @@ public class TutorialOverlay : MonoBehaviour
 
         if (FirstDaysGuide.Talking)
         {
-            GUI.color = new Color(0, 0, 0, 0.35f);
-            GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            var spot = FirstDaysGuide.LookAt is Bounds b ? ScreenBox(b, sw, sh) : null;
+            Dim(spot, sw, sh);
+            if (spot != null) DrawSpot(spot.Value);
             if (FirstDaysGuide.ExtraArrow == null && !done && !FirstDaysGuide.ExtraTalk) DrawArrow(gm, sw, sh);
             DrawTalk(gm, sw, sh);
             if (FirstDaysGuide.ExtraArrow != null) DrawUiArrow(FirstDaysGuide.ExtraArrow, sw); // 따로 하는 말이 버튼을 가리킬 때 (대화 상자에 가리지 않게 나중에 그림)
@@ -34,12 +34,59 @@ public class TutorialOverlay : MonoBehaviour
             if (e.type == EventType.MouseDown) { FirstDaysGuide.NextPage(); e.Use(); }
             else if (e.type == EventType.MouseUp || e.type == EventType.MouseDrag) e.Use();
         }
-        else if ((FirstDaysGuide.Introduced(gm) || FirstDaysGuide.WaitingNext(gm)) &&(!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
+        else if ((FirstDaysGuide.Introduced(gm) || FirstDaysGuide.WaitingNext(gm) || FirstDaysGuide.FlawOn) &&(!TravelMenu.IsOpen || FirstDaysGuide.CurrentTarget(gm).ui != null))
         {
-            if (PanelStation.Current == null && !TravelMenu.IsOpen && FirstDaysGuide.Goal(gm) != "") DrawGoal(gm, sw, sh);
+            if (PanelStation.Current == null && !TravelMenu.IsOpen && FirstDaysGuide.Goal(gm) != "" && (!TradePanel.Inspecting || FirstDaysGuide.Looking)) DrawGoal(gm, sw, sh);
             if (!FirstDaysGuide.ExtraTalk || !FirstDaysGuide.Talking) DrawArrow(gm, sw, sh);
         }
         UIScale.Reset();
+    }
+
+    // 어둡게 깔기. spot이 있으면 그 자리만 밝게 남김
+    static void Dim(Rect? spot, float sw, float sh)
+    {
+        GUI.color = new Color(0, 0, 0, spot != null ? 0.55f : 0.35f);
+        var r = spot ?? new Rect(0, 0, 0, 0);
+        float s = UIScale.S;
+        r = Rect.MinMaxRect(Mathf.Round(r.x * s) / s, Mathf.Round(r.y * s) / s, Mathf.Round(r.xMax * s) / s, Mathf.Round(r.yMax * s) / s); // 이음매에 밝은 줄이 안 생기게
+        if (spot == null) GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture);
+        else
+        {
+            GUI.DrawTexture(new Rect(0, 0, sw, r.y), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, r.yMax, sw, sh - r.yMax), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, r.y, r.x, r.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(r.xMax, r.y, sw - r.xMax, r.height), Texture2D.whiteTexture);
+        }
+        GUI.color = Color.white;
+    }
+
+    // 가게 안 물건이 화면에서 차지하는 자리 (화면 뒤쪽이거나 밖이면 null)
+    static Rect? ScreenBox(Bounds b, float sw, float sh)
+    {
+        var cam = Camera.main;
+        if (cam == null) return null;
+        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue, s = UIScale.S;
+        for (int i = 0; i < 8; i++)
+        {
+            var p = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+            if (p.z <= 0) return null;
+            x0 = Mathf.Min(x0, p.x / s); x1 = Mathf.Max(x1, p.x / s); y0 = Mathf.Min(y0, (Screen.height - p.y) / s); y1 = Mathf.Max(y1, (Screen.height - p.y) / s);
+        }
+        var r = Rect.MinMaxRect(Mathf.Max(0, x0 - 10), Mathf.Max(0, y0 - 10), Mathf.Min(sw, x1 + 10), Mathf.Min(sh, y1 + 10));
+        return r.width > 0 && r.height > 0 ? r : (Rect?)null;
+    }
+
+    // 밝게 남긴 자리의 금색 테두리와 화살표
+    static void DrawSpot(Rect r)
+    {
+        float t = 4;
+        GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f));
+        GUI.DrawTexture(new Rect(r.x - t, r.y - t, r.width + t * 2, t), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.x - t, r.yMax, r.width + t * 2, t), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.x - t, r.y, t, r.height), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.xMax, r.y, t, r.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        Glyph("▼", new Vector2(r.center.x, r.y - 36 + Mathf.Sin(Time.unscaledTime * 6f) * 8f), 0, new GUIStyle(GUI.skin.label) { fontSize = 52, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter });
     }
 
     // 조수의 한마디: 게임을 멈추지 않는 작은 말 (아래 가운데, 할 일 한 줄보다 위)
@@ -122,7 +169,7 @@ public class TutorialOverlay : MonoBehaviour
         GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.9f);
         GUI.DrawTexture(new Rect(x, y, w, 3), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(x, y + 6, w, 22), $"{FirstDaysGuide.AssistantName}의 안내 {FirstDaysGuide.ShownNumber(gm)} / {FirstDaysGuide.ShownCount}", head);
+        GUI.Label(new Rect(x, y + 6, w, 22), $"{FirstDaysGuide.AssistantName}의 안내" + (FirstDaysGuide.FlawOn ? "" : $" {FirstDaysGuide.ShownNumber(gm)} / {FirstDaysGuide.ShownCount}"), head);
         GUI.Label(new Rect(x + 12, y + 30, w - 24, h - 30), FirstDaysGuide.Goal(gm), line);
     }
 
@@ -163,7 +210,7 @@ public class TutorialOverlay : MonoBehaviour
         if (!FirstDaysGuide.TryGetMark(id, out var r)) return;
         float bob = Mathf.Sin(Time.unscaledTime * 6f) * 8f;
         var style = new GUIStyle(GUI.skin.label) { fontSize = 52, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        if (r.center.x < sw / 2) Glyph("◀", new Vector2(r.xMax + 36 + bob, r.center.y), 0, style); // 왼쪽 패널 버튼: 오른쪽에서 가리킴
+        if (r.center.x < sw / 2 && id != "good" && id != "offer") Glyph("◀", new Vector2(r.xMax + 36 + bob, r.center.y), 0, style); // 왼쪽 패널 버튼: 오른쪽에서 가리킴
         else Glyph("▼", new Vector2(r.center.x, r.y - 34 + bob), 0, style);                        // 그 밖: 위에서 가리킴
     }
 

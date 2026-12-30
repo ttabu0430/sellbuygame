@@ -10,7 +10,7 @@ public class HudMessage : MonoBehaviour
     void OnGUI()
     {
         var gm = GameManager.Instance;
-        if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || TradePanel.IsOpen || AnvilPanel.IsOpen) return;
+        if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || TradePanel.IsOpen || AnvilPanel.IsOpen || FirstDaysGuide.LookAt != null) return; // 조수가 물건을 가리킬 땐 안 가리게
         string msg = gm.Message;
         if (string.IsNullOrEmpty(msg)) return;
         GUI.depth = -3; // 인벤토리·시설 창(0)보다 위, 일시정지 메뉴(-10)보다 아래

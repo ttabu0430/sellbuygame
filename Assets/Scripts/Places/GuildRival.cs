@@ -20,7 +20,7 @@ public class GuildRival : Interactable
     {
         var l = new List<string>();
         if (gm.day <= 7)
-            l.Add("\"아, 드워프 영감의 낡은 전당포를 넘겨받았다는 모험가가 너로군. 한 달이나 버틸까?\"");
+            l.Add("\"아, 그 낡은 전당포를 넘겨받았다는 모험가가 너로군. 한 달이나 버틸까?\"");
         if (gm.debt > 0)
             l.Add("\"임대료도 못 냈다며? 간판 내릴 때 말해. 물건은 내가 헐값에 쳐 줄 테니.\"");
         if (gm.gold < 50)
@@ -28,7 +28,7 @@ public class GuildRival : Interactable
         if (gm.gold >= 2000)
             l.Add("\"...요즘 돈 좀 번다며. 운이 좋은 거야. 오래 안 가.\"");
         if (gm.shady >= 30)
-            l.Add("\"뒷골목에서 네 이름이 들리더라. 드워프 영감이 알면 고향에서 한달음에 달려오겠어.\"");
+            l.Add("\"뒷골목에서 네 이름이 들리더라. 사람들이 알면 참 볼만하겠어.\"");
         if (gm.trust >= 60)
             l.Add("\"마을 사람들이 네 가게만 찾는다고? 정직한 척은 돈이 안 돼, 두고 봐.\"");
         if (gm.trust < 20)

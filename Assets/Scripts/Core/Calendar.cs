@@ -69,6 +69,21 @@ public class Calendar : Interactable
         }
     }
 
+    // 조수가 가리킬 자리: 지금 달의 하루 칸, 달력 전체
+    public Bounds DayBounds(int day)
+    {
+        var d = ToDate(day);
+        int i = d.date - 1 + ((d.weekday - (d.date - 1)) % 7 + 7) % 7;
+        return Area(X(i % 7) - ColStep / 2, FirstRowY - i / 7 * RowStep - RowStep / 2, X(i % 7) + ColStep / 2, FirstRowY - i / 7 * RowStep + RowStep / 2);
+    }
+    public Bounds AllBounds => Area(X(0) - ColStep / 2, FirstRowY - 5 * RowStep - RowStep / 2, X(6) + ColStep / 2, TitleY + 0.06f);
+    Bounds Area(float x0, float y0, float x1, float y1)
+    {
+        var b = new Bounds(grid.TransformPoint(new Vector3(x0, y0, 0)), Vector3.zero);
+        b.Encapsulate(grid.TransformPoint(new Vector3(x1, y1, 0)));
+        return b;
+    }
+
     static float X(int col) => (col - 3) * ColStep;
 
     static Color ColColor(int col) =>

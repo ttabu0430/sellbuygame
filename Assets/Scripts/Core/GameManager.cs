@@ -132,8 +132,8 @@ public class GameManager : MonoBehaviour
     // - 제작·강화·합성·외출·도박도 시간이 듦 (SpendTime). 밤에 무기를 끝없이 만들 수 없게
     public const int OpenTime = 9 * 60, CloseTime = 17 * 60, Midnight = 24 * 60;
     public static string CloseHourText => $"오후 {CloseTime / 60 - 12}시"; // 마감 시각 (안내 글에 씀)
-    public const float MinutesPerSecond = 2.5f;
-    public const int MinutesPerCustomer = 5; // 10이었는데, 느긋하게 하면 손님이 하루 8명도 안 돼 빚만 늘어서 줄임
+    public const float MinutesPerSecond = 1.2f; // 2.5였는데, 살펴보고 흥정하며 천천히 하면 손님이 하루 네댓 명뿐이라 임대료를 못 벌었음
+    public const int MinutesPerCustomer = 24; // 시계가 느려진 만큼 늘림: 빨리 하는 사람과 천천히 하는 사람의 하루 손님 수 차이를 줄임 (12명 / 7명)
     public int clock = OpenTime;
     float clockAcc;
     public bool AfterHours => clock >= CloseTime;
@@ -213,7 +213,7 @@ public class GameManager : MonoBehaviour
     public void Learn(string place) { if (!Knows(place)) knownPlaces.Add(place); }
 
     // 가게를 닫은 뒤 할 일 (침실이 없으면 카운터에서 하루를 마침)
-    public static string NightHint => Features.Bedroom ? "이제 밤이에요" : "카운터에서 E를 누르면 하루를 마쳐요";
+    public static string NightHint => Features.Bedroom ? "이제 밤이에요" : "카운터에서 하루를 마칠 수 있어요";
 
     public void StartNight()
     {
@@ -455,48 +455,49 @@ public class GameManager : MonoBehaviour
     [System.NonSerialized] public List<ItemRecipe> chess = ChessShelf.Pieces();
     [System.NonSerialized] public List<string> chessPlaced = new List<string>(); // 체스판에 올린 말 이름
 
+    // 값은 모두 은화 8부터: 더 싸면 손님이 은화 1~2에 팔러 와서 흥정할 틈이 없음 (손님이 부르는 값도 Customer.MinAsk부터)
     // 생필품 37종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>
     {
-        G("호밀빵",      "음식",     2,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
-        G("소금 주머니", "재료",     6, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
-        G("치즈 덩이",   "음식",     4,  1, 1, PrimitiveType.Cylinder, new Color(0.98f, 0.82f, 0.35f)),
-        G("와인",        "음식",     9, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
-        G("양초 묶음",   "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.96f, 0.93f, 0.8f)),
-        G("등불",        "생활용품", 7, 1, 2, PrimitiveType.Cube,     new Color(0.95f, 0.7f, 0.25f)),
-        G("무쇠 냄비",   "생활용품", 8, 2, 2, PrimitiveType.Cylinder, new Color(0.25f, 0.25f, 0.27f)),
-        G("밧줄",        "생활용품", 3,  1, 1, PrimitiveType.Cylinder, new Color(0.7f, 0.58f, 0.38f)),
-        G("양털 담요",   "옷·천",    7, 2, 2, PrimitiveType.Cube,     new Color(0.92f, 0.9f, 0.84f)),
-        G("리넨 천",     "옷·천",    5, 1, 2, PrimitiveType.Cube,     new Color(0.85f, 0.8f, 0.68f)),
-        G("가죽 장화",   "옷·천",    8, 1, 2, PrimitiveType.Cube,     new Color(0.42f, 0.27f, 0.16f)),
-        G("여행용 망토", "옷·천",    9, 2, 2, PrimitiveType.Cube,     new Color(0.2f, 0.35f, 0.25f)),
-        G("도끼",        "도구",     6, 1, 3, PrimitiveType.Cube,     new Color(0.5f, 0.45f, 0.4f)),
-        G("낫",          "도구",     5, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
-        G("바늘과 실",   "도구",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
-        G("부싯돌",      "도구",     3,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
+        G("호밀빵",      "음식",     8,  1, 1, PrimitiveType.Capsule,  new Color(0.6f, 0.42f, 0.25f)),
+        G("소금 주머니", "재료",     11, 1, 1, PrimitiveType.Sphere,   new Color(0.95f, 0.95f, 0.92f)),
+        G("치즈 덩이",   "음식",     10,  1, 1, PrimitiveType.Cylinder, new Color(0.98f, 0.82f, 0.35f)),
+        G("와인",        "음식",     13, 1, 2, PrimitiveType.Cylinder, new Color(0.45f, 0.08f, 0.15f)),
+        G("양초 묶음",   "생활용품", 10,  1, 1, PrimitiveType.Cylinder, new Color(0.96f, 0.93f, 0.8f)),
+        G("등불",        "생활용품", 12, 1, 2, PrimitiveType.Cube,     new Color(0.95f, 0.7f, 0.25f)),
+        G("무쇠 냄비",   "생활용품", 12, 2, 2, PrimitiveType.Cylinder, new Color(0.25f, 0.25f, 0.27f)),
+        G("밧줄",        "생활용품", 9,  1, 1, PrimitiveType.Cylinder, new Color(0.7f, 0.58f, 0.38f)),
+        G("양털 담요",   "옷·천",    12, 2, 2, PrimitiveType.Cube,     new Color(0.92f, 0.9f, 0.84f)),
+        G("리넨 천",     "옷·천",    10, 1, 2, PrimitiveType.Cube,     new Color(0.85f, 0.8f, 0.68f)),
+        G("가죽 장화",   "옷·천",    12, 1, 2, PrimitiveType.Cube,     new Color(0.42f, 0.27f, 0.16f)),
+        G("여행용 망토", "옷·천",    13, 2, 2, PrimitiveType.Cube,     new Color(0.2f, 0.35f, 0.25f)),
+        G("도끼",        "도구",     11, 1, 3, PrimitiveType.Cube,     new Color(0.5f, 0.45f, 0.4f)),
+        G("낫",          "도구",     10, 1, 2, PrimitiveType.Capsule,  new Color(0.6f, 0.6f, 0.62f)),
+        G("바늘과 실",   "도구",     8,  1, 1, PrimitiveType.Sphere,   new Color(0.8f, 0.8f, 0.85f)),
+        G("부싯돌",      "도구",     9,  1, 1, PrimitiveType.Sphere,   new Color(0.3f, 0.3f, 0.32f)),
         // 2026-12-22 추가
-        G("기름",        "생활용품", 4,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
-        G("장작 묶음",   "생활용품", 3,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
-        G("털가죽",      "옷·천",    9, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
-        G("훈제 고기",   "음식",     5, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
-        G("말린 생선",   "음식",     4,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
+        G("기름",        "생활용품", 10,  1, 1, PrimitiveType.Cylinder, new Color(0.75f, 0.6f, 0.2f)),
+        G("장작 묶음",   "생활용품", 9,  2, 1, PrimitiveType.Cylinder, new Color(0.5f, 0.35f, 0.2f)),
+        G("털가죽",      "옷·천",    13, 2, 2, PrimitiveType.Cube,     new Color(0.55f, 0.42f, 0.3f)),
+        G("훈제 고기",   "음식",     10, 1, 1, PrimitiveType.Capsule,  new Color(0.55f, 0.25f, 0.2f)),
+        G("말린 생선",   "음식",     10,  1, 1, PrimitiveType.Capsule,  new Color(0.7f, 0.65f, 0.5f)),
         // 2026-12-24 추가: 모델은 아직 없어서 색칠한 도형으로 보임 (ItemVisual.Models)
-        G("소금",        "재료",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.98f, 1f)),
-        G("후추",        "재료",     3,  1, 1, PrimitiveType.Sphere,   new Color(0.5f, 0.48f, 0.45f)),
-        G("후추통",      "재료",     9,  1, 1, PrimitiveType.Cylinder, new Color(0.62f, 0.38f, 0.2f)),
-        G("치즈 조각",   "음식",     2,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.78f, 0.25f)),
-        G("말린 고기",   "음식",     4,  1, 1, PrimitiveType.Capsule,  new Color(0.45f, 0.17f, 0.13f)),
-        G("설탕",        "재료",     9,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.93f, 0.9f)),
-        G("밀가루",      "재료",     3,  1, 2, PrimitiveType.Capsule,  new Color(0.9f, 0.82f, 0.65f)),
-        G("꿀",          "재료",     7,  1, 1, PrimitiveType.Cylinder, new Color(1f, 0.6f, 0.1f)),
-        G("사과",        "음식",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.85f, 0.15f, 0.12f)),
-        G("사과주",      "음식",     3,  1, 2, PrimitiveType.Cylinder, new Color(0.95f, 0.72f, 0.2f)),
-        G("럼주",        "음식",     6,  1, 2, PrimitiveType.Cylinder, new Color(0.75f, 0.35f, 0.1f)),
-        G("우유",        "음식",     2,  1, 1, PrimitiveType.Cylinder, new Color(0.95f, 0.97f, 1f)),
-        G("보드카",      "음식",     7,  1, 2, PrimitiveType.Cylinder, new Color(0.6f, 0.8f, 0.9f)),
-        G("고급 와인",   "음식",     15, 1, 2, PrimitiveType.Cylinder, new Color(0.65f, 0.1f, 0.3f)),
-        G("달걀",        "음식",     2,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.9f, 0.78f)),
-        G("버터",        "재료",     3,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.92f, 0.5f)),
+        G("소금",        "재료",     8,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.98f, 1f)),
+        G("후추",        "재료",     9,  1, 1, PrimitiveType.Sphere,   new Color(0.5f, 0.48f, 0.45f)),
+        G("후추통",      "재료",     13,  1, 1, PrimitiveType.Cylinder, new Color(0.62f, 0.38f, 0.2f)),
+        G("치즈 조각",   "음식",     8,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.78f, 0.25f)),
+        G("말린 고기",   "음식",     10,  1, 1, PrimitiveType.Capsule,  new Color(0.45f, 0.17f, 0.13f)),
+        G("설탕",        "재료",     13,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.93f, 0.9f)),
+        G("밀가루",      "재료",     9,  1, 2, PrimitiveType.Capsule,  new Color(0.9f, 0.82f, 0.65f)),
+        G("꿀",          "재료",     12,  1, 1, PrimitiveType.Cylinder, new Color(1f, 0.6f, 0.1f)),
+        G("사과",        "음식",     8,  1, 1, PrimitiveType.Sphere,   new Color(0.85f, 0.15f, 0.12f)),
+        G("사과주",      "음식",     9,  1, 2, PrimitiveType.Cylinder, new Color(0.95f, 0.72f, 0.2f)),
+        G("럼주",        "음식",     11,  1, 2, PrimitiveType.Cylinder, new Color(0.75f, 0.35f, 0.1f)),
+        G("우유",        "음식",     8,  1, 1, PrimitiveType.Cylinder, new Color(0.95f, 0.97f, 1f)),
+        G("보드카",      "음식",     12,  1, 2, PrimitiveType.Cylinder, new Color(0.6f, 0.8f, 0.9f)),
+        G("고급 와인",   "음식",     17, 1, 2, PrimitiveType.Cylinder, new Color(0.65f, 0.1f, 0.3f)),
+        G("달걀",        "음식",     8,  1, 1, PrimitiveType.Sphere,   new Color(0.98f, 0.9f, 0.78f)),
+        G("버터",        "재료",     9,  1, 1, PrimitiveType.Cube,     new Color(1f, 0.92f, 0.5f)),
     };
     public static readonly string[] GoodsGroups = { "음식", "재료", "생활용품", "옷·천", "도구" };
 
@@ -525,7 +526,7 @@ public class GameManager : MonoBehaviour
     // 새 게임 시작 물건: 첫 손님부터 팔거나 만들 게 있도록
     public void GiveStartingKit()
     {
-        // 가방에는 모험가 시절 쓰던 물건(검은 첫 손님이 사 감), 가판대에는 드워프가 남긴 물건
+        // 가방에는 모험가 시절 쓰던 물건(검은 첫 손님이 사 감), 가판대에는 조수가 들여놓은 물건
         var first = weapons.Find(w => w.name == FirstDaysGuide.FirstWant) ?? goods.Find(g => g.name == FirstDaysGuide.FirstWant);
         AddItem(new Item(first) { cost = 0, look = 1 }); // 1 = 곧은 날에 일자 막이인 평범한 검 (WeaponLooks의 Knight)
         AddItem(new Item(goods.Find(g => g.name == "등불")) { cost = 0 });

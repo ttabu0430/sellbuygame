@@ -125,6 +125,16 @@ public static class WeaponLooks
         i.markSeed = Random.Range(1, int.MaxValue);
     }
 
+    // 둘째 날 수업용: marks 가운데 하나가 한눈에 보일 만큼 뚜렷하게 난 나쁜 무기
+    public static void SetPlainFlaw(Item i, params string[] marks)
+    {
+        for (int k = 0; k < 500; k++)
+        {
+            SetTrace(i, -1);
+            if (System.Array.IndexOf(marks, i.mark) >= 0 && WeaponMarks.Degree(i.markSeed) == 0) return;
+        }
+    }
+
     public static string Clue(Item i)
     {
         if (string.IsNullOrEmpty(i.mark)) return "흔히 보는 평범한 물건이에요";

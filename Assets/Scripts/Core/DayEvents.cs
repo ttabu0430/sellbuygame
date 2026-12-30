@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 중반 사건: 5일차부터 아침마다 15% 확률로 하나 (일주일에 한 번쯤). 같은 사건은 연달아 안 나옴
+// 중반 사건: 5일차부터 아침마다 35% 확률로 하나 (일주일에 두세 번). 같은 사건은 연달아 안 나옴. 도둑은 다른 사건의 절반보다 드묾
 // - 축제: 그날 하루 사러 온 손님이 20% 더 비싸게 삼
 // - 도둑: 밤사이 가방의 싼 물건 하나 또는 돈 일부를 훔쳐 감. 신뢰가 60 이상이면 경비가, 자물쇠가 있으면 자물쇠가 막아 줌
 // - 귀한 손님: 오후 1시(NobleFrom)가 지난 뒤 첫 손님(인물·전당·진열품 손님 말고)이 귀족으로 와서 비싼 물건을 시세의 180~220%에 삼
@@ -10,7 +10,8 @@ public static class DayEvents
 {
     public const int None = 0, Festival = 1, Thief = 2, Noble = 3, Caravan = 4;
     public const int FromDay = 5;
-    public const float Chance = 0.15f;
+    public const float Chance = 0.35f;
+    const float ThiefSkip = 0.6f; // 도둑이 뽑혀도 이 확률로 다른 사건으로 바꿈 (특별한 날이 잦아져도 도둑은 예전만큼만)
     public const float FestivalMul = 1.2f;
     public const float CaravanMul = 0.8f;
     public const int GuardTrust = 60;
@@ -32,7 +33,7 @@ public static class DayEvents
     {
         if (gm.day < FromDay || Random.value >= Chance) return null;
         int kind;
-        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind); // 지난 사건 말고 셋 중 하나
+        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind || (kind == Thief && Random.value < ThiefSkip)); // 지난 사건 말고 셋 중 하나
         gm.eventDay = gm.day;
         gm.eventKind = kind;
         gm.eventUsed = 0;

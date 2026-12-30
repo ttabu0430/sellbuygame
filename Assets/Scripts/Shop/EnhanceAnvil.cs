@@ -163,7 +163,7 @@ public class EnhanceAnvil : Interactable
         else if (destroy)
         {
             gm.ShowMessage($"와장창! {Josa.I(slot.Name)} 부서졌어요...");
-            FirstDaysGuide.React(true, "앗... 괜찮아요. 드워프님도 처음엔 자주 부수셨대요.");
+            FirstDaysGuide.React(true, "앗... 괜찮아요. 처음엔 다들 자주 부순대요.");
             Shatter(visual.transform.position, slot.recipe.color);
             slot = null;
             Refresh();

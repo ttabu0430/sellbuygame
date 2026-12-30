@@ -191,6 +191,7 @@ public class CounterGoods : MonoBehaviour
         {
             if (p == held && dragging) continue;
             DrawTag(p.screen, $"{p.lot.item.Name}\n<color=#ffd75e><b>{Money.T(p.lot.ask)}</b></color>", p == hover, tags);
+            if (p == pieces[0]) FirstDaysGuide.Mark("good", tags[^1]); // 튜토리얼 화살표: 이름표 위에서 가리킴
         }
         UIScale.Reset();
     }

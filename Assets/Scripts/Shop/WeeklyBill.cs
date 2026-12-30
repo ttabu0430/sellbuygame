@@ -42,9 +42,16 @@ public class WeeklyBill : MonoBehaviour
         if (gm.day == 2)
         {
             if (!FirstDaysGuide.Done(gm))
-                FirstDaysGuide.Say("좋은 아침이에요, 사장님! 잘 주무셨어요?\n문 열기 전에, 어제 못 한 돈 얘기를 마저 할게요.",
-                    $"임대료 {Money.Say(Rent)}는 첫 번째를 낸 뒤에도 3주마다 월요일 아침에 내요.\n첫 임대료 전날엔 제가 다시 알려 드릴게요.",
+            {
+                var cal = FindAnyObjectByType<Calendar>();
+                System.Func<int, Bounds?> spot = p => cal == null ? (Bounds?)null : p == 1 ? cal.DayBounds(FirstPayDay) : p == 2 ? cal.DayBounds(NextTaxDay(2)) : cal.AllBounds;
+                FirstDaysGuide.SayLook(spot, "좋은 아침이에요, 사장님! 잘 주무셨어요?\n문 열기 전에, 달력을 보면서 돈 나갈 날을 알려 드릴게요.",
+                    $"여기 {Calendar.StartMonth}월 {FirstPayDay}일이 첫 임대료 날이에요.\n임대료 {Money.Say(Rent)}는 그 뒤로도 3주마다 월요일 아침에 내요.\n전날엔 제가 다시 알려 드릴게요.",
                     $"그리고 달마다 마지막 날엔 그달 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%를 세금으로 내요.\n첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이니까 조금씩 모아 두면 걱정 없어요!");
+                FirstDaysGuide.SayLook(_ => EmptyBottles.CrateBounds, "아, 달력 밑에 있는 이 빈 상자는요,\n손님이 마시고 두고 간 빈 병을 모아 두는 상자예요.",
+                    $"카운터에 빈 병이 보이면 주워 두세요. 여기에 차곡차곡 쌓여요.\n토요일마다 빈 병을 사 가는 상인이 와서 한 병에 {Money.Say(EmptyBottles.PricePer)}씩 쳐 줘요!");
+                if (!gm.stats.hintDisplay && !gm.stats.displayed && DisplayStand.All.Count > 0) { gm.stats.hintDisplay = true; FirstDaysGuide.SayDisplay("그리고 오늘은 진열대를 써 볼까요?"); }
+            }
             else
                 Show($"<b>알림</b>\n\n임대료: {Calendar.DateString(FirstPayDay)}부터 3주마다 월요일 아침\n" +
                      $"한 번에 {Money.T(Rent)}\n\n" +

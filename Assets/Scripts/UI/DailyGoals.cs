@@ -1,11 +1,11 @@
 using UnityEngine;
 
 // 오늘 목표 하나를 왼쪽 위에 보여 줌
-// 2일: 물건 3개 팔기 / 3일: 진열대에 물건 올리기 (만들기를 켜면 무기를 만들어 팔기) / 4일부터: 다음 임대료 모으기 (첫 임대료 뒤에도 계속)
+// 2일: 진열대에 물건 올리기 / 3일: 물건 3개 팔기 (만들기를 켜면 무기를 만들어 팔기) / 4일부터: 다음 임대료 모으기 (첫 임대료 뒤에도 계속)
 // 이루면 한 번 알려 줌 (보상 없음. 임대료 목표는 여러 날 이어지므로 임대료마다 한 번만). 1일은 튜토리얼이 할 일을 알려 주므로 없음
 public static class DailyGoals
 {
-    public const int DaySellGoal = 3; // 2일 목표: 팔 물건 수 (남긴 돈으로 재면 물건을 사 둘수록 목표에서 멀어져서 바꿈)
+    public const int DaySellGoal = 3; // 3일 목표 (진열대가 없으면 2일): 팔 물건 수 (남긴 돈으로 재면 물건을 사 둘수록 목표에서 멀어져서 바꿈)
     static int doneDay;                  // 목표를 이뤘다고 알린 날
 
     // 다음 임대료 날과 그날 낼 돈 (임대료 + 밀린 빚. 세금은 달마다 따로 냄)
@@ -16,12 +16,12 @@ public static class DailyGoals
     static (string text, bool done)? Goal(GameManager gm)
     {
         if (gm.day < 2) return null;
-        if (gm.day == 2)
+        bool stand = !Features.Craft && DisplayStand.All.Count > 0;
+        if (gm.day == FirstDaysGuide.DisplayDay && stand) return ("진열대에 물건 올려 두기", gm.stats.displayed);
+        if (gm.day == 2 || (gm.day == 3 && stand))
         {
             return ($"손님에게 물건 {DaySellGoal}개 팔기 (지금 {gm.daySold}개)", gm.daySold >= DaySellGoal);
         }
-        if (gm.day == FirstDaysGuide.DisplayDay && !Features.Craft && DisplayStand.All.Count > 0)
-            return ("진열대에 물건 올려 두기", gm.stats.displayed);
         if (gm.day == 3 && Features.Craft)
         {
             bool crafted = gm.stats.crafted > gm.dayCraftBase, sold = gm.dayWeaponSold > 0;

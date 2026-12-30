@@ -78,7 +78,9 @@ public class SellCounter : Interactable
     public int Wholesale(Item item) => item.fake ? 1 : Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * wholesaleRate));
 
     // 영업 중이 아닐 때는 E로 가게를 엶. 영업 중 거래는 TradePanel의 버튼으로 함
-    public override string GetPrompt() => GM.night ? (Features.Bedroom ? "카운터 (밤에는 영업하지 않아요)" : "[E] 하루 정산 보고 다음 날로") : "[E] 가게 열기 (영업 시작)";
+    // 뒷문으로 나가 창밖에서 카운터를 보고 있음: 밖에서는 못 씀
+    bool Outside => !TradePanel.IsOpen && Camera.main != null && Camera.main.transform.position.x > transform.position.x;
+    public override string GetPrompt() => Outside ? "" : GM.night ? (Features.Bedroom ? "카운터 (밤에는 영업하지 않아요)" : "[E] 하루 정산 보고 다음 날로") : "[E] 가게 열기 (영업 시작)";
 
     // 손님 설명 (거래 패널에 표시)
     // 거래 패널 맨 위 한 줄 (아이템 이름은 눈에 띄는 색)
@@ -163,6 +165,7 @@ public class SellCounter : Interactable
 
     public override void Interact()
     {
+        if (Outside) return;
         if (!TradePanel.IsOpen)
         {
             if (GM.night && !Features.Bedroom) Bed.OpenHere();
@@ -261,7 +264,7 @@ public class SellCounter : Interactable
                     // 조수의 한마디: 시세보다 비싸게·싸게 팔았는가
                     if (pay >= held.SellPrice * 1.25f)
                     {
-                        if (c.haggled) FirstDaysGuide.React(false, "와, 사장님 흥정 잘하시네요!", "그 값에 팔다니, 대단해요!", "드워프님보다 장사 잘하시는데요?");
+                        if (c.haggled) FirstDaysGuide.React(false, "와, 사장님 흥정 잘하시네요!", "그 값에 팔다니, 대단해요!", "이제 진짜 장사꾼 같으세요!");
                         else FirstDaysGuide.React(false, "손님이 후하게 쳐 주셨네요!", "좋은 값에 파셨어요!"); // 흥정 없이 손님이 원래 비싸게 쳐 준 것
                     }
                     else if (pay < held.SellPrice * 0.9f) FirstDaysGuide.React(false, "조금 싸게 파신 것 같지만... 괜찮아요!", "다음엔 흥정을 더 해 봐요!");

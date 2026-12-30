@@ -10,12 +10,12 @@ using UnityEngine;
 // 평판 키와 가짜 조심은 처음 그 일이 생길 때 따로 알려 줌 (Hints). 거래·강화 결과엔 조수가 한마디 (React)
 // 만들기·상점 단계는 끝낼 때까지 날짜와 상관없이 이어지고, 마지막에 조수가 마무리 말을 함
 // Say로 넣은 조수의 말은 튜토리얼이 끝난 뒤에도 대화 상자로 나옴 (예: 첫 임대료 전날 알림)
-// 기본 안내가 끝나야(BasicsOver: 튜토리얼 끝 또는 3일차 지남) 도적·사기꾼(4일차~), 수집가·용사·귀족(6일차~)이 옴 (CustomerManager.Weight)
+// 기본 안내가 끝나야(BasicsOver: 튜토리얼 끝 또는 3일차 지남) 도적·경비병(5일차~), 귀족(8일차~)이 옴 (CustomerManager.Unlocked)
 public static class FirstDaysGuide
 {
     public const int LastDay = 3;   // 이날이 지나면 다른 손님들이 오기 시작 (BasicsOver)
     const int DayTwoStep = 5;       // 둘째 날 첫 단계 (강화 무기 팔기)
-    public const int DisplayDay = 3; // 진열대를 알려 주는 날 (DailyGoals의 그날 목표)
+    public const int DisplayDay = 2; // 진열대를 알려 주는 날 (아침에 WeeklyBill.OnMorning이 달력·빈 상자 다음에 말함) (DailyGoals의 그날 목표)
     const int BuyStep = 2;          // 첫날 두 번째 손님에게 사기
     const int MakeStep = 7;         // 셋째 날 첫 단계 (만들기)
 
@@ -81,16 +81,16 @@ public static class FirstDaysGuide
     // 첫날: 가게 열기 → 검 팔기 → 사기 → 밤에 모루 강화(돌려받기까지) → 잠
     // 둘째 날: 강화 무기 팔기 → 전당 / 셋째 날: 만들기 → 일반 상점 (셋째 날 목표가 '무기를 만들어 팔기')
     // C(평판)·G(제작 안내서)와 가짜 조심은 그 일이 처음 생길 때 조수가 따로 알려 줌 (Hints)
-    static readonly string[] ShopTalk = { "여기가 이제 사장님 가게예요!\n모험하실 때 쓰던 물건은 인벤토리(Tab/I)에 잘 챙겨 뒀어요.", $"우리 첫 목표는 임대료예요!\n{Calendar.StartMonth}월 {WeeklyBill.FirstPayDay}일 아침까지 {Money.Say(WeeklyBill.Rent)}를 모아야 해요.\n모자란 돈은 빚으로 남고 이자까지 붙으니 조심하세요.", "어, 벌써 손님이 와 계시네요!\n카운터로 가서 E를 눌러 문을 열어 주세요." };
+    static readonly string[] ShopTalk = { "여기가 이제 사장님 가게예요!\n모험하실 때 쓰던 물건은 가방에 잘 챙겨 뒀어요.", $"우리 첫 목표는 임대료예요!\n{Calendar.StartMonth}월 {WeeklyBill.FirstPayDay}일 아침까지 {Money.Say(WeeklyBill.Rent)}를 모아야 해요.\n모자란 돈은 빚으로 남고 이자까지 붙으니 조심하세요.", "어, 벌써 손님이 와 계시네요!\n카운터로 가서 문을 열어 주세요." };
     static readonly Step[] Steps =
     {
         new Step { // 0
             talk = Features.Opening ? ShopTalk : new[] { $"안녕하세요, 사장님! 기다리고 있었어요.\n저는 여기서 지내며 가게 일을 돕는 {AssistantName}예요.", ShopTalk[0], ShopTalk[1], ShopTalk[2] }, // 오프닝을 뺐으면 조수가 여기서 인사 // 시작 검·활이 어디서 났는지. 첫 손님(숙련 모험가)은 오프닝 뒤 이미 카운터 앞에 와 있음 (OpeningCutscene.StartFirstDay)
-            goal = g => "카운터에서 E를 눌러 가게 열기",
+            goal = g => "카운터로 가서 가게 문 열기",
             target = g => World<SellCounter>(),
             done = g => g.stats.openedShop },
         new Step { // 1
-            talk = new[] { Guest + "저기... 어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "모험에 들고 갈 검이 하나 필요하던 참이오." : "산을 넘을 때 두를 망토가 하나 필요하던 참이오."), $"와, 사장님 그렇게 유명한 분이셨어요?\n마침 {Josa.I(FirstWantShort)} 하나 있어서 카운터에 올려 뒀어요.", "값도 괜찮게 쳐 주시네요. '거래한다'를 눌러 팔아 보세요!\n물건을 손님에게 끌어다 놓아도 돼요." },
+            talk = new[] { Guest + "저기... 어? 당신... 그 유명한 모험가 아니오? 가게를 차렸다니!\n마침 잘됐소. " + (Features.Weapons ? "모험에 들고 갈 검이 하나 필요하던 참이오." : "산을 넘을 때 두를 망토가 하나 필요하던 참이오."), $"와, 사장님 그렇게 유명한 분이셨어요?\n마침 {Josa.I(FirstWantShort)} 하나 있어서 카운터에 올려 뒀어요.", "값도 괜찮게 쳐 주시네요. 이대로 거래해 보세요!\n물건을 손님에게 끌어다 건네도 돼요." },
             goal = g => $"'거래한다'를 눌러 {FirstWantShort} 팔기",
             target = g => Ui("trade"),
             item = IsFirstWant,
@@ -98,22 +98,23 @@ public static class FirstDaysGuide
             done = g => g.stats.counterSold > 0 || g.firstDayStep >= 2 || ClosedToday(g) }, // 첫 손님을 돌려보냈으면 다음 손님이 올 때 넘어감. 못 팔고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 2
             // 값 깎기는 물건을 가져온 다음에 이어서 (BuyLesson), 가게 닫는 법은 하나 사고 나서 (Tick)
-            talkNow = g => new[] { (g.stats.counterSold > 0 ? "첫 손님이 기분 좋게 가셨어요!\n" : "괜찮아요, 손님은 또 오시니까요!\n") + "이번 분은 물건을 팔러 오셨나 봐요.", "이렇게 싸게 사 뒀다가 비싸게 파는 게 우리 장사예요.\n우선 '거래한다'를 눌러 무슨 물건인지 받아 볼까요?" },
-            goal = g => AtCounter == null || AtCounter.role != CustomerRole.Seller ? "물건을 팔러 온 손님에게 하나 사 보기" : NotTaken ? "'거래한다'를 눌러 손님 물건을 앞으로 가져오기" : "'거래한다'를 눌러 물건 사기",
+            talkNow = g => new[] { (g.stats.counterSold > 0 ? "첫 손님이 기분 좋게 가셨어요!\n" : "괜찮아요, 손님은 또 오시니까요!\n") + "이번 분은 물건을 팔러 오셨나 봐요.", "이렇게 싸게 사 뒀다가 비싸게 파는 게 우리 장사예요.\n우선 무슨 물건인지 가까이서 볼까요?", "손님 앞에 물건이 놓여 있죠?\n클릭하거나, 잡아서 사장님 앞으로 끌어오면 돼요.\n'거래한다'를 눌러도 가져올 수 있어요." },
+            goal = g => AtCounter == null || AtCounter.role != CustomerRole.Seller ? "물건을 팔러 온 손님에게 하나 사 보기" : NotTaken ? "손님 앞의 물건을 클릭하거나 내 앞으로 끌어오기"
+                      : lookStep == 1 ? "앞에 놓인 물건을 클릭해서 가까이 들어 보기" : lookStep == 2 ? "물건을 잡고 끌어서 앞뒤로 돌려 보기" : lookStep == 3 ? "물건 옆 빈 곳을 클릭해서 내려놓기" : "'거래한다'를 눌러 물건 사기",
             guest = true,
             ready = g => AtCounter != null && AtCounter.role == CustomerRole.Seller,
-            target = g => AtCounter != null && AtCounter.role == CustomerRole.Seller ? Ui("trade") : default,
+            target = g => AtCounter == null || AtCounter.role != CustomerRole.Seller ? default : NotTaken ? Ui("good") : lookStep == 1 ? Ui("offer") : lookStep == 2 || lookStep == 3 ? default : Ui("trade"),
             done = g => g.stats.counterBought > 0 || ClosedToday(g) }, // 안 사고 영업을 마쳐도 강화 안내로 넘어감
         new Step { // 3 (강화하고 인벤토리로 돌려받기까지) 장사를 마치면 조수가 말을 꺼내며 모루로 이끎
             off = !Features.Enhance,
             // 모루 화면에서는 할 때마다 조수가 이어서 설명함: 모루를 열면 → 활을 올리면 → 첫 망치질 결과 (AnvilLesson·Struck)
-            talk = new[] { "오늘 장사 수고하셨어요, 사장님!\n첫날치고 아주 훌륭했어요.", "참, 가방에 남은 그 활 말인데요...\n그대로 팔기엔 좀 아깝지 않아요?", "무기는 모루에서 두드려 강화할 수 있어요.\n강화한 무기는 훨씬 비싸게 팔려요!", "제가 옆에서 알려 드릴게요.\n저기 모루로 가서 E를 눌러 보세요." },
+            talk = new[] { "오늘 장사 수고하셨어요, 사장님!\n첫날치고 아주 훌륭했어요.", "참, 가방에 남은 그 활 말인데요...\n그대로 팔기엔 좀 아깝지 않아요?", "무기는 모루에서 두드려 강화할 수 있어요.\n강화한 무기는 훨씬 비싸게 팔려요!", "제가 옆에서 알려 드릴게요.\n저기 모루로 가 볼까요?" },
             ready = g => !TradePanel.IsOpen,
             item = i => i.recipe.name == "활" && i.level == 0 && !i.fake,
             goal = g => TradePanel.IsOpen ? "장사를 마치면 모루에서 활 강화 (일찍 닫아도 돼요)"
-                      : g.stats.maxEnhance > 0 ? (AnvilPanel.IsOpen ? "'무기 회수'를 눌러 활을 인벤토리로 돌려받기" : "모루에서 E를 눌러 강화한 무기 돌려받기")
+                      : g.stats.maxEnhance > 0 ? (AnvilPanel.IsOpen ? "'무기 회수'를 눌러 활을 인벤토리로 돌려받기" : "모루에서 강화한 무기 돌려받기")
                       : NoWeaponToEnhance(g) ? "작업대에서 무기를 만들어 모루에서 강화하기"
-                      : !AnvilPanel.IsOpen ? "모루로 가서 E를 눌러 모루 쓰기"
+                      : !AnvilPanel.IsOpen ? "모루로 가기"
                       : OnAnvil() == null ? "인벤토리의 활을 끌어다 모루 위에 놓기"
                       : "모루를 클릭하거나 '망치로 내려치기'를 눌러 +1로 강화하기",
             target = g => TradePanel.IsOpen ? default
@@ -121,15 +122,15 @@ public static class FirstDaysGuide
                         : NoWeaponToEnhance(g) ? World<Workbench>() : World<EnhanceAnvil>(),
             done = g => g.stats.maxEnhance > 0 && OnAnvil() == null && g.bag.Exists(i => i.recipe.type == ItemType.Weapon && i.level > 0) },
         new Step { // 4
-            talkNow = g => new[] { Features.Enhance ? "잘하셨어요! 내일 무기를 찾는 손님이 오면\n그 활을 내밀어 보세요. 값을 더 쳐 줄 거예요." : "오늘 장사 수고하셨어요, 사장님!\n" + (g.stats.counterSold > 0 && g.stats.counterBought > 0 ? "첫날인데 팔기도 하고 사기도 하고, 아주 잘하셨어요." : g.stats.counterSold + g.stats.counterBought > 0 ? "첫날에 거래까지 하셨으니 시작이 좋아요." : "첫날이라 낯설죠? 내일은 더 잘될 거예요."), Features.Bedroom ? "이제 푹 쉬세요. 밤 12시 전에 침대에서 주무시면\n하루 정산을 보고 다음 날로 넘어가요." : "카운터에서 E를 누르면 오늘 번 돈을 정리하고\n하루를 마칠 수 있어요.", "혹시 나중에 빚이 생기면, 그때도 거기서 미리 갚을 수 있어요.\n두 번 연속으로 크게 밀리면 제일 비싼 물건을 가져가 버리니까\n빚은 틈틈이 갚아 두세요. 그럼 내일도 힘내요!" },
+            talkNow = g => new[] { Features.Enhance ? "잘하셨어요! 내일 무기를 찾는 손님이 오면\n그 활을 내밀어 보세요. 값을 더 쳐 줄 거예요." : "오늘 장사 수고하셨어요, 사장님!\n" + (g.stats.counterSold > 0 && g.stats.counterBought > 0 ? "첫날인데 팔기도 하고 사기도 하고, 아주 잘하셨어요." : g.stats.counterSold + g.stats.counterBought > 0 ? "첫날에 거래까지 하셨으니 시작이 좋아요." : "첫날이라 낯설죠? 내일은 더 잘될 거예요."), Features.Bedroom ? "이제 푹 쉬세요. 밤 12시 전에 침대에서 주무시면\n하루 정산을 보고 다음 날로 넘어가요." : "카운터로 가시면 오늘 번 돈을 정리하고\n하루를 마칠 수 있어요.", "혹시 나중에 빚이 생기면, 그때도 거기서 미리 갚을 수 있어요.\n두 번 연속으로 크게 밀리면 제일 비싼 물건을 가져가 버리니까\n빚은 틈틈이 갚아 두세요. 그럼 내일도 힘내요!" },
             ready = g => !TradePanel.IsOpen,
-            goal = g => TradePanel.IsOpen ? "" : Features.Bedroom ? "침대에서 자기" : "카운터에서 E를 눌러 하루 마치기",
+            goal = g => TradePanel.IsOpen ? "" : Features.Bedroom ? "침대에서 자기" : "카운터로 가서 하루 마치기",
             target = g => TradePanel.IsOpen ? default : !Features.Bedroom ? World<SellCounter>() : InShop ? World<Bed>() : NearestDoor(),
             done = g => g.day > 1 },
         new Step { // 5 (DayTwoStep)
             off = !Features.Enhance,
             talk = new[] { "오늘은 무기를 찾는 손님이 와요.\n어젯밤 강화한 무기를 내밀어서\n강화한 만큼 받아 내 보세요!" },
-            goal = g => !TradePanel.IsOpen ? "카운터에서 E를 눌러 가게 열기" : "강화한 무기를 내밀어 팔기",
+            goal = g => !TradePanel.IsOpen ? "카운터로 가서 가게 문 열기" : "강화한 무기를 내밀어 팔기",
             target = g => !TradePanel.IsOpen ? World<SellCounter>() : Ui("trade"),
             item = IsEnhanced,
             done = g => g.stats.soldEnhanced || g.firstDayStep >= 5 || g.day > 2 }, // 강화 무기 손님이 그냥 갔으면 전당 손님이 올 때 넘어감
@@ -143,8 +144,8 @@ public static class FirstDaysGuide
             done = g => g.stats.pawned || (g.firstDayStep >= 5 && (Cur == null || Cur.role != CustomerRole.Pawn)) || g.day > 2 },
         new Step { // 7 (MakeStep, 셋째 날)
             off = !Features.Craft,
-            talk = new[] { "오늘은 만드는 걸 배워 볼까요?", "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?\n작업대에서 E를 눌러 하나 만들어 보세요." },
-            goal = g => "작업대에서 E를 눌러 무기 만들기",
+            talk = new[] { "오늘은 만드는 걸 배워 볼까요?", "무기 보는 눈은 있으셔도 만드는 건 처음이시죠?\n작업대에서 하나 만들어 보세요." },
+            goal = g => "작업대에서 무기 만들기",
             target = g => InShop ? World<Workbench>() : NearestDoor(),
             ready = g => g.day >= 3 && !TradePanel.IsOpen,
             done = g => talkedStep == MakeStep && g.stats.crafted > craftAtTalk },
@@ -171,24 +172,37 @@ public static class FirstDaysGuide
     // 튜토리얼 단계 말(예: 첫 장사 뒤 강화 안내)이 남아 있으면 그 말을 먼저 하고 나서
     static bool Closed => !TradePanel.IsOpen && Time.unscaledTime >= ReactUntil
         && (GameManager.Instance == null || Done(GameManager.Instance) || talkedStep == GameManager.Instance.tutorialStep);
+    // 진열대 안내 (진열대를 보여 주면서)
+    public static void SayDisplay(string first) => SayLook(_ => StandBounds, first + "\n창가 진열대로 가서 올려 둘 물건을 골라 보세요.",
+        "올려 둔 물건은 지나가던 손님이 보고 사러 들어와요.\n시세대로, 가끔은 더 비싸게도 사 가시니 비워 두면 아까워요!");
+    static Bounds? StandBounds
+    {
+        get
+        {
+            Bounds? all = null;
+            foreach (var d in DisplayStand.All) { var b = TradePanel.BoundsOf(d.gameObject); if (all == null) all = b; else { var a = all.Value; a.Encapsulate(b); all = a; } }
+            return all;
+        }
+    }
+
     static void Hints(GameManager gm)
     {
         var s = gm.stats;
         if (!s.hintRep && gm.day > 1 && Closed && (gm.trust != 30 || gm.fame != 0 || gm.shady != 0)) // 첫날 밤 인사 뒤에 끼어들지 않게 둘째 날부터
         {
             s.hintRep = true;
-            Say("우리 가게 소문이 조금씩 돌고 있대요!\nC를 누르면 사람들이 가게를 어떻게 보는지 알 수 있어요.");
+            Say("우리 가게 소문이 조금씩 돌고 있대요!\n사람들이 가게를 어떻게 보는지 평판을 한번 살펴보세요.");
         }
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {
             s.hintChess = true;
             Say("체스 말을 구하셨네요!\n가게 안쪽 벽 앞의 체스판에 올려 두면 예쁠 거예요.", $"체스 말은 모두 {gm.chess.Count}종류예요.\n팔러 온 손님이 가끔 가져오니 한번 다 모아 보세요!");
         }
-        // 셋째 날 아침: 진열대 (안 쓰면 물건이 잘 안 팔려 쌓이기만 함). 혼자 알아내 써 봤으면 넘어감. DailyGoals의 셋째 날 목표와 짝
+        // 진열대: 둘째 날 아침에 못 들었으면(튜토리얼을 건너뛰었을 때) 여기서 (안 쓰면 물건이 잘 안 팔려 쌓이기만 함). 혼자 알아내 써 봤으면 넘어감. DailyGoals의 둘째 날 목표와 짝
         if (!s.hintDisplay && gm.day >= DisplayDay && !gm.night && !TradePanel.IsOpen && DisplayStand.All.Count > 0)
         {
             s.hintDisplay = true;
-            if (!s.displayed) Say("오늘은 진열대를 써 볼까요?\n가게 안 진열대로 가서 E를 누르고, 올려 둘 물건을 고르세요.", "올려 둔 물건은 지나가던 손님이 보고 사러 들어와요.\n시세대로, 가끔은 더 비싸게도 사 가시니 비워 두면 아까워요!");
+            if (!s.displayed) SayDisplay("오늘은 진열대를 써 볼까요?");
         }
         var c = AtCounter;
         if (!s.hintPeople && c != null && !string.IsNullOrEmpty(c.character))
@@ -203,12 +217,13 @@ public static class FirstDaysGuide
             SayAt("ask", "사장님, 잠깐만요! 요즘 장물이나 가품을\n슬쩍 끼워 파는 손님이 있대요.", "미심쩍으면 '물건 살펴보기'로 직접 살펴보세요.\n돈은 안 들지만, 잘못 볼 때도 있어요.", $"꼭 확실해야 할 땐 저한테 감정을 부탁하세요.\n하루에 {SellCounter.AskPerDay}번까지는 봐 드릴 수 있어요!");
         }
         bool unknown = c != null && c.role == CustomerRole.Seller && c.offer != null && c.offer.qualityHidden; // 상태를 모르는 물건이 앞에 있음
-        if (!s.hintWeapon && unknown && c.offer.recipe.type == ItemType.Weapon)
+        if (!s.hintWeapon && unknown && !Looking && c.offer.recipe.type == ItemType.Weapon)
         {
             s.hintWeapon = true;
-            Say("무기는 사기 전에 상태를 꼭 봐야 해요!\n무기를 클릭해 들고, 잡고 끌어서 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 마우스 휠로 가까이 보세요.\n아주 옅은 건 우클릭으로 돋보기를 들고 대 봐야 보여요.", "다 훑어봐도 아무것도 없으면 보통 무기예요.\n흠이 있으면 값을 깎고, 좋은 무기면 놓치지 마세요!");
+            if (flawStep < 5) Say("무기는 사기 전에 상태를 꼭 봐야 해요!\n무기를 클릭해 들고, 잡고 끌어서 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 더 가까이 들여다보세요.\n아주 옅은 건 돋보기를 대 봐야 보여요.", "다 훑어봐도 아무것도 없으면 보통 무기예요.\n흠이 있으면 값을 깎고, 좋은 무기면 놓치지 마세요!");
+            else Say("무기마다 흠이 있는 자리도, 뚜렷한 정도도 달라요.", "흔적이 옅으면 더 가까이 들여다보세요.\n아주 옅은 건 돋보기를 대 봐야 보여요.", "다 훑어봐도 아무것도 없으면 보통 무기예요.\n흠이 있으면 값을 깎고, 좋은 무기면 놓치지 마세요!");
         }
-        if (!s.hintQuality && unknown && c.offer.recipe.type != ItemType.Weapon)
+        if (!s.hintQuality && unknown && !Looking && c.offer.recipe.type != ItemType.Weapon)
         {
             s.hintQuality = true;
             Say("같은 물건이라도 상태에 따라 값이 달라요!\n물건을 클릭해 들고, 잡고 끌어서 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "다 보셨으면 빈 곳을 클릭하세요.\n물건을 카운터에 도로 내려놓을 수 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모르고 가져올 때가 있어요.\n잘 보면 손해를 피하고, 가끔은 횡재도 해요!");
@@ -230,17 +245,91 @@ public static class FirstDaysGuide
         }
     }
 
-    // ---- 첫날 두 번째 손님이 물건을 내려놓으면: 사는 법과 값 깎기를 이어서 설명 (한 번만)
-    static bool buyTaught;
+    // ---- 첫날 두 번째 손님: 물건을 가져오면 → 들어 보기 → 돌려 보기 → 내려놓기 → 사는 법과 값 깎기 (한 번씩)
+    // 설명을 다 안 듣고 바로 사거나 거절해도 막지 않음
+    static int lookStep; // 0 아직 안 가져옴, 1 들어 보기, 2 돌려 보기, 3 내려놓기, 4 끝
+    public static bool Looking => FlawOn || GameManager.Instance.tutorialStep == BuyStep && lookStep < 4;
     static void BuyLesson(GameManager gm)
     {
-        if (buyTaught || gm.tutorialStep != BuyStep || talkedStep != BuyStep || gm.stats.counterBought > 0) return;
+        if (lookStep >= 4 || gm.tutorialStep != BuyStep || talkedStep != BuyStep || gm.stats.counterBought > 0 || extra.Count > 0) return;
         var c = AtCounter;
         if (c == null || c.role != CustomerRole.Seller || c.offer == null) return;
-        buyTaught = true;
-        SayAt("trade", $"{Josa.Eul(c.offer.recipe.name)} 가져오셨네요!\n마음에 들면 '거래한다'를 한 번 더 눌러 사고, 아니면 Q를 눌러 거절하세요.",
+        if (lookStep == 0)
+        {
+            lookStep = 1;
+            if (!TradePanel.Inspecting) { SayAt("offer", $"{Josa.Eul(c.offer.recipe.name)} 가져오셨네요!\n사기 전에 꼼꼼히 봐야죠. 물건을 클릭해서 가까이 들어 보세요."); return; }
+        }
+        if (lookStep == 1)
+        {
+            if (!TradePanel.Inspecting) return;
+            lookStep = 2;
+            Say("이제 물건을 잡고 이리저리 끌어 보세요.\n끄는 쪽으로 돌아가니까 뒤쪽이랑 밑바닥까지 다 볼 수 있어요." + (c.offer.recipe.type == ItemType.Weapon ? "\n작은 흠은 마우스 휠을 굴려 가까이 보면 돼요." : ""));
+            return;
+        }
+        if (lookStep == 2 && TradePanel.Inspecting)
+        {
+            if (!TradePanel.LookedOver) return;
+            lookStep = 3;
+            Say("잘하셨어요! 이 물건은 멀쩡해 보이네요.\n다 보셨으면 물건 옆 빈 곳을 클릭해서 내려놓으세요.");
+            return;
+        }
+        if (TradePanel.Inspecting) return;
+        lookStep = 4;
+        SayAt("trade", "마음에 들면 '거래한다'로 사고,\n아니면 '거절'로 돌려보내셔도 돼요.",
               "비싸다 싶으면 금화·은화 위아래의 ▲▼로 값을 낮춰 불러 보세요.\n너무 많이 깎으면 손님이 화나서 가 버리니 조심하시고요!",
               "반대로 팔 때는 값을 올려 부를 수 있어요.\n흥정도 하다 보면 금방 느실 거예요!");
+    }
+
+    // ---- 둘째 날: 물건을 잘 살펴보고 사야 한다는 수업. 장사를 시작하면 한마디 → 흠 있는 검을 팔러 온 손님(Customer.flawLesson)
+    // → 가져오기 → 들고 돌려 보기 → "봐요, 상태가 이렇죠?" → 값 깎기. 그냥 사거나 거절해도 막지 않음
+    static int flawStep; // 0 시작 전, 1 손님 기다림, 2 가져오기, 3 살펴보기, 4 값 깎기, 5 끝
+    static Customer flawGuest; static Item flawItem; static int flawAsk;
+    public static bool FlawOn => flawStep >= 2 && flawStep <= 4;
+    static string FlawGoal => flawStep == 2 ? "손님 앞의 검을 클릭하거나 내 앞으로 끌어오기"
+                            : flawStep == 3 ? (TradePanel.Inspecting ? "검을 잡고 끌어서 날에 흠이 있는지 살펴보기" : "검을 클릭해서 가까이 들어 보기")
+                            : "금화·은화 아래의 ▼로 값을 낮추고 '거래한다' 누르기";
+    static void FlawLesson(GameManager gm)
+    {
+        if (flawStep >= 5 || extra.Count > 0 || (!FlawOn && (gm.day != 2 || Done(gm)))) return;
+        var c = AtCounter;
+        if (flawStep == 0)
+        {
+            if (!TradePanel.IsOpen || gm.weapons.Count == 0 || (gm.firstDayStep > 5 && (Cur == null || !Cur.flawLesson))) return;
+            flawStep = 1;
+            Say("참, 오늘부터는 물건을 잘 살펴보고 사셔야 해요!\n멀쩡해 보여도 흠이 있는 물건이 섞여 들어오거든요.");
+            return;
+        }
+        if (flawStep == 1)
+        {
+            if (c == null || !c.flawLesson || c.lots.Count == 0) return;
+            flawStep = 2;
+            flawGuest = c; flawItem = c.lots[0].item; flawAsk = c.lots[0].ask;
+            SayAt("good", "마침 검을 팔러 오셨네요.\n앞으로 가져와서 저랑 같이 살펴봐요.");
+            return;
+        }
+        if (c != flawGuest || c.lots.Count == 0) // 샀거나 돌려보냄
+        {
+            bool seen = flawStep == 4, bought = flawItem.cost > 0 && gm.AnyOwned(i => i == flawItem);
+            flawStep = 5; flawGuest = null;
+            React(true, !bought ? "잘하셨어요. 흠 있는 물건은 안 사도 돼요!"
+                      : !seen ? "앗, 흠이 있는 검이었어요! 다음엔 꼭 살펴봐요."
+                      : flawItem.cost < flawAsk ? $"{Money.Say(flawAsk - flawItem.cost)}나 깎으셨어요! 잘하셨어요."
+                      : "다음엔 흠을 찾으면 값을 깎아 보세요!");
+            return;
+        }
+        if (c.offer == null) return;
+        if (flawStep == 2)
+        {
+            flawStep = 3;
+            SayAt("offer", "가까이 들고 천천히 돌려 보세요.\n날이 상하진 않았는지 잘 살펴보시고요!");
+            return;
+        }
+        if (flawStep == 3 && !flawItem.qualityHidden)
+        {
+            flawStep = 4;
+            Say($"봐요, 검의 상태가 이렇죠?\n{GoodsQuality.Clue(flawItem)}.", $"멀쩡하면 {Money.Say(flawItem.recipe.sellPrice)}짜리지만, 이런 검은 {Money.Say(flawItem.SellPrice)}밖에 안 해요.\n그런데 {Money.Say(c.askPrice)}를 달라고 하시네요. 흠을 모르시나 봐요!");
+            SayAt("trade", $"값을 깎아 보세요!\n금화·은화 아래의 ▼를 눌러서 {Money.Say(flawItem.SellPrice)}보다 싸게 불러 보는 거예요.");
+        }
     }
 
     // ---- 손님이 떠나 카운터가 빈 사이에 하는 말: 첫 거래 뒤 도매 처분, 처음 하나를 산 뒤 가판대와 가게 닫기
@@ -262,7 +351,7 @@ public static class FirstDaysGuide
         else if (!gm.stats.hintWholesale && gm.stats.trades + gm.stats.counterSold > 0 && gm.AnyOwned(_ => true))
         {
             gm.stats.hintWholesale = true;
-            if (gm.day == 1) SayAt("shelf", "가판대에 있는 건 드워프님이 남겨 두고 가신 물건이에요.\n이제 다 사장님 거니까, 찾는 손님이 있으면 파시면 돼요!");
+            if (gm.day == 1) SayAt("shelf", "가판대에 있는 건 문 열기 전에 제가 미리 들여놓은 물건이에요.\n다 사장님 거니까, 찾는 손님이 있으면 파시면 돼요!");
             SayAt("wholesale", "도무지 안 팔리는 물건은 손님이 없을 때\n'도매 처분'으로 도매상에 넘길 수도 있어요.\n시세의 절반밖에 못 받으니까 급할 때만 쓰세요!");
         }
     }
@@ -273,6 +362,7 @@ public static class FirstDaysGuide
         var c = AtCounter;
         if (!TradePanel.IsOpen || c == null || !counter.CanAsk(c)) return;
         if (!Done(gm) && talkedStep != gm.tutorialStep && (Steps[gm.tutorialStep].ready == null || Steps[gm.tutorialStep].ready(gm))) return; // 단계 말을 먼저
+        if (FlawOn || !Done(gm) && Looking && gm.stats.counterBought == 0) return; // 물건 보는 법을 배우는 동안엔 끼어들지 않음
         int bit = c.walkOffBase < 0.12f ? 1 : c.walkOffBase < 0.3f ? 2 : 4; // Customer.Temper와 같게
         if ((gm.stats.hintTemper & bit) != 0) return;
         string head = gm.stats.hintTemper == 0 ? "아, 왼쪽 아래 '손님 성향'도 같이 봐 두세요.\n" : "";
@@ -295,7 +385,7 @@ public static class FirstDaysGuide
         if (slot == null && (lesson & 1) == 0 && !NoWeaponToEnhance(gm))
         {
             lesson |= 1;
-            Say("여기가 강화 모루예요!\n드워프님이 매일 두드리던 모루죠.");
+            Say("여기가 강화 모루예요!");
             SayAt("item", "먼저 인벤토리에서 활을 끌어다\n모루 위에 올려놓으세요.");
         }
         else if (slot != null && (lesson & 2) == 0)
@@ -392,13 +482,18 @@ public static class FirstDaysGuide
     static TutorialOverlay overlay;
     static string[] pages = { "" };                            // 지금 대화 상자의 말
     static bool extraTalk;                                     // 단계 말이 아닌 따로 하는 말 (Say)
-    static readonly Queue<(string[] lines, string arrow)> extra = new Queue<(string[], string)>(); // Say로 넣은 말 (arrow: 가리킬 버튼, 없으면 null)
+    static readonly Queue<(string[] lines, string arrow, System.Func<int, Bounds?> look)> extra = new Queue<(string[], string, System.Func<int, Bounds?>)>(); // Say로 넣은 말 (arrow: 가리킬 버튼, look: 쪽마다 바라볼 가게 안 물건. 없으면 null)
 
     // 단계와 상관없이 조수가 할 말을 대화 상자로 띄움 (튜토리얼 동안. 예: 둘째 날 아침 임대료 안내)
-    public static void Say(params string[] lines) => extra.Enqueue((lines, null));
+    public static void Say(params string[] lines) => extra.Enqueue((lines, null, null));
     // 화면의 버튼(ui)을 가리키며 하는 말 (예: '진짜인지 물어보기' 버튼)
     static string extraArrow;
-    public static void SayAt(string ui, params string[] lines) => extra.Enqueue((lines, ui));
+    public static void SayAt(string ui, params string[] lines) => extra.Enqueue((lines, ui, null));
+    // 가게 안 물건을 보며 하는 말: 그 앞으로 다가가 바라보고, 그 자리만 밝게 두고 테두리를 침 (쪽 번호 → 자리)
+    static System.Func<int, Bounds?> extraLook;
+    public static void SayLook(System.Func<int, Bounds?> look, params string[] lines) => extra.Enqueue((lines, null, look));
+    public static Bounds? LookAt => Talking && extraTalk ? extraLook?.Invoke(page) : null;
+    static PlayerController player;
     public static string ExtraArrow => extraTalk ? extraArrow : null;
 
     // 새 게임·불러오기 때 (SaveSystem.Load): 앞 게임에서 하던 말을 지움. static이라 씬을 다시 열어도 남아 있음
@@ -408,10 +503,12 @@ public static class FirstDaysGuide
         talkedStep = -1;
         page = 0;
         lesson = 0;
-        buyTaught = boughtFirst = false;
+        lookStep = 0;
+        flawStep = 0; flawGuest = null; flawItem = null;
+        boughtFirst = false;
         emptyFrom = -1;
         extraTalk = false;
-        extraArrow = null;
+        extraArrow = null; extraLook = null;
         extra.Clear();
         ReactText = null;
         ReactUntil = reactNext = 0;
@@ -430,6 +527,11 @@ public static class FirstDaysGuide
                 Time.timeScale = 0f; // 일시정지 메뉴를 닫으면 1로 돌아가므로 매번 다시 멈춤
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
                 if (Time.unscaledTime - talkStart > 0.25f && Keys.Next.Down) NextPage();
+                if (LookAt is Bounds b)
+                {
+                    if (player == null) player = Object.FindAnyObjectByType<PlayerController>();
+                    if (player != null) player.Face(b.center, 1.7f);
+                }
             }
             return;
         }
@@ -450,6 +552,7 @@ public static class FirstDaysGuide
 
         if (OtherWindow) return;
         BuyLesson(gm);
+        FlawLesson(gm);
         if (extra.Count == 0) TemperTalk(gm); // 하던 말을 먼저 마치고
         if (extra.Count == 0) GapTalk(gm);
         if (extra.Count == 0) Hints(gm);
@@ -457,8 +560,8 @@ public static class FirstDaysGuide
         // 따로 할 말이 있으면 먼저 (튜토리얼이 끝난 뒤에도)
         if (extra.Count > 0)
         {
-            var (lines, arrow) = extra.Dequeue();
-            extraArrow = arrow;
+            var (lines, arrow, look) = extra.Dequeue();
+            extraArrow = arrow; extraLook = look;
             StartTalk(lines, true);
             return;
         }
@@ -514,8 +617,8 @@ public static class FirstDaysGuide
     public static int TalkPage => page;
     public static bool Introduced(GameManager gm) => talkedStep == gm.tutorialStep; // 이 단계의 말을 이미 했는가 (전엔 안내·화살표 안 보임)
     public static int TalkPages(GameManager gm) => pages.Length;
-    public static string Goal(GameManager gm) => WaitingNext(gm) ? "손님을 기다리기 ('다음 손님'을 누르면 바로 와요)" : Steps[gm.tutorialStep].goal(gm);
-    public static Target CurrentTarget(GameManager gm) => WaitingNext(gm) ? Ui("next") : Steps[gm.tutorialStep].target(gm);
+    public static string Goal(GameManager gm) => FlawOn ? FlawGoal : WaitingNext(gm) ? "손님을 기다리기 ('다음 손님'을 누르면 바로 와요)" : Steps[gm.tutorialStep].goal(gm);
+    public static Target CurrentTarget(GameManager gm) => FlawOn ? (flawStep == 2 ? Ui(NotTaken ? "good" : "offer") : flawStep == 3 ? (TradePanel.Inspecting ? default : Ui("offer")) : Ui("trade")) : WaitingNext(gm) ? Ui("next") : Steps[gm.tutorialStep].target(gm);
     // 이 단계의 손님(파는 손님·전당 손님)을 기다리는데 카운터가 비었음: '다음 손님'을 가리킴 (그동안 시간만 흐르지 않게)
     public static bool WaitingNext(GameManager gm) => !Done(gm) && !Introduced(gm) && Steps[gm.tutorialStep].guest && TradePanel.IsOpen && Cur == null;
 
@@ -549,6 +652,6 @@ public static class FirstDaysGuide
         string t = "WASD 이동 · 마우스 시점 · E 상호작용";
         if (s >= 0) t += " · Tab/I 인벤토리";
         if (s >= 2) t += " · Q 보조(선택/거절" + (Features.Enhance ? "/회수)" : ")");
-        return t + " · Esc 메뉴";
+        return t + (gm.stats.hintRep ? " · C 평판" : "") + " · Esc 메뉴";
     }
 }
