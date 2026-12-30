@@ -8,6 +8,7 @@ Shader "Custom/ChessGlass"
         [NoScaleOffset] [Normal] _BumpMap ("요철", 2D) = "bump" {}
         [NoScaleOffset] _MaskMap ("금속(R) 그늘(G) 광택(A)", 2D) = "white" {}
         _Cutoff ("알파 잘라내기", Range(0,1)) = 0
+        [Toggle(_TALL_LIGHT)] _TallLight ("곧은 기둥에 세로로 긴 빛 (퀸)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("안 그릴 면", Float) = 2
     }
     SubShader
@@ -22,6 +23,7 @@ Shader "Custom/ChessGlass"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment frag
+            #pragma shader_feature_local_fragment _TALL_LIGHT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
@@ -92,6 +94,13 @@ Shader "Custom/ChessGlass"
                 half light = Window(r, float3(-0.75, 0.75, -0.45), float2(0.34, 0.5), 1) * 1.0
                            + Window(r, float3(0.9, 0.5, -0.35), float2(0.12, 0.6), 0) * 0.7
                            + Window(r, float3(0.35, 0.7, 0.8), float2(0.5, 0.18), 0) * 0.6;
+                #if _TALL_LIGHT // 곧은 기둥은 위에서 내려다보면 늘 아래쪽을 비춰서 위의 창문이 안 비침: 눈높이 아래에 세로로 긴 빛을 하나만 은은하게 둠 (여러 줄은 과했음)
+                float3 low = float3(r.x, r.y + 0.25, r.z);
+                float high = TransformWorldToObject(i.positionWS).y;
+                half shaft = smoothstep(0.050, 0.053, high) * (1 - smoothstep(0.088, 0.091, high)); // 퀸 모델의 기둥 높이 (왕관과 받침까지 하얘지지 않게)
+                light += shaft * Window(low, float3(-0.85, 0, -0.5), float2(0.13, 0.75), 0) * 0.5;
+                light = min(light, 1);
+                #endif
                 half edge = pow(1 - nv, 4);
                 half open = lerp(0.35, 1, mask.g); // 파인 곳은 덜 비침
                 c *= 0.9;

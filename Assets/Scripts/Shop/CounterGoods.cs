@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 손님이 가져온 물건들: 손님 바로 앞 창턱의 왼편에 작게 줄지어 놓임. 클릭하거나 내 쪽으로 끌어오면 그 물건이 가운데에 크게 놓임 (Customer.Take)
-// 가운데 물건을 다시 클릭하면 돌려놓음 (누른 채 움직이면 돌려 보기: TradePanel.Spin). TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
+// 다른 물건을 가져오면 가운데 물건은 손님 쪽으로 돌아감. 가운데 물건을 클릭하면 눈앞으로 들어 돌려 봄 (TradePanel.Spin). TradePanel이 만들고, 큰 물건은 TradePanel.ShowOnCounter가 그림
 public class CounterGoods : MonoBehaviour
 {
     const float Small = 0.45f, SmallMax = 0.3f;           // 손님 쪽에 놓였을 때 크기 (긴 무기는 옆 물건과 겹치지 않게 이 길이까지)
@@ -16,7 +16,7 @@ public class CounterGoods : MonoBehaviour
     readonly List<Piece> pieces = new List<Piece>();
     Customer owner;
     SellCounter counter;
-    Piece held; bool heldBig, dragging; Vector2 pressAt;  // 누르고 있는 물건 (heldBig: 가운데 큰 물건)
+    Piece held; bool dragging; Vector2 pressAt;  // 누르고 있는 물건
 
     public static Vector3 Top(SellCounter counter) => counter.transform.position + TradePanel.CounterSpot;
 
@@ -40,8 +40,8 @@ public class CounterGoods : MonoBehaviour
     public bool Holding => held != null; // 작은 물건을 누르고 있는가
     public static bool Blocked => !TradePanel.IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || Reputation.IsOpen || WeeklyBill.IsOpen || FirstDaysGuide.Talking;
 
-    // TradePanel.Update가 매 프레임 부름. big = 가운데 큰 물건
-    public void Tick(SellCounter sc, Customer c, GameObject big)
+    // TradePanel.Update가 매 프레임 부름
+    public void Tick(SellCounter sc, Customer c)
     {
         counter = sc;
         if (c != null && c.lots.Count == 0) c = null;
@@ -70,16 +70,15 @@ public class CounterGoods : MonoBehaviour
 
         var mouse = Mouse.current;
         var cam = Camera.main;
-        if (mouse == null || cam == null || Blocked || TradePanel.Inspecting) { if (held != null) Release(); heldBig = false; return; }
+        if (mouse == null || cam == null || Blocked || TradePanel.Inspecting) { if (held != null) Release(); return; }
         Vector2 at = mouse.position.ReadValue();
 
         if (mouse.leftButton.wasPressedThisFrame && !OverUi(at))
         {
             held = Under(at);
-            heldBig = held == null && big != null && c.taken != null && On(big, at);
             pressAt = at; dragging = false;
         }
-        if (held == null && !heldBig) return;
+        if (held == null) return;
         if ((at - pressAt).magnitude > DragStart * Mathf.Max(1f, UIScale.S)) dragging = true;
 
         Vector3 top = Top(counter), f = CoinPay.Forward(top, c), hand = top;
@@ -88,24 +87,16 @@ public class CounterGoods : MonoBehaviour
         if (hit) hand = ray.GetPoint(d);
         float near = hit ? Mathf.InverseLerp(Away * 0.9f, Away * 0.2f, Vector3.Dot(hand - top, f)) : 0f; // 0 = 손님 쪽, 1 = 내 쪽
 
-        if (held != null && dragging) // 마우스를 따라오며 내 쪽으로 올수록 커짐
+        if (dragging) // 마우스를 따라오며 내 쪽으로 올수록 커짐
         {
             hand -= f * Mathf.Max(0, Vector3.Dot(hand - top, f) - Away); // 창밖으로는 안 나가게
             held.go.transform.position = hand + held.lift;
             held.go.transform.localScale = held.size * Mathf.Lerp(held.small, 1f, near);
         }
         if (!mouse.leftButton.wasReleasedThisFrame) return;
-        if (held != null)
-        {
-            if (!dragging) c.Take(held.lot);
-            else if (near >= 0.5f && !OverUi(at)) { dropFrom = hand; c.Take(held.lot); }
-            Release();
-        }
-        else
-        {
-            if (!dragging) c.Take(null);
-            heldBig = false;
-        }
+        if (!dragging) c.Take(held.lot);
+        else if (near >= 0.5f && !OverUi(at)) { dropFrom = hand; c.Take(held.lot); }
+        Release();
     }
 
     void Release()
@@ -122,7 +113,7 @@ public class CounterGoods : MonoBehaviour
     {
         foreach (var p in pieces) Destroy(p.go);
         pieces.Clear();
-        held = null; heldBig = dragging = false; dropFrom = null;
+        held = null; dragging = false; dropFrom = null;
     }
 
     public void Hide() { Clear(); owner = null; }
@@ -142,6 +133,21 @@ public class CounterGoods : MonoBehaviour
 
     // 화면의 그 자리가 물건 위인가 (창에 가린 곳은 빼고)
     public static bool On(GameObject go, Vector2 at) => go != null && !OverUi(at) && Grow(ScreenRect(go), 6).Contains(at);
+
+    // 화면의 그 자리가 정말 물건 모양 위인가: 비스듬히 든 긴 검 옆의 빈 곳은 뺌 (모델마다 기울어진 상자로 재고, 잡기 쉽게 조금 넉넉하게)
+    public static bool OnShape(GameObject go, Vector2 at)
+    {
+        var cam = Camera.main;
+        if (go == null || cam == null || OverUi(at)) return false;
+        var ray = cam.ScreenPointToRay(at);
+        foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+        {
+            var t = r.transform; var s = t.lossyScale; var b = r.localBounds;
+            b.Expand(new Vector3(0.03f / Mathf.Max(Mathf.Abs(s.x), 1e-5f), 0.03f / Mathf.Max(Mathf.Abs(s.y), 1e-5f), 0.03f / Mathf.Max(Mathf.Abs(s.z), 1e-5f)));
+            if (b.IntersectRay(new Ray(t.InverseTransformPoint(ray.origin), t.InverseTransformVector(ray.direction)))) return true;
+        }
+        return false;
+    }
 
     static Rect Grow(Rect r, float m) => new Rect(r.x - m, r.y - m, r.width + m * 2, r.height + m * 2);
 
