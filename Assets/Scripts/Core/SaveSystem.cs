@@ -85,7 +85,7 @@ public static class SaveSystem
         public GuildQuests.Quest specialOffer;
         public List<string> knownPlaces = new List<string>();
         public List<string> evolveSeen = new List<string>(); // 진화 도감
-        public List<string> chessPlaced = new List<string>(); // 장식장에 올린 체스 말
+        public List<string> chessPlaced = new List<string>(); // 체스판에 올린 체스 말
         public List<string> stockNames = new List<string>();
         public List<int> stockCounts = new List<int>();
         public List<ItemData> bag = new List<ItemData>();

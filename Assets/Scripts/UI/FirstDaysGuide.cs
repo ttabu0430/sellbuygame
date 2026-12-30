@@ -177,7 +177,7 @@ public static class FirstDaysGuide
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {
             s.hintChess = true;
-            Say("체스 말을 구하셨네요!\n가게 안쪽 벽의 체스 장식장에 올려 두면 예쁠 거예요.", $"체스 말은 모두 {gm.chess.Count}종류예요.\n팔러 온 손님이 가끔 가져오니 한번 다 모아 보세요!");
+            Say("체스 말을 구하셨네요!\n가게 안쪽 벽 앞의 체스판에 올려 두면 예쁠 거예요.", $"체스 말은 모두 {gm.chess.Count}종류예요.\n팔러 온 손님이 가끔 가져오니 한번 다 모아 보세요!");
         }
         var c = AtCounter;
         if (!s.hintFake && c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn)

@@ -449,9 +449,9 @@ public class GameManager : MonoBehaviour
                          shape = PrimitiveType.Cylinder, color = new Color(0.8f, 0.82f, 0.86f), modelScale = new Vector3(0.09f, 0.01f, 0.09f) },
     }.Concat(TreasureList.Recipes()).ToList(); // 나머지 55종은 TreasureList
 
-    // 체스 말 6종류: 모아서 가게 안 장식장에 올림 (ChessShelf). 보물 목록과 따로 두어 귀족이 찾거나 보통 보물로 나오지 않게 함
+    // 체스 말 6종류: 모아서 가게 안 체스판에 올림 (ChessShelf). 보물 목록과 따로 두어 귀족이 찾거나 보통 보물로 나오지 않게 함
     [System.NonSerialized] public List<ItemRecipe> chess = ChessShelf.Pieces();
-    [System.NonSerialized] public List<string> chessPlaced = new List<string>(); // 장식장에 올린 말 이름
+    [System.NonSerialized] public List<string> chessPlaced = new List<string>(); // 체스판에 올린 말 이름
 
     // 생필품 37종 (group: 음식 / 재료 / 생활용품 / 옷·천 / 도구). 만들 수 없고 사고팔기만 함
     [System.NonSerialized] public List<ItemRecipe> goods = new List<ItemRecipe>

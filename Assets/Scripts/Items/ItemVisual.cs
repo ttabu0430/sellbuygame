@@ -51,6 +51,13 @@ public static class ItemVisual
         { "여신 석상",   "GoddessStatue" },
         { "기사단 문장", "KnightEmblem" },
         { "은 훈장",     "SilverMedal" },
+        // 체스 말
+        { "체스 폰",     "ChessPawn" },
+        { "체스 룩",     "ChessRook" },
+        { "체스 나이트", "ChessKnight" },
+        { "체스 비숍",   "ChessBishop" },
+        { "체스 퀸",     "ChessQueen" },
+        { "체스 킹",     "ChessKing" },
     };
 
     // 물건의 모델 파일 이름 (모델이 없으면 null). 무기는 생김새마다 파일이 다름 (WeaponLooks)
