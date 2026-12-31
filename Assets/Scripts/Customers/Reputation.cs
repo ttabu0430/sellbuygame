@@ -13,7 +13,13 @@ public class Reputation : MonoBehaviour
     public static bool IsOpen => Instance != null && Instance.open;
 
     public enum Kind { Trust, Fame, Shady }
-    public const int TrustSlowFrom = 50; // 신뢰가 이 값 이상이면 오르는 양이 절반
+    // 높아질수록 천천히 오름: 1점마다 이 확률로만 오름 (35~40일이면 끝까지 차서 남은 날에 오를 것이 없었음)
+    static float GainChance(Kind k, int now)
+    {
+        if (k == Kind.Shady) return 1f;
+        int slow = k == Kind.Trust ? 50 : 40; // 여기부터 절반, 20 위로는 4분의 1, 그 위(신뢰 85·명성 80)는 8분의 1
+        return now < slow ? 1f : now < slow + 20 ? 0.5f : now < (k == Kind.Trust ? 85 : 80) ? 0.25f : 0.125f;
+    }
     public static readonly string[] KindNames = { "신뢰", "명성", "뒷골목" };
     static readonly string[] KindDesc =
     {
@@ -58,11 +64,11 @@ public class Reputation : MonoBehaviour
         var gm = GameManager.Instance;
         if (gm == null || amount == 0) return;
         int before = gm.GetRep(k);
-        // 신뢰는 높아질수록 천천히 오름 (TrustSlowFrom 이상이면 절반, 홀수는 확률로 반올림)
-        if (k == Kind.Trust && amount > 0 && before >= TrustSlowFrom)
+        if (amount > 0)
         {
-            amount = amount / 2 + (amount % 2 == 1 && Random.value < 0.5f ? 1 : 0);
-            if (amount == 0) return;
+            int up = 0;
+            for (int i = 0; i < amount; i++) if (Random.value < GainChance(k, before + up)) up++;
+            if ((amount = up) == 0) return;
         }
         int after = Mathf.Clamp(before + amount, 0, 100);
         gm.SetRep(k, after);

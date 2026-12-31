@@ -203,13 +203,23 @@ public class Customer : MonoBehaviour
         haggleCount = Mathf.Min(haggleCount, MaxHaggles - 1);
     }
 
+    // 사러 온 손님 가운데 일부는 처음 부른 값이 낼 수 있는 전부임 (조금만 올려 불러도 늘 통해서 고민할 것이 없었음)
+    // 손님 성향으로 짐작: 느긋한 손님은 일곱에 하나, 보통은 셋에 하나, 자존심 센 손님은 절반이 더 못 냄. 자존심 센 손님은 화내고 떠나기도 함
+    public const float FirmEasy = 0.15f, FirmNormal = 0.35f, FirmProud = 0.5f, FirmWalkOff = 0.5f;
+    int firm; // 0 아직 안 정함, 1 더는 못 냄, -1 더 낼 수 있음
+    bool Firm()
+    {
+        if (firm == 0) firm = !pickup && FirstDaysGuide.BasicsOver(GameManager.Instance) && Random.value < (walkOffBase < 0.12f ? FirmEasy : walkOffBase < 0.3f ? FirmNormal : FirmProud) ? 1 : -1;
+        return firm > 0;
+    }
+
     public OfferResult TryOffer(Item item, int price, out string say)
     {
         say = "";
         if (item == null || item.SellPrice <= 0) return OfferResult.Refuse;
         int cur = CurrentPrice(item);
         if (roomItem != item) { roomItem = item; roomStart = cur; }
-        int limit = LimitPrice(item);
+        int limit = !IsSellingSide && Firm() ? cur : LimitPrice(item);
         roomLimit = limit;
         bool mine = IsSellingSide ? price < cur : price > cur; // 내 쪽으로 유리하게 불렀는가
         if (!mine) { say = "좋아요, 그렇게 하죠"; return OfferResult.Accept; } // 손님이 부른 값 그대로(또는 손님에게 더 좋게)면 손님 값으로
@@ -241,6 +251,7 @@ public class Customer : MonoBehaviour
         haggleCount++;
         float over = IsSellingSide ? 1f - price / (float)limit : price / (float)limit - 1f; // 한계를 얼마나 넘겼나 (0.2 = 20%)
         float walk = walkOffBase * TemperWalkOff * haggleCount + Mathf.Max(0f, over - 0.1f) * OverWalkOff * (0.5f + walkOffBase * 2f); // 느긋한 손님은 크게 넘겨도 덜 떠남
+        if (firm > 0 && walkOffBase >= 0.3f) walk += FirmWalkOff;
         if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
         if (Random.value < walk)
         {

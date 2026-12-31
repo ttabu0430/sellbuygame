@@ -35,6 +35,8 @@ public class WeeklyBill : MonoBehaviour
 
     public int TaxNow(GameManager gm) => Mathf.RoundToInt(Mathf.Max(0, gm.weekSales) * taxRate * Characters.TaxMul(gm)); // 지금까지 번 돈의 세금 (왕녀 효과: 10% 할인)
 
+    static Bounds? DayOnCalendar(int day) { var cal = FindAnyObjectByType<Calendar>(); return cal == null ? (Bounds?)null : cal.DayBounds(day); } // 조수가 가리킬 달력 칸
+
     // 잠에서 깬 직후 GameManager.Sleep이 부름
     public void OnMorning(GameManager gm)
     {
@@ -43,17 +45,22 @@ public class WeeklyBill : MonoBehaviour
         {
             if (!FirstDaysGuide.Done(gm))
             {
-                var cal = FindAnyObjectByType<Calendar>();
-                System.Func<int, Bounds?> spot = p => cal == null ? (Bounds?)null : cal.DayBounds(p == 0 ? FirstPayDay : NextTaxDay(2));
-                FirstDaysGuide.SayLook(spot, $"좋은 아침이에요, 사장님! 문 열기 전에 달력부터 볼까요?\n여기 {Calendar.StartMonth}월 {FirstPayDay}일이 첫 임대료 날이에요.\n그 뒤로도 3주마다 {Money.Say(Rent)}를 내요.",
-                    $"그리고 달마다 마지막 날엔 그달 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%를 세금으로 내요.\n첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(NextTaxDay(2)).date}일이니까 조금씩 모아 두면 걱정 없어요!");
-                FirstDaysGuide.SayLook(_ => EmptyBottles.CrateBounds, $"달력 밑 상자는 손님이 두고 간 빈 병을 모으는 곳이에요.\n카운터에 빈 병이 보이면 주워 두세요.\n토요일마다 상인이 와서 한 병에 {Money.Say(EmptyBottles.PricePer)}씩 사 가요!");
+                FirstDaysGuide.SayLook(_ => DayOnCalendar(FirstPayDay), $"좋은 아침이에요, 사장님! 문 열기 전에 달력부터 볼까요?\n여기 {Calendar.StartMonth}월 {FirstPayDay}일이 첫 임대료 날이에요.\n그 뒤로도 3주마다 {Money.Say(Rent)}를 내요.");
+                gm.stats.hintTax = true; // 세금과 빈 병 이야기는 셋째 날 아침에 (둘째 날에 설명이 몰려서 나눔)
                 if (!gm.stats.hintDisplay && !gm.stats.displayed && DisplayStand.All.Count > 0) { gm.stats.hintDisplay = true; FirstDaysGuide.SayDisplay("그리고 오늘은 진열대를 써 볼까요?"); }
             }
             else
                 Show($"<b>알림</b>\n\n임대료: {Calendar.DateString(FirstPayDay)}부터 3주마다 월요일 아침\n" +
                      $"한 번에 {Money.T(Rent)}\n\n" +
                      $"세금: 달마다 마지막 날 아침, 그달 가게에서 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%");
+        }
+        // 셋째 날 아침: 세금과 빈 병 상자 (둘째 날 조수에게 안내를 받은 사람만)
+        if (gm.day >= 3 && gm.stats.hintTax && !gm.Jailed)
+        {
+            gm.stats.hintTax = false;
+            int taxDay = NextTaxDay(gm.day);
+            FirstDaysGuide.SayLook(_ => DayOnCalendar(taxDay), $"참, 달마다 마지막 날엔 그달 번 돈의 {Mathf.RoundToInt(taxRate * 100)}%를 세금으로 내요.\n첫 세금은 {Calendar.StartMonth}월 {Calendar.ToDate(taxDay).date}일이니까 조금씩 모아 두면 걱정 없어요!");
+            FirstDaysGuide.SayLook(_ => EmptyBottles.CrateBounds, $"달력 밑 상자는 손님이 두고 간 빈 병을 모으는 곳이에요.\n카운터에 빈 병이 보이면 주워 두세요.\n토요일마다 상인이 와서 한 병에 {Money.Say(EmptyBottles.PricePer)}씩 사 가요!");
         }
         // 첫 임대료 일주일 전 아침: 얼마나 모았는지 한 번 짚어 줌 (모자라면 준비할 시간이 있게)
         if (gm.day == FirstPayDay - 7 && !gm.Jailed)

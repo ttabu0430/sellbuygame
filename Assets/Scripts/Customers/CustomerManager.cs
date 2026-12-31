@@ -208,6 +208,7 @@ public class CustomerManager : MonoBehaviour
             c.order = order; c.pickup = true;
             c.remark = order.noble ? "(약속한 날)" : "(예약 주문)";
             if (order.noble) c.pitch = gm.AnyOwned(order.Matches) ? $"부탁한 {Josa.Eun(order.Name)} 구했소?" : $"부탁한 {Josa.Eul(order.Name)} 찾으러 왔소. 구해 두었소?";
+            RecordToday(def.type, order.owner); // 물건을 찾아간 손님이 같은 날 또 오지 않게
             orders.Remove(order); // 이번에 못 주면 주문은 끝 (신뢰 감소)
         }
         else if (due == null && rumor != null)
@@ -277,6 +278,7 @@ public class CustomerManager : MonoBehaviour
                     PreferBuyer(c, def.type, gm);
                     WantWhatWeHave(c, def.type, gm);
                     TryMakeDisplayBuyer(c);
+                    RefillWhenLow(c, def.type, gm);
                     if (tries >= 8 || !NothingToSell(c, gm)) break;
                     if (c.display != null) { c.display.reserved = false; c.display = null; }
                     Destroy(c.gameObject);
@@ -324,7 +326,7 @@ public class CustomerManager : MonoBehaviour
 
     // 초보에게 위험하거나 초반엔 못 맞추는 손님: 튜토리얼이 끝나고 이 날부터 옴
     public const int ShadyFromDay = 5, RichFromDay = 8, GuardFromDay = 5;
-    public const int GuardGap = 2; // 경비병은 적어도 이만큼 날이 지나야 다시 옴 (이틀에 한 번까지)
+    public const int GuardGap = 7, GuardGapStolen = 3; // 경비병은 적어도 이만큼 날이 지나야 다시 옴 (가게에 장물이 있으면 냄새를 맡고 더 자주)
     public static bool Unlocked(GameManager gm, string type)
     {
         // 전당 손님은 둘째 날 조수가 전당을 알려 준 뒤부터 (그 전엔 설명 없이 와서 전당 안내 단계가 건너뛰어졌음)
@@ -341,8 +343,18 @@ public class CustomerManager : MonoBehaviour
     public const float MoreBuyers = 0.25f; // 팔러 온 손님을 이 확률로 사러 온 손님으로 다시 뽑음 (사러 오는 손님이 적다는 의견으로 늘림)
     static void PreferBuyer(Customer c, string type, GameManager gm)
     {
-        if (c.role != CustomerRole.Seller || !FirstDaysGuide.BasicsOver(gm) || DayEvents.IsCaravan(gm) || Random.value >= MoreBuyers) return; // 상단이 온 날엔 팔러 오는 손님이 많아야 함
+        if (c.role != CustomerRole.Seller || !FirstDaysGuide.BasicsOver(gm) || DayEvents.IsCaravan(gm) || LowStock(gm) || Random.value >= MoreBuyers) return; // 상단이 온 날엔 팔러 오는 손님이 많아야 함
         for (int k = 0; k < 20 && c.role == CustomerRole.Seller; k++) { c.offer = null; c.remark = ""; CustomerTypes.Setup(c, type, gm); }
+    }
+    // 재고가 적은 날: 찾는 물건이 없는 사는 손님을 이 확률로 팔러 온 손님으로 바꿈 (물건이 떨어지면 하루 종일 빈손으로만 보내던 것을 막음)
+    public const int LowStockAt = 8;
+    public const float RefillChance = 0.6f;
+    static bool LowStock(GameManager gm) => gm.AllOwned(i => !i.KnownFake).Count + DisplayStand.All.FindAll(s => s.item != null).Count < LowStockAt;
+    static void RefillWhenLow(Customer c, string type, GameManager gm)
+    {
+        if (c.role != CustomerRole.Buyer || c.display != null || !FirstDaysGuide.BasicsOver(gm) || !LowStock(gm) || HasFor(c, gm) || Random.value >= RefillChance) return;
+        if (gm.treasures.Exists(t => c.wants(new Item(t)))) return; // 보물을 찾는 귀족은 그대로 (구해 달라고 부탁함: NobleOrders)
+        for (int k = 0; k < 20 && c.role != CustomerRole.Seller; k++) { c.offer = null; c.remark = ""; CustomerTypes.Setup(c, type, gm); }
     }
     static bool HasFor(Customer c, GameManager gm) => gm.AnyOwned(i => c.Accepts(i) && !i.KnownFake);
     static void WantWhatWeHave(Customer c, string type, GameManager gm)
@@ -493,7 +505,7 @@ public class CustomerManager : MonoBehaviour
         // 10배로 키워서 계산 (평판 배수가 소수라서)
         var gm = GameManager.Instance;
         if (!Unlocked(gm, d.type)) return 0; // 아직 안 오는 손님
-        if (d.type == "경비병" && gm.day - gm.lastGuardDay < GuardGap) return 0; // 온 지 얼마 안 됨
+        if (d.type == "경비병" && gm.day - gm.lastGuardDay < (hasStolen ? GuardGapStolen : GuardGap)) return 0; // 온 지 얼마 안 됨
         if (d.type == "전당 손님" && tickets.Count >= MaxPawns) return 0; // 맡을 자리가 없음
         float w = d.weight * 10f * Characters.WeightMul(gm, d.type) * Reputation.CustomerMul(gm, d.type) * DayEvents.WeightMul(gm, d.type) * CustomerTypes.DayMul(gm, d.type); // 날짜 · 인물 효과 · 평판 효과 · 상단 도착
         ResetToday();

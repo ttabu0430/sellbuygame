@@ -12,7 +12,7 @@ public class TutorialOverlay : MonoBehaviour
         var gm = GameManager.Instance;
         bool done = gm != null && FirstDaysGuide.Done(gm); // 끝난 뒤에도 조수의 따로 할 말(Say)·한마디(React)는 그림
         if (gm == null || OpeningCutscene.Playing || PauseMenu.IsOpen || WeeklyBill.IsOpen) return;
-        bool react = !FirstDaysGuide.Talking && Time.unscaledTime < FirstDaysGuide.ReactUntil;
+        bool react = !FirstDaysGuide.Talking && Time.unscaledTime < FirstDaysGuide.ReactUntil && PanelStation.Current == null; // 정산 창·메모장의 버튼을 가리지 않게
         if (done && !FirstDaysGuide.Talking && !react) return;
         GUI.depth = -100; // 맨 위
 

@@ -11,11 +11,12 @@ public static class DayEvents
     public const int None = 0, Festival = 1, Thief = 2, Noble = 3, Caravan = 4;
     public const int FromDay = 5;
     public const float Chance = 0.35f;
+    public const int MaxGap = 7; // 이만큼 날이 지나도록 아무 일도 없었으면 반드시 생김 (도둑 말고)
     const float ThiefSkip = 0.6f; // 도둑이 뽑혀도 이 확률로 다른 사건으로 바꿈 (특별한 날이 잦아져도 도둑은 예전만큼만)
     public const float FestivalMul = 1.2f;
     public const float CaravanMul = 0.8f;
     public const int GuardTrust = 60;
-    public const int NobleFromDay = 12; // 귀한 손님은 이날부터 (금화 10 넘는 물건은 10일부터 나옴: CustomerTypes.PriceSteps)
+    public const int NobleFromDay = 12; // 귀한 손님은 이날부터 (금화 10짜리는 10일, 금화 14짜리는 14일부터 나옴: CustomerTypes.PriceSteps)
     public const int NobleMinPrice = 100; // 귀한 손님이 찾는 물건: 시세 100 G 이상
 
     public const int NobleFrom = 13 * 60; // 귀한 손님이 오는 시각 (오전엔 비싼 물건을 구해 둘 시간)
@@ -32,9 +33,10 @@ public static class DayEvents
     // 잠자고 일어난 아침 (GameManager.Sleep). 생긴 일을 알리는 글을 돌려줌 (없으면 null)
     public static string OnMorning(GameManager gm)
     {
-        if (gm.day < FromDay || Random.value >= Chance) return null;
+        bool due = gm.day - gm.eventDay >= MaxGap; // 너무 오래 조용했으면 꼭 (첫 사건은 늦어도 7일)
+        if (gm.day < FromDay || !due && Random.value >= Chance) return null;
         int kind;
-        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind || (kind == Noble && gm.day < NobleFromDay) || (kind == Thief && Random.value < ThiefSkip)); // 지난 사건 말고 셋 중 하나
+        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind || (kind == Noble && gm.day < NobleFromDay) || (kind == Thief && (due || Random.value < ThiefSkip))); // 지난 사건 말고 셋 중 하나
         gm.eventDay = gm.day;
         gm.eventKind = kind;
         gm.eventUsed = 0;

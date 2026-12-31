@@ -25,7 +25,7 @@ public static class CustomerTypes
 
     public static readonly List<Def> All = new List<Def>
     {
-        new Def { type = "모험가", weight = 8, color = new Color(0.45f, 0.6f, 0.35f), names = new[] { "모험가 핀", "모험가 미아", "모험가 토비", "모험가 브람", "모험가 세라", "모험가 가렌" } },
+        new Def { type = "모험가", weight = 8, color = new Color(0.45f, 0.6f, 0.35f), names = new[] { "모험가 핀", "모험가 미아", "모험가 토비", "모험가 브람", "모험가 세라", "모험가 가렌", "모험가 로웬", "모험가 릴리", "모험가 데릭", "모험가 엘라", "모험가 가스", "모험가 니나" } },
         new Def { type = "농부",   weight = 5, color = new Color(0.4f, 0.55f, 0.25f), names = new[] { "농부 리네", "농부 바질", "농부 할멈 모라", "농부 한스", "농부 마르타", "농부 올가", "농부 피트", "농부 로사", "농부 휴고", "농부 베르타", "농부 닐스", "농부 영감 토마" } },
         new Def { type = "도적",   weight = 3, color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 칼", "도적 쥐눈이" } },
         new Def { type = "귀족",   weight = 4, color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "자작 오스카", "남작 에드문드", "자작 부인 로잘린", "백작 알베르", "남작 부인 마르그리트", "귀족 휴고" } },
@@ -89,7 +89,7 @@ public static class CustomerTypes
     };
     // ── 비싼 물건이 처음 나오는 날 ── 손님이 팔러 오는 것도, 콕 집어 찾는 것도 이 값(은화)까지만
     // 천천히 장사하는 사람도 사고 나서 밑천이 반쯤 남도록 정함 (2026-12-31 자동 장사 60판: 아침에 가진 돈 6일 금화 16, 8일 20, 10일 26, 18일 41, 22일 67)
-    static readonly (int day, int price)[] PriceSteps = { (1, 40), (6, 60), (8, 80), (10, 140), (18, 240), (22, int.MaxValue) };
+    static readonly (int day, int price)[] PriceSteps = { (1, 40), (6, 60), (8, 80), (10, 100), (14, 140), (18, 240), (22, int.MaxValue) };
     public static int MaxPrice(GameManager gm) { int max = 0; foreach (var s in PriceSteps) if (gm.day >= s.day) max = s.price; return max; }
     static ItemRecipe AnyWeapon(GameManager gm)
     {
