@@ -82,6 +82,8 @@ public class Item
 
     public int look;       // 무기 생김새 번호 (WeaponLooks). 새로 생길 때 정해지고, 사고팔거나 저장해도 그대로. 값과는 상관없음
     public string mark;    // 좋거나 나쁜 무기에 남은 흔적 이름 (WeaponLooks.Traces. 보통이면 빈칸)
+    public string maker;   // 칼날에 새긴 장인 이름 (Rumors. 가짜는 철자나 이름이 다름). 없으면 빈칸
+    public bool Made => !string.IsNullOrEmpty(maker);
     public int markSeed;   // 흔적의 자리: 같은 물건은 늘 같은 자리에 보이게
 
     // 인벤토리 위치 (왼쪽 위 칸)와 회전 여부
@@ -99,6 +101,7 @@ public class Item
         + (certified ? " [감정서]" : appraised && !KnownStolen ? (fake ? " [가품]" : " [진품]") : "")
         + (KnownStolen ? " [장물]" : "")
         + (qualityHidden || quality == 0 ? "" : quality > 0 ? " [좋음]" : " [나쁨]")
+        + (Made && !qualityHidden ? " [이름 새김]" : "")
         + (Contraband ? " [유통 금지]" : "");
 
     public bool Contraband => recipe.contraband;
@@ -113,7 +116,7 @@ public class Item
 
     // 시세. 무기는 강화할수록 오름 (LevelFactor)
     // 감정서가 붙으면 +10%
-    public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * LevelFactor(level) * count * GoodsQuality.Mul(quality)
+    public int SellPrice => Mathf.RoundToInt(recipe.sellPrice * LevelFactor(level) * count * GoodsQuality.Mul(quality) * (Made ? Rumors.MakerMul : 1f)
         * (certified ? GuildAppraiser.CertBonus : 1f));
 }
 
@@ -158,6 +161,7 @@ public class GameManager : MonoBehaviour
 
     // 평판 (Reputation): 신뢰는 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
+    [System.NonSerialized] public Rumors.State rumors = new Rumors.State(); // 마을에 도는 소문
     [System.NonSerialized] public RunStats stats = new RunStats(); // 플레이 기록 (튜토리얼 등)
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
     [System.NonSerialized] public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>(); // 길드 의뢰 (게시판 + 받은 것)
@@ -251,6 +255,7 @@ public class GameManager : MonoBehaviour
         if (Features.Travel) GuildQuests.OnMorning(this); // 기한 지난 길드 의뢰는 실패
         if (CustomerManager.Instance != null) CustomerManager.Instance.OnMorning(); // 전당 물건 남은 날 줄이기
         if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
+        Rumors.OnMorning(this);
         string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         string promised = jailed ? null : NobleOrders.MorningNote(this); // 오늘 찾으러 오는 의뢰
         if (promised != null) happened = happened == null ? promised : happened + "\n" + promised;

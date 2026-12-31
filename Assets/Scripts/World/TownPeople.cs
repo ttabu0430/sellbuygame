@@ -29,6 +29,7 @@ public class TownPeople : MonoBehaviour
 
     void Start()
     {
+        gameObject.AddComponent<TownTalk>();
         for (int i = 0; standing != null && i < standing.Length; i++)
         {
             var p = Body("Standing_Person", Clothes[(i * 3 + 1) % Clothes.Length], standing[i]);
@@ -111,6 +112,29 @@ public class TownPeople : MonoBehaviour
         var v = cam.WorldToViewportPoint(p);
         return v.z > 0 && v.x > -0.1f && v.x < 1.1f;
     }
+
+    // 말할 사람 둘 (TownTalk): 화면에 보이고 가리지 않은 사람 가운데 하나와, 그 사람에게서 가장 가까운 사람 (없으면 b는 null). shop: 거래 창이 왼쪽을 가림
+    public bool Speakers(bool shop, out Transform a, out Transform b)
+    {
+        a = b = null;
+        var cam = Camera.main;
+        if (cam == null) return false;
+        var seen = new List<Transform>();
+        foreach (var w in walkers)
+        {
+            if (!w.body.gameObject.activeSelf) continue;
+            Vector3 head = w.body.position + Vector3.up * 0.8f, v = cam.WorldToViewportPoint(head);
+            if (v.z < 1.5f || v.z > 22 || v.x < (shop ? 0.45f : 0.08f) || v.x > 0.92f || v.y < 0.1f || v.y > 0.88f) continue;
+            if (Physics.Linecast(cam.transform.position, head, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+            seen.Add(w.body);
+        }
+        if (seen.Count == 0) return false;
+        a = seen[Random.Range(0, seen.Count)];
+        float best = 6;
+        foreach (var t in seen) { float d = Vector3.Distance(t.position, a.position); if (t != a && d < best) { best = d; b = t; } }
+        return true;
+    }
+    public void Hold(Transform t, float seconds) { var w = t != null ? walkers.Find(x => x.body == t) : null; if (w != null) w.rest = Mathf.Max(w.rest, seconds); }
 
     float step; // 이번 프레임에 흐른 시간. 조수가 말하는 동안 게임이 멈춰도 창밖 사람들은 계속 걸음 (메뉴를 열면 같이 멈춤)
     void Walk(Walker w, Camera cam)

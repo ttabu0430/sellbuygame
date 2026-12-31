@@ -87,6 +87,7 @@ public class Customer : MonoBehaviour
     public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
     public bool unaware;  // 파는 물건의 값을 모름 (강화 단계를 모르고 +0 값으로 싸게 팖). CustomerTypes.UnawareSeller
     [System.NonSerialized] public bool flawLesson; // 둘째 날 흠 있는 검을 팔러 온 손님 (FirstDaysGuide.FlawLesson)
+    [System.NonSerialized] public Item tale; // 던전에서 가져왔다는 물건 (Rumors)
     public bool examined; // 이 손님의 물건을 살펴봤는가 (한 번만)
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;

@@ -30,6 +30,7 @@ public static class SaveSystem
         public int cost = -1; // 들인 돈 (모르면 -1)
         public int look;      // 겉모양 번호 (옛 기록엔 없음 → 0 기본 모양)
         public int quality; // 물건 상태 (옛 기록엔 없음 → 보통)
+        public string maker; // 새긴 장인 이름
         public string mark; public int markSeed; // 무기의 흔적과 그 자리
         public bool inner;  // 상태의 근거가 속에 있음 (물에 넣어 봐야 앎)
     }
@@ -76,6 +77,7 @@ public static class SaveSystem
         public int askDay, askCount, honestDay, honestCount;
         public int trust = 30, fame, shady;
         public RunStats stats = new RunStats();
+        public Rumors.State rumors = new Rumors.State();
         public List<Characters.State> people = new List<Characters.State>();
         public List<GuildQuests.Quest> quests = new List<GuildQuests.Quest>();
         public int questsDay;
@@ -151,7 +153,7 @@ public static class SaveSystem
             tipWeapon = Characters.tipWeapon != null ? Characters.tipWeapon.name : "", tipDay = Characters.tipDay,
             askDay = gm.askDay, askCount = gm.askCount, honestDay = gm.honestDay, honestCount = gm.honestCount,
             trust = gm.trust, fame = gm.fame, shady = gm.shady,
-            stats = gm.stats,
+            stats = gm.stats, rumors = gm.rumors,
             people = gm.people,
             quests = gm.quests, questsDay = gm.questsDay, consignDay = gm.consignDay, bmEvolvedDay = gm.bmEvolvedDay, bmEvolvedCount = gm.bmEvolvedCount, eventDay = gm.eventDay, eventKind = gm.eventKind, eventUsed = gm.eventUsed, locks = gm.locks, bottles = gm.bottles, bottlesOut = gm.bottlesOut, bottleDay = gm.bottleDay, firstDayStep = gm.firstDayStep, tutorialStep = gm.tutorialStep, dayStartGold = gm.dayStartGold, daySold = gm.daySold, dayBought = gm.dayBought, bestProfit = gm.bestProfit, bestDeal = gm.bestDeal, dayMaterials = gm.dayMaterials, yesterdayNet = gm.yesterdayNet, expedition = gm.expedition,
             guildDone = gm.guildDone, guildRank = gm.guildRank, specialWeek = gm.specialWeek, specialOffer = gm.specialOffer,
@@ -273,6 +275,7 @@ public static class SaveSystem
         gm.askDay = d.askDay; gm.askCount = d.askCount; gm.honestDay = d.honestDay; gm.honestCount = d.honestCount;
         gm.trust = d.trust; gm.fame = d.fame; gm.shady = d.shady;
         gm.stats = d.stats ?? new RunStats();
+        gm.rumors = d.rumors ?? new Rumors.State();
         gm.people = d.people ?? new List<Characters.State>();
         gm.quests = d.quests ?? new List<GuildQuests.Quest>(); gm.questsDay = d.questsDay; gm.consignDay = d.consignDay; gm.bmEvolvedDay = d.bmEvolvedDay; gm.bmEvolvedCount = d.bmEvolvedCount; gm.eventDay = d.eventDay; gm.eventKind = d.eventKind; gm.eventUsed = d.eventUsed; gm.locks = d.locks; gm.bottles = d.bottles; gm.bottlesOut = d.bottlesOut; gm.bottleDay = d.bottleDay; gm.firstDayStep = d.firstDayStep; gm.tutorialStep = d.tutorialStep; gm.dayStartGold = d.dayStartGold; gm.daySold = d.daySold; gm.dayBought = d.dayBought; gm.bestProfit = d.bestProfit; gm.bestDeal = d.bestDeal ?? ""; gm.dayMaterials = d.dayMaterials; gm.yesterdayNet = d.yesterdayNet;
         gm.expedition = d.expedition ?? new GuildExpeditionLeader.State();
@@ -376,7 +379,7 @@ public static class SaveSystem
     static ItemData ToData(Item it) => new ItemData
     {
         recipe = it.recipe.name, type = it.recipe.type, level = it.level, count = it.count,
-        stolen = it.stolen, originKnown = it.originKnown, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look, mark = it.mark, markSeed = it.markSeed, quality = it.quality, inner = it.inner,
+        stolen = it.stolen, originKnown = it.originKnown, fake = it.fake, appraised = it.appraised, certified = it.certified, x = it.x, y = it.y, rotated = it.rotated, cost = it.cost, look = it.look, mark = it.mark, maker = it.maker, markSeed = it.markSeed, quality = it.quality, inner = it.inner,
     };
 
     static Item FromData(GameManager gm, ItemData d)
@@ -384,7 +387,7 @@ public static class SaveSystem
         if (d == null || string.IsNullOrEmpty(d.recipe)) return null;
         var r = gm.FindRecipe(d.type, d.recipe);
         if (r == null) return null;
-        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, originKnown = d.originKnown, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look, mark = d.mark, markSeed = d.markSeed, quality = d.quality, inner = d.inner };
+        var it = new Item(r, d.level) { count = d.count, stolen = d.stolen, originKnown = d.originKnown, fake = d.fake, appraised = d.appraised, certified = d.certified, x = d.x, y = d.y, rotated = d.rotated, cost = d.cost, look = d.look, mark = d.mark, maker = d.maker, markSeed = d.markSeed, quality = d.quality, inner = d.inner };
         if (it.cost < 0) it.cost = it.SellPrice; // 들인 돈 기록 전의 옛 물건: 지금 시세로 침
         return it;
     }

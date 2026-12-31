@@ -344,7 +344,7 @@ public class InventoryWindow : MonoBehaviour
         }
         var info = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
         string line = hover != null
-            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · " + (hover.quality != 0 ? GoodsQuality.Clue(hover) : $"{hover.W}×{hover.H}칸")
+            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · " + (hover.quality != 0 ? GoodsQuality.Clue(hover) : hover.Made ? $"칼날에 '{hover.maker}'라고 새겨져 있어요" : $"{hover.W}×{hover.H}칸")
             : "";
         float gw = bagView.grid.width;
         while (info.fontSize > 11 && info.CalcSize(new GUIContent(line)).x > gw) info.fontSize--; // 근거 글이 길면 글자를 줄임

@@ -196,6 +196,11 @@ public static class FirstDaysGuide
             s.hintMemo = true;
             SayAt("memo", "부탁받은 물건은 메모장에 적어 뒀어요!\n누가 무엇을 찾고 언제 다시 오는지 볼 수 있어요.", "물건을 팔러 오는 손님이 가져올지도 몰라요.\n약속한 날까지 구해 두면 시세보다 훨씬 비싸게 사 주신대요!", "메모장은 카운터 위에 놓아둘게요.\n문을 닫은 뒤에도 언제든 펴 보세요.");
         }
+        if (!s.hintRumor && TownTalk.Heard && Between)
+        {
+            s.hintRumor = true;
+            Say("방금 창밖에서 하는 말 들으셨어요?\n던전 소식이나 이름난 장인 이야기가 자주 들려요.", "잘 기억해 두면 나중에 손님이 가져온 물건이\n진짜인지 가려낼 때 도움이 될 거예요!");
+        }
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {
             s.hintChess = true;

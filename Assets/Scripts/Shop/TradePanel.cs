@@ -244,7 +244,7 @@ public class TradePanel : MonoBehaviour
         Vector2 at = UnityEngine.InputSystem.Mouse.current?.position.ReadValue() ?? Vector2.zero;
         if (LensOn && CounterGoods.On(shownModel, at)) { if (front > 0.6f) lensFront += Time.deltaTime; else if (front < -0.6f) lensBack += Time.deltaTime; }
         if (backSeen && underSeen && !lookedOver) { lookedOver = true; counter.NothingAtAGlance(); }
-        bool found = item.quality == 0 && lensFront > LensTime && lensBack > LensTime;
+        bool found = item.Made ? NameRead(t, eye, cam, at) : item.quality == 0 && lensFront > LensTime && lensBack > LensTime;
         if (item.quality != 0)
         {
             int degree = WeaponMarks.Degree(item.markSeed);
@@ -259,6 +259,16 @@ public class TradePanel : MonoBehaviour
         }
         clueSeen = found ? clueSeen + Time.deltaTime : 0;
         if (clueSeen > 0.6f && (!FirstDaysGuide.FlawOn || turnedBy > 60)) { clueSeen = 0; counter.FoundQuality(); } // 둘째 날 수업에서는 직접 돌려 본 다음에
+    }
+
+    // 칼날에 새긴 이름을 가까이나 돋보기로 봄
+    bool NameRead(Transform t, Vector3 eye, Camera cam, Vector2 at)
+    {
+        var spot = t.Find(WeaponLooks.InscriptionName);
+        if (spot == null) return true;
+        if (Vector3.Dot(t.up, eye) < 0.5f) return false;
+        Vector2 p = cam.WorldToScreenPoint(spot.position);
+        return (LensOn && (p - at).magnitude < LensSize / 2 * UIScale.S / LensPower) || (zoom >= CloseZoom && p.y > 0 && p.y < Screen.height && !CounterGoods.OverUi(p));
     }
 
     // 무기를 들고 있는 동안: 휠로 가까이 보고(마우스가 가리키는 곳을 크게), 돋보기를 대면 그 자리만 더 크게 보임
@@ -696,7 +706,7 @@ public class TradePanel : MonoBehaviour
         else
         {
             GUI.Label(new Rect(x, y, w, 60),
-                cm.Current != null ? "손님이 오는 중이에요..." : $"카운터가 비었어요.\n{Mathf.CeilToInt(cm.NextIn)}초 뒤 다음 손님이 와요.", body);
+                cm.Current != null ? "손님이 오는 중이에요..." : TownTalk.Busy ? "카운터가 비었어요.\n창밖에서 사람들이 이야기하고 있어요." : $"카운터가 비었어요.\n{Mathf.CeilToInt(cm.NextIn)}초 뒤 다음 손님이 와요.", body);
             y += 90;
         }
 
@@ -886,7 +896,7 @@ public class TradePanel : MonoBehaviour
         if (item.KnownFake) return "<color=#f99><b>가품이에요. 은화 1개밖에 안 해요</b></color>";
         if (item.hiddenLevel) return "시세를 몰라요 (강화 단계 +?) · 살펴보거나 조수에게 감정을 부탁하세요";
         int d = item.ShownPrice - price;
-        string known = item.qualityHidden ? "보통이면 시세" : "시세"; // 상태를 모르면 보통 물건 시세로 보여 줌
+        string known = item.Made && !item.qualityHidden && !item.appraised ? "진짜라면 시세" : item.qualityHidden ? "보통이면 시세" : "시세"; // 상태를 모르면 보통 물건 시세로 보여 줌
         if (d == 0) return $"{known} {Money.T(item.ShownPrice)} → 시세 그대로 사요";
         return d > 0 ? $"{known} {Money.T(item.ShownPrice)} → <color=#9f9><b>{Money.T(d)} 싸게 사요</b></color>"
                       : $"{known} {Money.T(item.ShownPrice)} → <color=#f99><b>{Money.T(-d)} 비싸게 사요</b></color>";

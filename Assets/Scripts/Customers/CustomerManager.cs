@@ -69,6 +69,7 @@ public class CustomerManager : MonoBehaviour
         todayTypes[type] = (todayTypes.TryGetValue(type, out var k) ? k : 0) + 1;
     }
     TextMesh labelTemplate;
+    public TextMesh LabelTemplate => labelTemplate; // 검에 새기는 이름 (WeaponLooks.Inscribe)
     bool lastCallWarned;
     // 카운터가 빈 뒤 다음 손님이 알아서 들어오기까지 걸리는 시간 (초). '다음 손님'을 누르면 기다리지 않고 바로 부름
     public const float AutoNextDelay = 4f;
@@ -106,7 +107,7 @@ public class CustomerManager : MonoBehaviour
         if (Current == null && TradePanel.IsOpen && !nextRequested)
         {
             if (!FirstDaysGuide.Talking) emptyTimer += Time.deltaTime;
-            if (emptyTimer >= AutoNextDelay) nextRequested = true;
+            if (emptyTimer >= AutoNextDelay && !TownTalk.Busy) nextRequested = true;
         }
         else emptyTimer = 0f;
 
@@ -283,6 +284,7 @@ public class CustomerManager : MonoBehaviour
                     if (c.display != null) { c.display.reserved = false; c.display = null; }
                     Destroy(c.gameObject);
                 }
+                Rumors.Bring(c, gm, todayNames.Contains); // 소문과 이어지는 물건
                 RecordToday(lastType, c.displayName);
                 if (c.role == CustomerRole.Guard) { gm.lastGuardDay = gm.day; gm.ShowMessage("경비병이 장물을 찾으러 들이닥쳤어요!", 4f); }
                 Characters.ApplyPerks(c, gm);

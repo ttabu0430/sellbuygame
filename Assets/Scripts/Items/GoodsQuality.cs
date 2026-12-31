@@ -160,6 +160,7 @@ public static class GoodsQuality
     public static string Verdict(Item i)
     {
         string from = Money.T(i.recipe.sellPrice), to = Money.T(i.SellPrice);
+        if (i.Made) return i.KnownFake ? "이름을 흉내 낸 가짜예요" : $"이름난 장인의 물건이 맞으면 시세가 {from} → {to}예요. 흉내 낸 가짜면 은화 1개고요";
         if (i.quality > 0) return $"<color=#9f9><b>상태가 좋아요</b></color> (시세 {from} → {to})\n"
             + (i.ownerKnows ? "손님도 알고 값을 매겼어요" : "손님은 모르는 눈치예요. 싸게 살 기회예요!");
         if (i.quality < 0) return $"<color=#f99><b>상태가 나빠요</b></color> (시세 {from} → {to})\n"

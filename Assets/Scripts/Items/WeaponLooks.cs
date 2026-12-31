@@ -137,15 +137,52 @@ public static class WeaponLooks
 
     public static string Clue(Item i)
     {
+        if (i.Made) return "칼날에 이름이 새겨져 있어요. 누구의 이름인지 읽어 보세요";
         if (string.IsNullOrEmpty(i.mark)) return "흔히 보는 평범한 물건이에요";
         if (i.mark == "Gem" && WeaponMarks.Degree(i.markSeed) > 0) return "보석이 깨져서 흠이 났어요"; // 옅은 것은 빈자리가 아니라 흠으로 보임
         if (i.mark == "Plate" && WeaponMarks.Degree(i.markSeed) > 0) return "약한 곳에 쇠판을 덧댄 자국이 있어요. 보기보다 튼튼해요";
         return Clues.TryGetValue(FileOf(i.recipe.name, i.look) + i.mark, out var c) || Clues.TryGetValue(i.mark, out c) ? c : "";
     }
 
+    // ── 칼날에 새긴 장인 이름 (Rumors) ── 이름을 새길 만큼 넓은 날이 있는 검만 (레이피어는 날이 가늘어서 못 읽음). 모델 좌표의 자리와 글자 높이 (칼끝이 +x, 앞면이 +y)
+    static readonly Dictionary<string, (float x, float y, float z, float h)> Blades = new()
+    {
+        ["Dagger_Cinquedea"] = (-0.046f, 0.0322f, 0f, 0.010f), ["Dagger_Breaker"] = (-0.042f, 0.0242f, 0.004f, 0.010f), ["Dagger_Seax"] = (-0.068f, 0.0219f, 0f, 0.010f),
+        ["ShortSword_Falchion"] = (-0.098f, 0.0245f, 0f, 0.011f), ["ShortSword_Messer"] = (-0.083f, 0.0201f, 0f, 0.011f), ["ShortSword_Norse"] = (-0.063f, 0.0315f, 0f, 0.011f),
+        ["ShortSword_Leaf"] = (-0.115f, 0.0188f, -0.012f, 0.011f), ["ShortSword_Sawback"] = (-0.112f, 0.0247f, 0f, 0.011f), ["ShortSword_Cutlass"] = (-0.085f, 0.0399f, 0f, 0.011f), ["ShortSword_Winged"] = (-0.035f, 0.0247f, 0f, 0.011f),
+        ["LongSword_Cross"] = (-0.144f, 0.0240f, -0.004f, 0.011f), ["LongSword_Fishtail"] = (-0.170f, 0.0302f, 0f, 0.011f), ["LongSword_SideRing"] = (-0.065f, 0.0268f, 0f, 0.011f),
+        ["GreatSword_Claymore"] = (-0.088f, 0.0260f, -0.004f, 0.013f), ["GreatSword_Zweihander"] = (0.047f, 0.0269f, 0f, 0.013f), ["GreatSword_Executioner"] = (-0.165f, 0.0360f, 0.016f, 0.013f), ["GreatSword_Giant"] = (-0.145f, 0.0470f, 0f, 0.013f),
+    };
+    public const string InscriptionName = "Inscription";
+    // 이름을 새길 수 있는 생김새 하나 (없으면 -1)
+    public static int EngravableLook(string kind)
+    {
+        if (!Kinds.TryGetValue(kind, out var k)) return -1;
+        var pool = new List<int>();
+        for (int n = 0; n < k.looks.Length; n++) if (Blades.ContainsKey($"{k.file}_{k.looks[n]}")) pool.Add(n);
+        return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : -1;
+    }
+    static void Inscribe(Item i, Transform placed)
+    {
+        var from = CustomerManager.Instance != null ? CustomerManager.Instance.LabelTemplate : null;
+        if (from == null || !Blades.TryGetValue(FileOf(i.recipe.name, i.look), out var at)) return;
+        var text = Object.Instantiate(from.gameObject, placed, false).GetComponent<TextMesh>();
+        text.name = InscriptionName;
+        text.transform.localPosition = new Vector3(at.x, at.y + 0.0006f, at.z);
+        text.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+        text.transform.localScale = Vector3.one;
+        text.text = i.maker; text.richText = false;
+        text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.fontStyle = FontStyle.Normal;
+        text.fontSize = 96; text.characterSize = at.h * 10 / 96; // 글자 높이 = 크기 × characterSize / 10
+        text.color = new Color(0.07f, 0.05f, 0.04f, 0.62f);
+        var r = text.GetComponent<MeshRenderer>();
+        r.enabled = true; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
     // 모델에 흔적 붙이기 (ItemVisual.PlaceAt)
     public static void Dress(Item i, Transform placed)
     {
+        if (i.Made) Inscribe(i, placed);
         if (string.IsNullOrEmpty(i.mark)) return;
         var marks = Resources.Load<GameObject>($"Items/Marks/{FileOf(i.recipe.name, i.look)}{i.mark}");
         WeaponMarks.Attach(placed.GetChild(0), marks, i.markSeed);

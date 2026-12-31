@@ -203,7 +203,8 @@ public class SellCounter : Interactable
                 if (c.offer.qualityHidden) // 상태를 모르고 샀으면 이제 드러남
                 {
                     c.offer.qualityHidden = false;
-                    if (c.offer.quality != 0) reveal = $"\n알고 보니 {GoodsQuality.Clue(c.offer)} (시세 {Money.T(c.offer.recipe.sellPrice)} → {Money.T(c.offer.SellPrice)})";
+                    if (c.offer.Made) reveal = $"\n칼날에 '{c.offer.maker}'라는 이름이 새겨져 있네요 (진짜라면 시세 {Money.T(c.offer.SellPrice)})";
+                    else if (c.offer.quality != 0) reveal = $"\n알고 보니 {GoodsQuality.Clue(c.offer)} (시세 {Money.T(c.offer.recipe.sellPrice)} → {Money.T(c.offer.SellPrice)})";
                 }
                 gm.RecordBuy(isMaterial); // 재료는 따로 셈
                 if (c.offer.KnownStolen) Reputation.Add(Reputation.Kind.Shady, 3, "장물인 걸 알고도 샀어요"); // 모르고 샀으면 티를 안 냄
@@ -464,8 +465,10 @@ public class SellCounter : Interactable
     static readonly string[] StolenClues = { "이름을 긁어낸 자국이 있어요", "다른 집안의 표시가 새겨져 있어요", "손님이 자꾸 뒤를 돌아봐요" };
     static readonly string[] FakeClues = { "색이 조금 벗겨져 있어요", "보기보다 너무 가벼워요", "이음매가 엉성해요" };
     const string NoClue = "수상한 점은 안 보여요";
-    static string OriginClue(Item i)
+    string OriginClue(Item i)
     {
+        if (i == Ready()?.tale) return "겉으로는 진짜인지 알 수 없어요"; // 소문을 떠올려 볼 물건
+        if (i.Made) return NoClue; // 새긴 이름을 직접 읽어 봐야 앎
         bool bad = i.stolen || i.fake;
         if (Random.value >= (bad ? ClueChance : FalseClue)) return NoClue;
         bool asFake = bad ? i.fake : CustomerTypes.CanBeFake(i) && Random.value < 0.5f;
@@ -512,9 +515,9 @@ public class SellCounter : Interactable
             return;
         }
         bool weapon = c.offer.recipe.type == ItemType.Weapon;
-        int degree = !weapon ? 0 : c.offer.quality == 0 ? 2 : WeaponMarks.Degree(c.offer.markSeed);
+        int degree = !weapon ? 0 : c.offer.Made ? 1 : c.offer.quality == 0 ? 2 : WeaponMarks.Degree(c.offer.markSeed);
         string how = degree == 0 ? "살펴보니" : degree == 1 ? "자세히 보니" : "돋보기로 보니";
-        GM.ShowMessage($"{how}... {(c.offer.quality == 0 ? "특별한 흔적은 없어요. " : "")}{RevealQuality(c)}", 7f);
+        GM.ShowMessage($"{how}... {(c.offer.quality == 0 && !c.offer.Made ? "특별한 흔적은 없어요. " : "")}{RevealQuality(c)}", 7f);
     }
 
     // 무기의 앞뒤를 맨눈으로 다 봤지만 아직 모를 때 (흔적이 옅은 것도, 정말 없는 것도 같은 말)
@@ -622,7 +625,7 @@ public class SellCounter : Interactable
                 gm.ShowMessage($"{Josa.Eul(c.displayName)} 돌려보냈어요");
                 if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, c.order.noble ? "부탁받은 물건을 구하지 못했어요" : "주문한 무기를 준비하지 못했어요");
                 Characters.Change(c, -2, "돌려보냈어요");
-                CM.Finish(c.role == CustomerRole.Order && c.order.noble ? "알겠소. 다른 데서 알아보지" : c.pickup && c.order.noble ? "믿고 기다렸는데... 실망이오" : c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
+                CM.Finish(Rumors.Refused(c) ?? (c.role == CustomerRole.Order && c.order.noble ? "알겠소. 다른 데서 알아보지" : c.pickup && c.order.noble ? "믿고 기다렸는데... 실망이오" : c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지"));
                 return;
         }
     }
