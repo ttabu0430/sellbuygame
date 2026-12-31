@@ -173,12 +173,13 @@ public class Customer : MonoBehaviour
     Item agreedItem; int agreedPrice;
 
     // 값 부르기 (사고팔 때 모두): 내가 값을 부르면 손님이 받아들이거나, 값을 고쳐 부르거나(역제안), 화나서 떠남
-    // - 손님의 한계(사는 손님: 시세 × maxFactor, 파는 손님: minPrice) 안이면 그 값에 바로 거래
+    // - 손님의 한계(사는 손님: BuyerLimit, 파는 손님: minPrice) 안이면 그 값에 바로 거래
     // - 한계를 넘으면 흥정 한 번(최대 MaxHaggles번). 손님은 한계 쪽으로 반쯤 물러서 다시 부르고, 마지막엔 한계 값을 부르고 흥정을 끝냄
     // - 떠날 확률: 손님 성격(walkOffBase, 거래창에 '기색'으로 보임) × 흥정 횟수 + 한계를 크게 넘을수록 더. 첫 흥정에 이유 없이 떠나는 일은 없음
     public const int MaxHaggles = 3;
     public const float TemperWalkOff = 0.6f;  // walkOffBase × 이 값 × 흥정 횟수
     public const float OverWalkOff = 1.5f;    // 한계를 10% 넘은 뒤부터 1%마다 1.5%p 더 (느긋함 0.6배, 자존심 셈 1.5배)
+    public const float ProudWalkOff = 0.25f;  // 자존심 센 손님에게 비싸게 팔려다 한계를 넘으면 더
     public enum OfferResult { Accept, Counter, Refuse, WalkOff }
     static readonly string[] CounterLines = { "음... 그건 좀. {0}면 어때요?", "으음... {0}까지는 해 드리죠", "그 값은 무리예요. {0}로 하죠", "{0}. 더는 좀 힘들어요" };
     int haggleCount;           // 한계를 넘겨 부른 횟수
@@ -204,14 +205,15 @@ public class Customer : MonoBehaviour
         haggleCount = Mathf.Min(haggleCount, MaxHaggles - 1);
     }
 
-    // 사러 온 손님 가운데 일부는 처음 부른 값이 낼 수 있는 전부임 (조금만 올려 불러도 늘 통해서 고민할 것이 없었음)
-    // 손님 성향으로 짐작: 느긋한 손님은 일곱에 하나, 보통은 셋에 하나, 자존심 센 손님은 절반이 더 못 냄. 자존심 센 손님은 화내고 떠나기도 함
-    public const float FirmEasy = 0.15f, FirmNormal = 0.35f, FirmProud = 0.5f, FirmWalkOff = 0.5f;
-    int firm; // 0 아직 안 정함, 1 더는 못 냄, -1 더 낼 수 있음
-    bool Firm()
+    // 사러 온 손님이 처음 부른 값에서 더 낼 수 있는 만큼. 손님마다 다르고 성향으로 짐작함 (전에는 누구나 15%를 더 내서 늘 같은 만큼 올려 부르면 됐음)
+    // 느긋함 10~30%, 보통 0~18%, 자존심 셈 0~8%. 첫 며칠(안내 중)과 주문한 물건을 찾으러 온 손님은 LimitPrice 그대로
+    float room = -1f; // 아직 안 정함
+    int BuyerLimit(Item item)
     {
-        if (firm == 0) firm = !pickup && FirstDaysGuide.BasicsOver(GameManager.Instance) && Random.value < (walkOffBase < 0.12f ? FirmEasy : walkOffBase < 0.3f ? FirmNormal : FirmProud) ? 1 : -1;
-        return firm > 0;
+        if (pickup || !FirstDaysGuide.BasicsOver(GameManager.Instance)) return LimitPrice(item);
+        bool easy = walkOffBase < 0.12f;
+        if (room < 0f) room = easy ? Random.Range(0.1f, 0.3f) : Random.Range(0f, walkOffBase < 0.3f ? 0.18f : 0.08f);
+        return roomStart + Mathf.Max(easy ? MinRoom : 0, Mathf.RoundToInt(roomStart * room));
     }
 
     public OfferResult TryOffer(Item item, int price, out string say)
@@ -220,7 +222,7 @@ public class Customer : MonoBehaviour
         if (item == null || item.SellPrice <= 0) return OfferResult.Refuse;
         int cur = CurrentPrice(item);
         if (roomItem != item) { roomItem = item; roomStart = cur; }
-        int limit = !IsSellingSide && Firm() ? cur : LimitPrice(item);
+        int limit = IsSellingSide ? LimitPrice(item) : BuyerLimit(item);
         roomLimit = limit;
         bool mine = IsSellingSide ? price < cur : price > cur; // 내 쪽으로 유리하게 불렀는가
         if (!mine) { say = "좋아요, 그렇게 하죠"; return OfferResult.Accept; } // 손님이 부른 값 그대로(또는 손님에게 더 좋게)면 손님 값으로
@@ -252,7 +254,7 @@ public class Customer : MonoBehaviour
         haggleCount++;
         float over = IsSellingSide ? 1f - price / (float)limit : price / (float)limit - 1f; // 한계를 얼마나 넘겼나 (0.2 = 20%)
         float walk = walkOffBase * TemperWalkOff * haggleCount + Mathf.Max(0f, over - 0.1f) * OverWalkOff * (0.5f + walkOffBase * 2f); // 느긋한 손님은 크게 넘겨도 덜 떠남
-        if (firm > 0 && walkOffBase >= 0.3f) walk += FirmWalkOff;
+        if (!IsSellingSide && walkOffBase >= 0.3f) walk += ProudWalkOff;
         if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
         if (Random.value < walk)
         {
