@@ -162,6 +162,7 @@ public static class WeaponLooks
         for (int n = 0; n < k.looks.Length; n++) if (Blades.ContainsKey($"{k.file}_{k.looks[n]}")) pool.Add(n);
         return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : -1;
     }
+    public static bool CanInscribe(Item i) => i.recipe.type == ItemType.Weapon && FileOf(i.recipe.name, i.look) is string f && Blades.ContainsKey(f);
     static void Inscribe(Item i, Transform placed)
     {
         var from = CustomerManager.Instance != null ? CustomerManager.Instance.LabelTemplate : null;

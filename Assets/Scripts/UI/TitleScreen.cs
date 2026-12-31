@@ -10,7 +10,9 @@ public class TitleScreen : MonoBehaviour
     public string gameScene = "Game";
 
     public static bool SkipTutorial; // 새 게임을 튜토리얼 없이 시작 (SaveSystem이 새 게임을 만들 때 읽고 끔)
-    bool choosingNew;                // 새 게임: 튜토리얼을 할지 고르는 중
+    public static Trait NewTrait;    // 새 게임에서 고른 특성 (SaveSystem이 새 게임을 만들 때 읽고 지움)
+    bool choosingNew;                // 새 게임: 특성을 고르고, 튜토리얼을 할지 고르는 중
+    Trait picked;                    // 고른 특성 (None이면 아직 고르는 중)
     bool settings;                   // 환경설정 화면
 
     void Start()
@@ -43,13 +45,30 @@ public class TitleScreen : MonoBehaviour
         const float w = 280, h = 60, gap = 18;
         float y = UIScale.H * 0.5f;
 
+        if (choosingNew && picked == Trait.None)
+        {
+            // 새 게임: 특성 카드 가운데 하나 → 튜토리얼 고르기
+            GUI.Label(new Rect(0, y - 80, UIScale.W, 40), "어떤 상인으로 시작할까요? 하나만 고를 수 있어요.", subStyle);
+            var card = new GUIStyle(GUI.skin.button) { fontSize = 20, richText = true, wordWrap = true, alignment = TextAnchor.UpperCenter, padding = new RectOffset(6, 6, 30, 10) };
+            const float kw = 354, kh = 330, kgap = 16;
+            float kx = cx - (kw * Traits.All.Length + kgap * (Traits.All.Length - 1)) / 2;
+            foreach (var t in Traits.All)
+            {
+                if (GUI.Button(new Rect(kx, y, kw, kh), $"<size=32><b><color=#ffd973>{t.name}</color></b></size>\n<size=17><color=#c8bfa8>{t.fit}</color></size>\n\n<color=#9fdc9f>{t.good}</color>\n\n<color=#f0a59a>{t.bad}</color>", card)) picked = t.id;
+                kx += kw + kgap;
+            }
+            if (GUI.Button(new Rect(cx - w / 2, y + kh + 40, w, h), "뒤로", button)) choosingNew = false;
+            UIScale.Reset();
+            return;
+        }
         if (choosingNew)
         {
+            GUI.Label(new Rect(0, y - 80, UIScale.W, 40), $"특성: {Traits.Name(picked)}", subStyle);
             // 새 게임: 튜토리얼과 함께 / 없이 / 뒤로
             const float cw = 360;
             if (GUI.Button(new Rect(cx - cw / 2, y, cw, h), "튜토리얼과 함께 시작", button)) StartNew(false);
             if (GUI.Button(new Rect(cx - cw / 2, y + (h + gap), cw, h), "튜토리얼 없이 시작", button)) StartNew(true);
-            if (GUI.Button(new Rect(cx - cw / 2, y + (h + gap) * 2, cw, h), "뒤로", button)) choosingNew = false;
+            if (GUI.Button(new Rect(cx - cw / 2, y + (h + gap) * 2, cw, h), "뒤로", button)) picked = Trait.None;
             UIScale.Reset();
             return;
         }
@@ -80,6 +99,7 @@ public class TitleScreen : MonoBehaviour
     void StartNew(bool skipTutorial)
     {
         SkipTutorial = skipTutorial;
+        NewTrait = picked;
         SaveSystem.Delete();
         SceneManager.LoadScene(gameScene);
     }

@@ -43,7 +43,7 @@ public class TownTalk : MonoBehaviour
         {
             between = true;
             Stop();
-            if (Random.value < RumorChance) Begin(Rumors.Next(gm), true, Settle);
+            if (Random.value < (Traits.Has(Trait.Ears) ? RumorChance * 2 : RumorChance)) Begin(Rumors.Next(gm), true, Settle);
             if (lines == null && Random.value < ChatChance) Begin(NextChat(), false, Settle);
         }
         else if (!open)

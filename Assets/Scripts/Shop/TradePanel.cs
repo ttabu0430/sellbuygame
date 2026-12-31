@@ -82,7 +82,8 @@ public class TradePanel : MonoBehaviour
             // 주문한 물건을 찾으러 온 손님: 아직 걸어오는 중이면 내일 다시 오고, 카운터에 와 있는데 문을 닫으면 돌려보낸 것과 같음
             if (c.pickup && !c.Arrived) cm.orders.Add(c.order);
             else if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -SellCounter.OrderFailTrust, c.order.noble ? "부탁받은 물건을 주지 않고 문을 닫았어요" : "주문한 무기를 주지 않고 문을 닫았어요");
-            cm.Finish("영업 끝났어요? 다음에 올게요");
+            if (c.role == CustomerRole.Claim && c.Arrived) FakeSale.Deny(c, GameManager.Instance); // 문을 닫아 버리면 시치미를 뗀 것과 같음
+            else cm.Finish("영업 끝났어요? 다음에 올게요");
         }
         if (counterLabel != null) counterLabel.enabled = true;
         IsOpen = false;
@@ -694,6 +695,7 @@ public class TradePanel : MonoBehaviour
             GUI.Label(new Rect(x, y, w, 38), $"{c.displayName}  <size=15>({sub})</size>", new GUIStyle(body) { fontSize = 22, richText = true });
             y += 34;
             y += 6;
+            if (!string.IsNullOrEmpty(c.reason)) { float sh = small.CalcHeight(new GUIContent(c.reason), w); GUI.Label(new Rect(x, y, w, sh), c.reason, new GUIStyle(small) { normal = { textColor = new Color(0.8f, 0.88f, 1f) } }); y += sh + 4; }
             if (!string.IsNullOrEmpty(c.remark)) { float rh = small.CalcHeight(new GUIContent(c.remark), w); GUI.Label(new Rect(x, y, w, rh), c.remark, small); y += rh + 4; }
             DrawOfferPicture(c, panel);
             // 손님 성향(기색)·흥정 중 기색은 패널 아래쪽 빈곳에 크게 (DrawTemper)
@@ -714,7 +716,20 @@ public class TradePanel : MonoBehaviour
 
         const float bh = 54, gap = 10;
         if (cm.Current != null && InventoryWindow.Picking) InventoryWindow.CancelPick(); // 고르는 중에 손님이 오면 도매 고르기는 취소
-        if (c != null)
+        if (c != null && c.asking != null) // 가품을 내밀었더니 손님이 물어봄: 대답을 고름 (FakeSale)
+        {
+            var ask = new GUIStyle(body) { fontSize = 20 };
+            float ah = ask.CalcHeight(new GUIContent(c.asking.line), w);
+            GUI.Label(new Rect(x, y, w, ah), c.asking.line, ask);
+            y += ah + gap;
+            var q = c.asking;
+            for (int i = 0; i < q.answers.Length; i++, y += bh + gap)
+                if (GUI.Button(new Rect(x, y, w, bh), q.answers[i], btn)) { counter.Answer(i); break; }
+            y += gap;
+            if (GUI.Button(new Rect(x, y, w, bh), "물건 도로 넣기", ColorButton(RefuseColor, 21))) counter.TakeBack();
+            y += bh + gap;
+        }
+        else if (c != null)
         {
             // 거래한다 (크게, 초록) → 바로 아래 거절(빨강). 단축키 E · Q. 값은 오른쪽 ▲ 값 ▼(휠)로 불러서 거래한다에 반영
             const float mainH = 68;
@@ -735,7 +750,10 @@ public class TradePanel : MonoBehaviour
 
             string refuse = counter.RefuseLabel(c);
             GUI.enabled = !FirstDaysGuide.Talking && refuse != null;
-            if (GUI.Button(new Rect(x, y, w, bh), (refuse ?? "거절 불가") + "  <size=15>[Q]</size>", ColorButton(RefuseColor, 21))) counter.AltInteract();
+            bool push = refuse != null && counter.CanPush(c); // 밀기: 거절 옆에 나란히
+            float refuseW = push ? (w - 6) / 2 : w;
+            if (push && GUI.Button(new Rect(x + w - refuseW, y, refuseW, bh), "그럼 됐어요\n<size=14>돌아서는 척하기</size>", ColorButton(HaggleColor, 19))) counter.PushAway();
+            else if (GUI.Button(new Rect(x, y, refuseW, bh), (refuse ?? "거절 불가") + "  <size=15>[Q]</size>", ColorButton(RefuseColor, 21))) counter.AltInteract();
             GUI.enabled = !FirstDaysGuide.Talking;
             y += bh + gap * 2;
 
@@ -886,15 +904,16 @@ public class TradePanel : MonoBehaviour
     {
         if (selling)
         {
-            if (item.cost < 0) return $"들인 돈을 몰라요 (시세 {Money.T(item.SellPrice)})";
+            if (item.cost < 0) return $"들인 돈을 몰라요 (시세 {Traits.Price(item.SellPrice)})";
             int p = price - item.cost;
             return p >= 0 ? $"들인 돈 {Money.T(item.cost)} → <color=#9f9><b>+{Money.T(p)} 남아요</b></color>"
                           : $"들인 돈 {Money.T(item.cost)} → <color=#f99><b>{Money.T(p)} 손해예요</b></color>";
         }
         if (c.role == CustomerRole.Pawn)
-            return $"시세 {Money.T(item.SellPrice)} · 갚을 돈 {Money.T(Mathf.RoundToInt(price * (1 + CustomerManager.PawnInterest)))}";
+            return $"시세 {Traits.Price(item.SellPrice)} · 갚을 돈 {Money.T(Mathf.RoundToInt(price * (1 + CustomerManager.PawnInterest)))}";
         if (item.KnownFake) return "<color=#f99><b>가품이에요. 은화 1개밖에 안 해요</b></color>";
         if (item.hiddenLevel) return "시세를 몰라요 (강화 단계 +?) · 살펴보거나 조수에게 감정을 부탁하세요";
+        if (Traits.Has(Trait.Tongue)) return "시세를 몰라요 · 값을 떠올려 보세요";
         int d = item.ShownPrice - price;
         string known = item.Made && !item.qualityHidden && !item.appraised ? "진짜라면 시세" : item.qualityHidden ? "보통이면 시세" : "시세"; // 상태를 모르면 보통 물건 시세로 보여 줌
         if (d == 0) return $"{known} {Money.T(item.ShownPrice)} → 시세 그대로 사요";

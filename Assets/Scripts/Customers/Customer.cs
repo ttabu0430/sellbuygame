@@ -12,6 +12,7 @@ public enum CustomerRole
     Rumor,  // 이야기만 하고 감. 처음 듣는 장소(도박장·경매장)를 알려 줌
     Order,  // 강화한 무기를 미리 주문하고 감 (모험가). 정한 날 찾으러 옴
     Collector, // 모아 둔 빈 병을 사 감 (토요일마다, EmptyBottles)
+    Claim,  // 속아서 산 가품을 들고 따지러 옴 (FakeSale)
 }
 
 // 전당표: 맡아 둔 물건과 갚을 돈
@@ -37,6 +38,7 @@ public class ItemOrder
     public string Name => level > 0 ? $"{weapon} +{level}" : weapon;
     public ItemType Type => noble ? ItemType.Treasure : ItemType.Weapon;
     public bool Matches(Item i) => i != null && i.recipe.type == Type && i.recipe.name == weapon && i.level == level;
+    public bool Ready(GameManager gm) => gm.AnyOwned(i => Matches(i) && !i.KnownFake); // 구해 두었나 (들킨 가품은 치지 않음)
     public ItemRecipe Recipe(GameManager gm) => gm.FindRecipe(Type, weapon);
     public int Pay(GameManager gm)
     {
@@ -54,6 +56,10 @@ public class Customer : MonoBehaviour
     public string displayName; // 화면에 보이는 이름 (변장하면 종류와 다름)
     public string remark = ""; // 말풍선 끝 한마디 (예: 급처분!)
     public string pitch;       // 카운터에 도착하면 한 번 하는 말 (값을 모르는 손님의 능청스러운 한마디)
+    public int eager = 1;      // 얼마나 급한가: 0 아쉬울 것 없음, 1 보통, 2 급함. 보여 주지 않고 말(story·hint)로만 짐작하게 함 (CustomerTypes.TellStory)
+    public string hint;        // 첫마디 뒤에 붙는 사정 한마디
+    public string reason;      // 손님이 말한 사정. 말풍선이 사라져도 거래창에 남음
+    [System.NonSerialized] public bool pushed; // "그럼 됐어요"를 이미 했는가 (손님마다 한 번)
     public string story;       // 사는 손님의 첫마디: 사정과 찾는 물건 (CustomerTypes.TellStory. 없으면 "○○ 있어요?")
     [System.NonSerialized] public bool preferBag; // 사 갈 물건을 고를 때 강화한 것·인벤토리 것을 먼저 (둘째 날 튜토리얼 손님: 어젯밤 강화한 무기)
     public float walkSpeed = 5f; // 입구에서 카운터까지 약 8.5m → 1.7초 (2.5일 땐 3.4초라 답답했음)
@@ -89,6 +95,10 @@ public class Customer : MonoBehaviour
     [System.NonSerialized] public bool flawLesson; // 둘째 날 흠 있는 검을 팔러 온 손님 (FirstDaysGuide.FlawLesson)
     [System.NonSerialized] public Item tale; // 던전에서 가져왔다는 물건 (Rumors)
     public bool examined; // 이 손님의 물건을 살펴봤는가 (한 번만)
+    [System.NonSerialized] public int eye = -1; // 가품을 알아보는 눈썰미 0~2 (가품을 처음 내밀 때 정함)
+    public readonly System.Collections.Generic.List<FakeSale.Question> questions = new System.Collections.Generic.List<FakeSale.Question>();
+    [System.NonSerialized] public FakeSale.Question asking; // 대답을 기다리는 중 (없으면 null)
+    [System.NonSerialized] public FakeSale.Sold claim;      // 따지러 온 물건
     public DisplayStand display; // 진열대 물건을 보고 사러 온 손님이면 그 진열대
     public int beggarAsk = 5;
     public string rumorPlace;   // 소문 손님이 알려 주는 장소 이름
@@ -225,6 +235,7 @@ public class Customer : MonoBehaviour
         int limit = IsSellingSide ? LimitPrice(item) : BuyerLimit(item);
         roomLimit = limit;
         bool mine = IsSellingSide ? price < cur : price > cur; // 내 쪽으로 유리하게 불렀는가
+        if (!mine && !IsSellingSide && item.AsFake && price < cur) SetPrice(item, price); // 가품은 의심을 덜 사려고 싸게 부를 수 있음
         if (!mine) { say = "좋아요, 그렇게 하죠"; return OfferResult.Accept; } // 손님이 부른 값 그대로(또는 손님에게 더 좋게)면 손님 값으로
         haggled = true;
         bool within = IsSellingSide ? price >= limit : price <= limit;
@@ -239,7 +250,7 @@ public class Customer : MonoBehaviour
                 {
                     haggleCount++;
                     SetPrice(item, mid);
-                    say = $"{Money.Say(price)}요? 으음... 조금만 봐 주세요.\n{Money.Say(mid)}는 어때요?\n(같은 값을 또 부르면 받아 줄 것 같아요)";
+                    say = $"{Money.Say(price)}요? 으음... 조금만 봐 주세요.\n{Money.Say(mid)}는 어때요?" + (FirstDaysGuide.BasicsOver(GameManager.Instance) ? "" : "\n(같은 값을 또 부르면 받아 줄 것 같아요)");
                     RefreshBubble();
                     return OfferResult.Counter;
                 }
@@ -256,6 +267,8 @@ public class Customer : MonoBehaviour
         float walk = walkOffBase * TemperWalkOff * haggleCount + Mathf.Max(0f, over - 0.1f) * OverWalkOff * (0.5f + walkOffBase * 2f); // 느긋한 손님은 크게 넘겨도 덜 떠남
         if (!IsSellingSide && walkOffBase >= 0.3f) walk += ProudWalkOff;
         if (haggleCount == 1) walk *= walkOffBase < 0.12f ? 0f : 0.5f; // 첫 흥정: 느긋한 손님은 절대 안 떠나고, 다른 손님도 덜 떠남
+        if (eager != 1) walk *= eager == 2 ? RushWalk : CoolWalk; // 급한 손님은 웬만하면 참고, 아쉬울 것 없는 손님은 금방 감
+        if (Traits.Has(Trait.Tongue)) walk *= 0.5f;
         if (Random.value < walk)
         {
             say = $"{Money.Say(price)}요? 장난해요? 됐어요!";
@@ -269,6 +282,29 @@ public class Customer : MonoBehaviour
         say = string.Format(CounterLines[Random.Range(0, CounterLines.Length)], Money.Say(next)) + (last ? "\n이게 마지막이에요" : "");
         RefreshBubble();
         return OfferResult.Counter;
+    }
+
+    // 밀기: "그럼 됐어요" 하고 돌아서는 척. 급한 손님은 한계보다도 조금 더 물러서며 붙잡고, 보통은 반반, 아쉬울 것 없는 손님은 거의 그냥 감
+    // 붙잡으면 마지막 값을 부름 (true). 그냥 가면 false
+    public const float RushWalk = 0.5f, CoolWalk = 1.5f;
+    public const float PushStay = 0.5f, PushStayCool = 0.1f, PushExtra = 0.1f;
+    public bool CanPush => CanHaggle && !pushed && !pickup && FirstDaysGuide.BasicsOver(GameManager.Instance);
+    public bool Push(Item item, out string say)
+    {
+        pushed = true;
+        int cur = CurrentPrice(item);
+        if (roomItem != item) { roomItem = item; roomStart = cur; }
+        roomLimit = IsSellingSide ? LimitPrice(item) : BuyerLimit(item);
+        if (Random.value >= (eager == 2 ? 1f : eager == 1 ? PushStay : PushStayCool)) { say = "그래요? 그럼 할 수 없죠."; return false; }
+        // 값을 불러 보지도 않고 밀면 한계까지 반만 물러섬: 먼저 당기고 나서 밀어야 잘 통함
+        int next = haggleCount == 0 ? Mathf.RoundToInt((cur + roomLimit) / 2f) : roomLimit, extra = eager == 2 && haggleCount > 0 ? Mathf.Max(1, Mathf.RoundToInt(roomStart * PushExtra)) : 0;
+        next = IsSellingSide ? Mathf.Max(1, Mathf.Min(cur, next - extra)) : Mathf.Max(cur, next + extra);
+        haggled = true; haggleClosed = true;
+        say = next == cur ? "잠깐만요! 그런데 정말 이게 마지막이에요."
+            : eager == 2 ? $"자, 잠깐만요! 가지 마세요. {Money.Say(next)}, 어때요?" : $"아, 잠깐만요. {Money.Say(next)}까지는 할게요.";
+        SetPrice(item, next);
+        RefreshBubble();
+        return true;
     }
 
     void SetPrice(Item item, int price)
@@ -326,6 +362,7 @@ public class Customer : MonoBehaviour
         if (string.IsNullOrEmpty(line)) return;
         if (speech == null) ShowNext(line); else speechQueue.Enqueue(line);
     }
+    public void SayNow(string line) { speechQueue.Clear(); ShowNext(line); } // 흥정 대답: 앞의 말이 사라지기를 기다리지 않음
     void ShowNext(string line) { speech = line; speechUntil = Time.unscaledTime + Mathf.Clamp(1.5f + line.Length * 0.07f, 2.5f, 6f); }
     public Vector3 HeadPos => transform.position + Vector3.up * 1.6f;
 
@@ -365,7 +402,8 @@ public class Customer : MonoBehaviour
     }
 
     // 카운터에 와서 하는 첫마디 (능청스러운 한마디 pitch가 없을 때). 사고팔고 맡기는 손님만
-    string Greeting() => role switch
+    string Greeting() => First() + (string.IsNullOrEmpty(hint) ? "" : "\n" + hint);
+    string First() => role switch
     {
         CustomerRole.Seller when lots.Count > 1 => $"물건 {lots.Count}개를 가져왔어요. 골라 보세요",
         CustomerRole.Seller when lots.Count == 1 => $"{lots[0].item.Name}, 사 주실래요?",

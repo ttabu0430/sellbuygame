@@ -70,6 +70,8 @@ public class Item
     public bool appraised; // 진품인지 확인함: 조수나 길드 감정사 (가품이면 이름에 [가품], 진품이면 [진품])
     public bool KnownStolen => stolen && originKnown;
     public bool KnownFake => fake && appraised;
+    public bool suspect;  // 내가 가품으로 표시해 둠 (인벤토리 오른쪽 클릭). 맞는지는 알려 주지 않음
+    public bool AsFake => KnownFake || (suspect && !appraised); // 가품으로 여기고 다루는 물건: 알아서 팔리지 않고, 내밀면 손님이 물어봄 (FakeSale)
     public bool certified; // 감정서 붙음 (값 +10%). 강화하면 떨어짐
     public int cost = -1;  // 이 물건에 들인 돈 (산 값·재료값·망치질 비용). 모르면 -1 → 팔 때 남긴 돈을 보여 줌
     public bool hiddenLevel; // 값을 모르는 손님이 파는 무기: 강화 단계를 아직 모름 (이름에 +?). 살펴보거나 조수가 감정하면, 또는 사고 나면 드러남
@@ -98,7 +100,7 @@ public class Item
         (recipe.type == ItemType.Material ? $"{recipe.name} ×{count}"
          : hiddenLevel ? $"{recipe.name} +?"
          : level > 0 ? $"{recipe.name} +{level}" : recipe.name)
-        + (certified ? " [감정서]" : appraised && !KnownStolen ? (fake ? " [가품]" : " [진품]") : "")
+        + (certified ? " [감정서]" : appraised && !KnownStolen ? (fake ? " [가품]" : " [진품]") : suspect && !appraised ? " [가품?]" : "")
         + (KnownStolen ? " [장물]" : "")
         + (qualityHidden || quality == 0 ? "" : quality > 0 ? " [좋음]" : " [나쁨]")
         + (Made && !qualityHidden ? " [이름 새김]" : "")
@@ -136,7 +138,7 @@ public class GameManager : MonoBehaviour
     public const int OpenTime = 9 * 60, CloseTime = 17 * 60, Midnight = 24 * 60;
     public static string CloseHourText => $"오후 {CloseTime / 60 - 12}시"; // 마감 시각 (안내 글에 씀)
     public const float MinutesPerSecond = 1.2f; // 2.5였는데, 살펴보고 흥정하며 천천히 하면 손님이 하루 네댓 명뿐이라 임대료를 못 벌었음
-    public const int MinutesPerCustomer = 24; // 시계가 느려진 만큼 늘림: 빨리 하는 사람과 천천히 하는 사람의 하루 손님 수 차이를 줄임 (12명 / 7명)
+    public static int MinutesPerCustomer => Traits.Has(Trait.Ears) ? 29 : 24; // 시계가 느려진 만큼 늘림: 빨리 하는 사람과 천천히 하는 사람의 하루 손님 수 차이를 줄임 (12명 / 7명)
     public int clock = OpenTime;
     float clockAcc;
     public bool AfterHours => clock >= CloseTime;
@@ -161,6 +163,9 @@ public class GameManager : MonoBehaviour
 
     // 평판 (Reputation): 신뢰는 30에서 시작
     [System.NonSerialized] public int trust = 30, fame, shady;
+    [System.NonSerialized] public FakeSale.State fakes = new FakeSale.State(); // 진짜인 척 판 가품의 뒷일
+    [System.NonSerialized] public Trait trait; // 새 게임에서 고른 특성 (Traits)
+    [System.NonSerialized] public int repairDay; // 수선공이 마지막으로 물건을 고친 날
     [System.NonSerialized] public Rumors.State rumors = new Rumors.State(); // 마을에 도는 소문
     [System.NonSerialized] public RunStats stats = new RunStats(); // 플레이 기록 (튜토리얼 등)
     [System.NonSerialized] public List<Characters.State> people = new List<Characters.State>(); // 인물 호감도
@@ -256,6 +261,7 @@ public class GameManager : MonoBehaviour
         if (CustomerManager.Instance != null) CustomerManager.Instance.OnMorning(); // 전당 물건 남은 날 줄이기
         if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         Rumors.OnMorning(this);
+        FakeSale.OnMorning(this);
         string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
         string promised = jailed ? null : NobleOrders.MorningNote(this); // 오늘 찾으러 오는 의뢰
         if (promised != null) happened = happened == null ? promised : happened + "\n" + promised;

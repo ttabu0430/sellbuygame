@@ -44,6 +44,7 @@ public class SellCounter : Interactable
         var c = Ready();
         if (c == null || item == null) return;
         if (c.role != CustomerRole.Buyer) { GM.ShowMessage($"{Josa.Eun(c.displayName)} 물건을 사러 온 손님이 아니에요"); return; }
+        if (Waiting(c)) return;
         if (FirstDaysGuide.Reserved(item)) { GM.ShowMessage(FirstDaysGuide.ReservedText); return; }
         if (!c.Accepts(item)) { GM.ShowMessage($"손님은 {Josa.Eul(c.wantText)} 원해요"); return; }
         placed = item; placedFor = c;
@@ -62,10 +63,33 @@ public class SellCounter : Interactable
         foreach (var list in c.preferBag ? new[] { GM.bag, GM.shelf } : new[] { GM.shelf, GM.bag })
         {
             foreach (var it in list)
-                if (c.Accepts(it) && !it.KnownFake && !FirstDaysGuide.Reserved(it) && (best == null || (c.preferBag ? it.level > best.level : it.level < best.level) || (it.level == best.level && c.PayFor(it) > c.PayFor(best)))) best = it; // 덜 강화된 것 먼저 (강화한 건 내가 끌어다 놓아야 팖). 같은 단계면 손님 값이 큰 것
+                if (c.Accepts(it) && !it.AsFake && !FirstDaysGuide.Reserved(it) && (best == null || (c.preferBag ? it.level > best.level : it.level < best.level) || (it.level == best.level && c.PayFor(it) > c.PayFor(best)))) best = it; // 덜 강화된 것 먼저 (강화한 건 내가 끌어다 놓아야 팖). 같은 단계면 손님 값이 큰 것
             if (best != null && best.level > 0 && c.preferBag) break; // 둘째 날 튜토리얼 손님: 강화한 무기 먼저, 인벤토리에 있으면 가판대는 안 봄
         }
         return best;
+    }
+
+    // 손님이 가품에 대해 물어보고 대답을 기다리는 중 (FakeSale). 대답하거나 도로 넣기 전에는 다른 거래를 못 함
+    bool Waiting(Customer c)
+    {
+        if (c.asking == null) return false;
+        GM.ShowMessage("손님이 대답을 기다리고 있어요");
+        return true;
+    }
+    public void Answer(int i)
+    {
+        var c = Ready();
+        if (c == null || c.asking == null) return;
+        c.asking.picked = i;
+        c.asking = null;
+        Interact();
+    }
+    public void TakeBack()
+    {
+        var c = Ready();
+        if (c == null || c.asking == null) return;
+        c.asking = null; placed = null;
+        c.Say("왜 도로 넣어요?");
     }
 
     // 물건을 손님에게 끌어다 놓음: 그 물건으로 판매 (거래한다와 같음)
@@ -99,7 +123,7 @@ public class SellCounter : Interactable
                 // 한 줄: 무엇을 찾는지 · 얼마에 사는지 (팔 물건은 가판대·인벤토리에 초록 테두리)
                 return $"{Josa.Eul(N(c.wantText))} 찾아요 · "
                      + (c.Accepts(held) ? $"{Money.T(c.PayFor(held))}에 사겠대요"
-                          + (held.level > 0 && held.recipe.type == ItemType.Weapon && !c.pickup ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {Money.T(held.SellPrice)})</color>" : "")
+                          + (held.level > 0 && held.recipe.type == ItemType.Weapon && !c.pickup ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {Traits.Price(held.SellPrice)})</color>" : "")
                           + (!c.pickup && NobleOrders.Promised(held) ? "\n<size=18><color=#ffb08a>다른 손님이 부탁한 물건이에요 (메모장)</color></size>" : "")
                                         : "그런 물건이 없어요");
             case CustomerRole.Pawn:
@@ -110,12 +134,14 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:
             {
                 int known = GM.AllOwned(i => i.KnownStolen).Count + DisplayStand.All.FindAll(s => s.item != null && s.item.KnownStolen).Count;
-                return $"장물 검사를 나왔어요\n<size=17>장물은 압수, 벌금 (모르고 산 건 가볍게)\n감옥 {JailDays}일: 알고 가진 것 {JailAt}개,\n모르고 산 것까지는 모두 {JailAtUnknown}개부터\n내가 아는 장물 {known}개</size>";
+                return $"장물 검사를 나왔어요\n" + (GM.fakes.report > 0 ? $"<color=#ffb08a>가품을 팔았다는 신고도 받았대요\n(벌금 {Money.T(GM.fakes.report)})</color>\n" : "") + $"<size=17>장물은 압수, 벌금 (모르고 산 건 가볍게)\n감옥 {JailDays}일: 알고 가진 것 {JailAt}개,\n모르고 산 것까지는 모두 {JailAtUnknown}개부터\n내가 아는 장물 {known}개</size>";
             }
             case CustomerRole.Beggar:
                 return $"구걸 중이에요\n{Money.Say(c.beggarAsk)}만 달래요";
             case CustomerRole.Rumor:
                 return c.rumorText;
+            case CustomerRole.Claim:
+                return $"속아서 산 {Josa.Eul(N(c.offer.recipe.name))}\n물어 달래요\n<size=18>산 값 {Money.T(c.claim.paid)}\n벌금 {Money.T(FakeSale.Fine(c.claim))}</size>";
             case CustomerRole.Collector:
                 return $"{N($"빈 병 {GM.bottles}개")}를 사러 왔어요 · {Money.T(GM.bottles * EmptyBottles.PricePer)}에 사겠대요";
             case CustomerRole.Order:
@@ -140,6 +166,7 @@ public class SellCounter : Interactable
                 return c.Accepts(held) ? $"거래한다 ({held.Name} 판매 +{Money.T(c.PayFor(held))})" : "거래한다 (원하는 물건이 없어요)";
             case CustomerRole.Pawn:   return $"거래한다 (빌려주기 -{Money.T(c.askPrice)})";
             case CustomerRole.Redeem: return $"거래한다 (돌려주기 +{Money.T(c.ticket.repay)})";
+            case CustomerRole.Claim:  return $"물어 주기 (-{Money.T(FakeSale.Owed(c.claim))})";
             case CustomerRole.Guard:  return "검사 받기";
             case CustomerRole.Beggar: return $"돈 주기 (-{Money.T(c.beggarAsk)})";
             case CustomerRole.Rumor:  return "이야기 듣기";
@@ -156,6 +183,7 @@ public class SellCounter : Interactable
         {
             case CustomerRole.Redeem: return null;
             case CustomerRole.Guard:  return $"뇌물 주기 (-{Money.T(BribeCost)})";
+            case CustomerRole.Claim:  return "시치미 떼기";
             case CustomerRole.Beggar: return "쫓아내기";
             case CustomerRole.Rumor:  return "돌려보내기";
             case CustomerRole.Buyer:  return "돌려보내기";
@@ -178,6 +206,7 @@ public class SellCounter : Interactable
         var c = Ready();
         if (c == null) return;
         var gm = GM;
+        if (Waiting(c)) return;
         if ((c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer == null) // 아직 내 앞에 물건이 없으면 거래 대신 손님 물건을 가져옴 (여러 개면 손님 가까운 것부터). 한 번 더 누르면 거래
         {
             if (c.lots.Count > 0) c.Take(c.lots[0]);
@@ -198,13 +227,13 @@ public class SellCounter : Interactable
                 if (c.offer.hiddenLevel) // 사고 나면 강화 단계가 드러남
                 {
                     c.offer.hiddenLevel = false;
-                    reveal = c.offer.level > 0 ? $" · 알고 보니 +{c.offer.level}이었어요! (시세 {Money.T(c.offer.SellPrice)})" : " · 평범한 +0이었어요";
+                    reveal = c.offer.level > 0 ? $" · 알고 보니 +{c.offer.level}이었어요! (시세 {Traits.Price(c.offer.SellPrice)})" : " · 평범한 +0이었어요";
                 }
                 if (c.offer.qualityHidden) // 상태를 모르고 샀으면 이제 드러남
                 {
                     c.offer.qualityHidden = false;
-                    if (c.offer.Made) reveal = $"\n칼날에 '{c.offer.maker}'라는 이름이 새겨져 있네요 (진짜라면 시세 {Money.T(c.offer.SellPrice)})";
-                    else if (c.offer.quality != 0) reveal = $"\n알고 보니 {GoodsQuality.Clue(c.offer)} (시세 {Money.T(c.offer.recipe.sellPrice)} → {Money.T(c.offer.SellPrice)})";
+                    if (c.offer.Made) reveal = $"\n칼날에 '{c.offer.maker}'라는 이름이 새겨져 있네요 (진짜라면 시세 {Traits.Price(c.offer.SellPrice)})";
+                    else if (c.offer.quality != 0) reveal = $"\n알고 보니 {GoodsQuality.Clue(c.offer)} (시세 {Traits.Price(c.offer.recipe.sellPrice)} → {Traits.Price(c.offer.SellPrice)})";
                 }
                 gm.RecordBuy(isMaterial); // 재료는 따로 셈
                 if (c.offer.KnownStolen) Reputation.Add(Reputation.Kind.Shady, 3, "장물인 걸 알고도 샀어요"); // 모르고 샀으면 티를 안 냄
@@ -228,14 +257,21 @@ public class SellCounter : Interactable
                 var held = SaleItem(c);
                 if (FirstDaysGuide.Reserved(dropped)) { gm.ShowMessage(FirstDaysGuide.ReservedText); return; }
                 if (!c.Accepts(held)) { gm.ShowMessage($"손님은 {Josa.Eul(c.wantText)} 원해요"); return; }
-                if (held.fake)
+                string caught = held.fake ? "이거 가짜잖아요!" : null; // 모르고 내민 가품은 바로 들킴
+                if (held.AsFake) // 알고 내밀면 손님이 묻고, 둘러대기에 따라 속기도 함
                 {
-                    bool knew = held.KnownFake;
+                    var q = FakeSale.Ask(c, held, gm);
+                    if (q.picked < 0) { placed = held; placedFor = c; c.asking = q; c.Say(q.line); return; }
+                    caught = FakeSale.Caught(c, q, c.PayFor(held), gm);
+                }
+                if (caught != null)
+                {
+                    bool knew = held.AsFake;
                     held.appraised = true; // 이제 가품인 걸 앎 (이름에 [가품])
                     Reputation.Add(Reputation.Kind.Trust, knew ? -FakeTrust : -FakeTrustUnknown, knew ? "가짜를 팔려다 들켰어요" : "가짜인 줄 모르고 팔려다 들켰어요");
                     Characters.Change(c, -5, "가짜를 팔려고 했어요");
                     gm.ShowMessage(c.display != null ? "진열한 물건이 가짜인 걸 들켰어요. 진열대에서 내려 주세요" : "가짜를 팔려다 들켰어요", 4f);
-                    c.Say("이거 가짜잖아요!");
+                    c.Say(caught);
                     CM.Finish("가짜를 팔려고 하다니!");
                     return;
                 }
@@ -248,7 +284,7 @@ public class SellCounter : Interactable
                                 RepForSale(c, held, pay);
                 if (c.display != null) { c.display.Clear(); c.display = null; } // 진열대에서 팔림
                 else gm.RemoveItem(held); // 가판대나 인벤토리에서 빠짐
-                if (c.royal && !c.haggled)
+                if (c.royal && !c.haggled && !held.fake)
                 {
                     int bonus = Mathf.RoundToInt(Mathf.Min(RoyalBonusMax, held.recipe.sellPrice * RoyalBonus) * Characters.RoyalBonusMul(gm)); // 기본 시세 기준 (강화한 무기로 크게 받지 못하게) · 왕녀 효과
                     gm.gold += pay + bonus;
@@ -302,6 +338,10 @@ public class SellCounter : Interactable
                 Reputation.Add(Reputation.Kind.Trust, 1, "맡은 물건을 약속대로 돌려줬어요");
                 gm.ShowMessage($"{Josa.Eul(c.ticket.item.Name)} 돌려주고 {Money.T(c.ticket.repay)} 받았어요");
                 CM.Finish("덕분에 살았어요, 고마워요!");
+                break;
+
+            case CustomerRole.Claim:
+                FakeSale.Pay(c, gm);
                 break;
 
             case CustomerRole.Guard:
@@ -363,6 +403,12 @@ public class SellCounter : Interactable
     const float GougeOver = 1.1f;
     void RepForSale(Customer c, Item item, int pay)
     {
+        if (item.fake) // 속여 판 것: 정직·명성은 안 오름
+        {
+            Reputation.Add(Reputation.Kind.Shady, 2, "가품을 진짜인 척 팔았어요");
+            Characters.Change(c, 5, "거래했어요");
+            return;
+        }
         float factor = item.SellPrice > 0 ? pay / (float)item.SellPrice : 1f;
         int first = Mathf.RoundToInt(item.SellPrice * c.priceFactor); // 손님이 처음 부른 값
         bool gouged = factor >= 1.5f && c.haggled && !c.pickup && pay > Mathf.Max(first + 1, first * GougeOver);
@@ -412,7 +458,7 @@ public class SellCounter : Interactable
 
     // 조수 감정: 손님이 팔거나 맡기려는 물건이 장물·가품인지, 강화 단계가 얼마인지, 음식·재료의 상태가 어떤지 확실히 알려 줌 (하루 AskPerDay번, 손님 한 명당 한 번)
     // 결과는 이름에 [장물]·[가품]·[진품]으로 붙음
-    public const int AskPerDay = 2;
+    public static int AskPerDay => Traits.Has(Trait.Eye) ? 3 : Traits.Has(Trait.Repair) ? 1 : 2;
     public int AsksLeft { get { var gm = GM; if (gm.askDay != gm.day) { gm.askDay = gm.day; gm.askCount = 0; } return AskPerDay - gm.askCount; } }
     public bool CanAskAssistant(Customer c) => c != null && (c.role == CustomerRole.Seller || c.role == CustomerRole.Pawn) && c.offer != null && !c.askedAssistant
         && (c.offer.hiddenLevel || c.offer.qualityHidden || Unchecked(c.offer));
@@ -434,7 +480,7 @@ public class SellCounter : Interactable
         if (it.hiddenLevel) // 강화 단계도 드러남
         {
             it.hiddenLevel = false;
-            level = it.level > 0 ? $"+{it.level}짜리예요! 시세 {Money.Say(it.SellPrice)}예요" : $"평범한 +0짜리예요. 시세 {Money.T(it.SellPrice)}";
+            level = it.level > 0 ? $"+{it.level}짜리예요! 시세 {Traits.Price(it.SellPrice)}" : $"평범한 +0짜리예요. 시세 {Traits.Price(it.SellPrice)}";
         }
         string state = "";
         if (it.qualityHidden) { RevealQuality(c); state = GoodsQuality.Verdict(it); } // 생필품·보물 상태도 드러남 (근거는 손님 이름 아래에 나오므로 여기선 뺌)
@@ -552,30 +598,45 @@ public class SellCounter : Interactable
         if (!TradePanel.IsOpen) return;
         var c = Ready();
         var gm = GM;
+        if (c != null && Waiting(c)) return;
         if (!CanAsk(c)) { gm.ShowMessage("손님이 원하는 물건이 가판대·인벤토리에 없어요"); return; }
         var item = OfferItem(c);
         switch (c.TryOffer(item, Mathf.Max(1, price), out string say))
         {
             case Customer.OfferResult.Accept:
-                c.Say(say);
+                c.SayNow(say);
                 Interact(); // 정해진 값으로 거래 (왕족은 올려 부르면 사례 없음)
                 break;
             case Customer.OfferResult.Counter:
-                c.Say(say);
+                c.SayNow(say);
                 gm.ShowMessage($"손님이 {Money.Say(c.CurrentPrice(item))}를 불렀어요", 2.5f);
                 break;
             case Customer.OfferResult.Refuse:
-                c.Say(say);
+                c.SayNow(say);
                 break;
             case Customer.OfferResult.WalkOff:
                 Reputation.Add(Reputation.Kind.Trust, -2, "손님이 화가 나서 떠났어요");
                 Characters.Change(c, -8, "화가 나서 떠났어요");
                 gm.ShowMessage($"{Josa.I(c.displayName)} 화가 나서 떠났어요!");
                 FirstDaysGuide.React(true, "앗, 손님이 가 버렸어요... 너무 세게 부르셨나 봐요.");
-                c.Say(say);
+                c.SayNow(say);
                 CM.Finish("흥, 장사 그렇게 하는 거 아니에요!");
                 break;
         }
+    }
+
+    // "그럼 됐어요": 돌아서는 척 (Customer.Push). 붙잡으면 새 값을 부르고, 안 붙잡으면 돌려보낸 것과 같음
+    public bool CanPush(Customer c) => CanAsk(c) && c.CanPush && c.asking == null;
+    public void PushAway()
+    {
+        var c = Ready();
+        if (!TradePanel.IsOpen || !CanPush(c)) return;
+        var item = OfferItem(c);
+        bool stays = c.Push(item, out string say);
+        c.SayNow(say);
+        if (stays) { GM.ShowMessage($"손님이 붙잡았어요! {Money.Say(c.CurrentPrice(item))}래요", 3f); return; }
+        AltInteract();
+        GM.ShowMessage($"{Josa.I(c.displayName)} 붙잡지 않고 그냥 갔어요", 4f);
     }
 
     public override void AltInteract()
@@ -598,6 +659,7 @@ public class SellCounter : Interactable
                 gm.gold -= cost;
                 if (Characters.BribeAlwaysWorks(gm) || Random.value < bribeSuccess) // 레이븐 효과
                 {
+                    gm.fakes.report = 0; // 신고도 없던 일로
                     Reputation.Add(Reputation.Kind.Shady, 3, "경비병을 매수했어요");
                     c.Say("흠흠, 오늘은 이상 없는 걸로 하지");
                     CM.Finish("수고하시오");
@@ -608,6 +670,10 @@ public class SellCounter : Interactable
                     c.Say("감히 경비병을 매수하려 들어?!");
                     Inspect(c, 2);
                 }
+                return;
+
+            case CustomerRole.Claim:
+                FakeSale.Deny(c, gm);
                 return;
 
             case CustomerRole.Collector:
@@ -660,7 +726,8 @@ public class SellCounter : Interactable
         var gm = GM;
         bool caught = fineMul > 1; // 뇌물을 주려다 들킨 뒤의 검사
         // 레이븐 효과: 검사 전에 장물·금지 물건을 숨겨 줌 (7일에 한 번)
-        bool hasBad = gm.AnyOwned(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && (s.item.stolen || s.item.Contraband) && !s.reserved);
+        int report = gm.fakes.report; gm.fakes.report = 0; // 가품을 팔았다는 신고
+        bool hasBad = report > 0 || gm.AnyOwned(i => i.stolen || i.Contraband) || DisplayStand.All.Exists(s => s.item != null && (s.item.stolen || s.item.Contraband) && !s.reserved);
         if (hasBad && Characters.RavenHides(gm))
         {
             gm.ShowMessage("레이븐이 미리 물건을 숨겨 줬어요", 4f);
@@ -681,7 +748,7 @@ public class SellCounter : Interactable
             else if (s.item.stolen) { stolen++; if (s.item.KnownStolen) known++; stolenFine += StolenFine(s.item); s.Clear(); }
         }
 
-        if (stolen == 0 && banned == 0)
+        if (stolen == 0 && banned == 0 && report == 0)
         {
             if (caught) { CM.Finish(BribeWarning); return; } // 뇌물을 들켰으면 물건이 깨끗해도 칭찬은 없음
             Reputation.Add(Reputation.Kind.Trust, 1, "경비병 검사에서 이상 없었어요");
@@ -709,10 +776,15 @@ public class SellCounter : Interactable
             int paid = Mathf.Min(gm.gold, fine);
             gm.gold -= paid;
             gm.debt += fine - paid;
-            parts.Add(fine > paid ? $"{what} 압수, 벌금 {Money.T(fine)} (-{Money.T(paid)}, 빚 +{Money.T(fine - paid)})" : $"{what} 압수, 벌금 -{Money.T(fine)}");
+            parts.Add(fine > paid ? $"{what}, 벌금 {Money.T(fine)} (-{Money.T(paid)}, 빚 +{Money.T(fine - paid)})" : $"{what}, 벌금 -{Money.T(fine)}");
         }
-        if (stolen > 0) Fine($"장물 {stolen}개", stolenFine * fineMul);
-        if (banned > 0) Fine($"유통 금지 물건 {banned}개", bannedFine * fineMul);
+        if (stolen > 0) Fine($"장물 {stolen}개 압수", stolenFine * fineMul);
+        if (banned > 0) Fine($"유통 금지 물건 {banned}개 압수", bannedFine * fineMul);
+        if (report > 0)
+        {
+            Reputation.Add(Reputation.Kind.Trust, -FakeSale.ReportTrust, "가품을 판 것이 드러났어요");
+            Fine("가품 판매", report * fineMul);
+        }
         gm.ShowMessage(string.Join(" / ", parts) + "!");
         CM.Finish(banned > 0 ? "유통 금지 물건이라니, 다음엔 가게 문을 닫게 될 거요!" : "다음엔 조심하시오!");
     }

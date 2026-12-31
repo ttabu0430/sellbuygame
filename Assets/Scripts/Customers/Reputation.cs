@@ -52,8 +52,8 @@ public class Reputation : MonoBehaviour
         {
             case "모험가": case "농부": return 0.5f + gm.trust / 50f;
             case "귀족": return 0.5f + gm.fame / 40f;
-            case "도적": return 0.5f + gm.shady / 40f;
-            case "경비병": return 1f + gm.shady / 100f;
+            case "도적": return (0.5f + gm.shady / 40f) * (Traits.Has(Trait.Forger) ? 2f : 1f);
+            case "경비병": return (1f + gm.shady / 100f) * (Traits.Has(Trait.Forger) ? 1.5f : 1f);
         }
         return 1f;
     }
@@ -63,6 +63,7 @@ public class Reputation : MonoBehaviour
     {
         var gm = GameManager.Instance;
         if (gm == null || amount == 0) return;
+        if (amount < 0 && k == Kind.Trust && Traits.Has(Trait.Eye)) amount *= 2; // 정직한 감정사는 믿음을 잃을 때 두 배
         int before = gm.GetRep(k);
         if (amount > 0)
         {
@@ -132,13 +133,13 @@ public class Reputation : MonoBehaviour
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Color.white;
 
-        var title = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
+        var title = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, richText = true };
         var name = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, richText = true };
         var small = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(0.8f, 0.8f, 0.8f) } };
         var logStyle = new GUIStyle(GUI.skin.label) { fontSize = 16 };
 
         float x = box.x + 24, y = box.y + 16, bw = w - 48;
-        GUI.Label(new Rect(x, y, bw, 40), "가게 평판", title);
+        GUI.Label(new Rect(x, y, bw, 40), "가게 평판" + (gm.trait == Trait.None ? "" : $"   <size=18>특성: {Traits.Name(gm.trait)}</size>"), title);
         GUI.Label(new Rect(x, y + 6, bw, 30), "C 닫기", new GUIStyle(small) { alignment = TextAnchor.UpperRight });
         y += 50;
 

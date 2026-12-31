@@ -344,7 +344,7 @@ public class InventoryWindow : MonoBehaviour
         }
         var info = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
         string line = hover != null
-            ? $"{hover.Name} · 시세 {Money.T(hover.SellPrice)} · " + (hover.quality != 0 ? GoodsQuality.Clue(hover) : hover.Made ? $"칼날에 '{hover.maker}'라고 새겨져 있어요" : $"{hover.W}×{hover.H}칸")
+            ? $"{hover.Name} · 시세 {Traits.Price(hover.SellPrice)} · " + (hover.quality != 0 ? GoodsQuality.Clue(hover) : hover.Made ? $"칼날에 '{hover.maker}'라고 새겨져 있어요" : $"{hover.W}×{hover.H}칸")
             : "";
         float gw = bagView.grid.width;
         while (info.fontSize > 11 && info.CalcSize(new GUIContent(line)).x > gw) info.fontSize--; // 근거 글이 길면 글자를 줄임
@@ -364,8 +364,11 @@ public class InventoryWindow : MonoBehaviour
         var e = Event.current;
         string listName = menuList == gm.shelf ? "가판대" : "인벤토리";
         bool canRotate = menuItem != null && menuList.Contains(menuItem);
+        bool canEngrave = canRotate && FakeSale.CanEngrave(menuItem, gm) && (!TradePanel.IsOpen || CustomerManager.Instance.Current == null); // 손님 앞에서는 안 됨
+        bool canMark = canRotate && CustomerTypes.BadGoodsOn(gm) && CustomerTypes.CanBeFake(menuItem) && !menuItem.appraised && CustomerManager.Instance.Current?.asking == null; // 진짜든 가품이든 똑같이 나옴
+        bool canRepair = canRotate && Traits.CanRepair(menuItem) && (!TradePanel.IsOpen || CustomerManager.Instance.Current == null);
         const float w = 220, h = 40, head = 30;
-        float total = 4 + (head + h * 2) * 2 + (canRotate ? h + 6 : 0) + 4;
+        float total = 4 + (head + h * 2) * 2 + (canRotate ? h + 6 : 0) + (canMark ? h : 0) + (canEngrave ? h : 0) + (canRepair ? h : 0) + 4;
         var r = new Rect(Mathf.Min(menuPos.x, UIScale.W - w - 4), Mathf.Min(menuPos.y, UIScale.H - total - 4), w, total);
 
         GUI.color = new Color(0, 0, 0, 0.92f);
@@ -401,6 +404,23 @@ public class InventoryWindow : MonoBehaviour
                 if (gm.Fits(menuItem, menuItem.x, menuItem.y, !menuItem.rotated, menuItem, menuList)) menuItem.rotated = !menuItem.rotated;
                 else gm.ShowMessage("돌릴 자리가 없어요");
             }
+            y += h;
+        }
+        if (canMark)
+        {
+            if (GUI.Button(new Rect(r.x + 4, y, w - 8, h - 4), menuItem.suspect ? "가품 표시 지우기" : "가품으로 표시하기", btn)) { menuOpen = false; menuItem.suspect = !menuItem.suspect; }
+            y += h;
+        }
+        if (canRepair)
+        {
+            if (GUI.Button(new Rect(r.x + 4, y, w - 8, h - 4), $"수선하기 ({Money.T(Traits.CostOf(menuItem))})", btn)) { menuOpen = false; Traits.Repair(menuItem, gm); }
+            y += h;
+        }
+        if (canEngrave && GUI.Button(new Rect(r.x + 4, y, w - 8, h - 4), "이름 고쳐 새기기", btn))
+        {
+            menuOpen = false;
+            if (IsOpen) SetOpen(false);
+            EngraveBench.Open(menuItem);
         }
         if (menuOpen && e.type == EventType.MouseDown && !r.Contains(e.mousePosition)) { menuOpen = false; e.Use(); }
     }

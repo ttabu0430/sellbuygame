@@ -199,7 +199,17 @@ public static class FirstDaysGuide
         if (!s.hintRumor && TownTalk.Heard && Between)
         {
             s.hintRumor = true;
-            Say("방금 창밖에서 하는 말 들으셨어요?\n던전 소식이나 이름난 장인 이야기가 자주 들려요.", "잘 기억해 두면 나중에 손님이 가져온 물건이\n진짜인지 가려낼 때 도움이 될 거예요!");
+            Say("방금 창밖에서 하는 말 들으셨어요?\n던전 소식이나 이름난 장인 이야기가 자주 들려요.", "잘 기억해 두면 나중에 손님이 가져온 물건이\n진짜인지 가려낼 때 도움이 될 거예요!", "가품 같은 물건은 인벤토리에서 오른쪽 클릭해\n표시해 둘 수도 있어요. 섞이지 않게요!");
+        }
+        if (!s.hintFakeSale && Between && gm.AnyOwned(i => i.AsFake))
+        {
+            s.hintFakeSale = true;
+            Say("가품은 도매로 넘기면 은화 1개밖에 못 받아요.", "손님에게 내밀 수도 있지만, 어디서 난 물건인지 물어볼 거예요.\n창밖에서 도는 소문과 말이 맞아야 믿어 줄걸요?", "나중에 속은 걸 알면 다시 찾아올지도 몰라요...\n어떻게 할지는 사장님께 맡길게요.");
+        }
+        if (!gm.fakes.canEngrave && gm.shady >= FakeSale.LearnShady && Closed && gm.day >= CustomerTypes.BadGoodsFromDay)
+        {
+            gm.fakes.canEngrave = true;
+            Say("사장님, 문틈에 이런 쪽지가 끼어 있었어요.\n'칼날에 새긴 이름은 고칠 수 있다. 이름 하나로 값이 달라지지.'", "검에 새긴 이름을 고쳐 새기는 법이 적혀 있네요...\n인벤토리에서 검을 오른쪽 클릭하면 할 수 있대요.", "누가 보낸 걸까요? 들키면 큰일 날 것 같은데...\n어떻게 할지는 사장님께 맡길게요.");
         }
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {

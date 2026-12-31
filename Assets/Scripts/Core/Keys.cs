@@ -29,8 +29,9 @@ public static class Keys
         }
 
         public bool CanAdd => id != null;
-        public bool Down => input.WasPressedThisFrame();
-        public bool Held => input.IsPressed();
+        bool Off => EngraveBench.IsOpen && this != Menu; // 이름을 쓰는 동안 글자 키가 다른 일을 안 하게
+        public bool Down => !Off && input.WasPressedThisFrame();
+        public bool Held => !Off && input.IsPressed();
 
         // 더 넣은 키 (없으면 "")
         public string Added

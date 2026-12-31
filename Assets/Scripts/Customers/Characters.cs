@@ -151,13 +151,15 @@ public static class Characters
     // 오늘 인물이 올지 정함. 오면 그 인물, 아니면 null
     public static Def PickVisitor(GameManager gm, float chance)
     {
-        foreach (var d in All) if (Get(gm, d.id).lastVisit == gm.day) return null; // 오늘 이미 한 명 왔음
+        int today = 0;
+        foreach (var d in All) if (Get(gm, d.id).lastVisit == gm.day) today++;
+        if (today >= (Traits.Has(Trait.Ears) ? 2 : 1)) return null; // 하루 한 명 (마당발은 둘)
         if (Random.value > chance) return null;
         Def best = null; int bestGap = 0;
         foreach (var d in All)
         {
             var s = Get(gm, d.id);
-            if (s.gone || gm.day < d.fromDay) continue;
+            if (s.gone || gm.day < d.fromDay || s.lastVisit == gm.day) continue;
             if (d.id == "레이븐" && gm.stats.betrayedThieves) continue; // 도적을 고발한 가게엔 안 옴
             int gap = gm.day - s.lastVisit + Random.Range(0, 3);
             if (best == null || gap > bestGap) { best = d; bestGap = gap; }

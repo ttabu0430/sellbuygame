@@ -23,17 +23,17 @@ public static class NobleOrders
         return $"귀한 손님 ({free[Random.Range(0, free.Length)]})";
     }
 
-    static bool Have(GameManager gm, ItemRecipe r) => gm.AnyOwned(i => i.recipe == r) || DisplayStand.All.Exists(s => s.item != null && s.item.recipe == r);
+    static bool Have(GameManager gm, ItemRecipe r) => gm.AnyOwned(i => i.recipe == r && !i.KnownFake) || DisplayStand.All.Exists(s => s.item != null && s.item.recipe == r);
 
     // 부탁받은 물건인가 (모르고 다른 손님에게 팔지 않게 거래 창에 알림: SellCounter.Describe)
-    public static bool Promised(Item item) => item != null && Open.Exists(o => o.Matches(item));
+    public static bool Promised(Item item) => item != null && !item.KnownFake && Open.Exists(o => o.Matches(item));
 
     // 귀족이 들어올 때 (CustomerManager.Spawn, 사건을 적용한 뒤)
     public static void MaybeAsk(Customer c, GameManager gm)
     {
         if (c.typeName != "귀족" || c.role != CustomerRole.Buyer || c.pickup || c.display != null || !string.IsNullOrEmpty(c.character) || !FirstDaysGuide.BasicsOver(gm)) return;
         var open = Open;
-        if (open.Count >= MaxOpen || gm.AnyOwned(i => c.Accepts(i)) || open.Exists(o => o.owner == c.displayName)) return;
+        if (open.Count >= MaxOpen || gm.AnyOwned(i => c.Accepts(i) && !i.KnownFake) || open.Exists(o => o.owner == c.displayName)) return;
         int max = Mathf.Min(CustomerTypes.MaxPrice(gm), Mathf.Max(140, gm.gold)); // 가진 돈으로 살 만한 것
         var pool = gm.treasures.FindAll(t => t.group != "훈장" && t.sellPrice <= max && c.wants(new Item(t)) && !Have(gm, t) && !open.Exists(o => o.weapon == t.name));
         if (pool.Count == 0) return;

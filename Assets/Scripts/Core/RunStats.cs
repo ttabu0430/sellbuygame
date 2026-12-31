@@ -21,7 +21,7 @@ public class RunStats
     public int storeBuys;        // 일반 상점에서 산 횟수
     public bool soldEnhanced;    // 손님에게 강화한 무기를 팔아 봤는가 (튜토리얼)
     public bool pawned;          // 전당 손님에게 돈을 빌려줘 봤는가 (튜토리얼 마지막 단계)
-    public bool hintRep, hintEvo, hintFake, hintAppraise, hintGuard, hintQuality, hintWeapon, hintWater, hintChess, hintWholesale, hintMemo, hintDisplay, hintPeople, hintTax, hintRumor; // 조수가 평판(C)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심·값 모르는 손님(살펴보기·감정)을 알려 줬는가 (처음 한 번만)
+    public bool hintRep, hintEvo, hintFake, hintAppraise, hintGuard, hintQuality, hintWeapon, hintWater, hintChess, hintWholesale, hintMemo, hintDisplay, hintPeople, hintTax, hintRumor, hintFakeSale; // 조수가 평판(C)·제작 안내서(G) (합성 안내는 지웠음)·가짜 조심·값 모르는 손님(살펴보기·감정)을 알려 줬는가 (처음 한 번만)
     // hintTax: 둘째 날 아침 안내를 조수가 했고, 세금·빈 병 이야기가 셋째 날 아침에 남아 있음
     public int hintTemper;   // 조수가 알려 준 손님 성향 (비트 1 느긋함, 2 보통, 4 자존심 셈)
     public bool displayed;   // 진열대에 물건을 올려 봤는가 (셋째 날 목표)

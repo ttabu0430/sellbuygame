@@ -8,10 +8,12 @@ using UnityEngine;
 // 장인 이름은 새 게임마다 다름. 상태(State)는 GameManager.rumors에 있고 저장됨
 public static class Rumors
 {
-    public const int PerDay = 3;                // 하루에 들리는 소문 (많아도)
+    static bool Ears => Traits.Has(Trait.Ears); // 밝은 귀: 던전 소식이 아침마다 생기고, 장인 이야기도 하루에 여러 번
+    static int PerDay => Ears ? 5 : 3;          // 하루에 들리는 소문 (많아도)
     const int WeaponsFromDay = 6;               // 장인의 검이 나오는 날
     const float DeedChance = 0.6f;              // 아침마다 새 던전 소식이 생길 확률 (팔러 올 사람이 남아 있을 때. 없으면 늘 생김)
-    const int MaxDeeds = 2, ComeWithin = 4;     // 한 번에 도는 던전 소식, 팔러 올 날부터 이만큼 지나면 잊힘
+    const int HeardDays = 14;                   // 들린 던전 소식을 손님들이 기억하는 날 수
+    static int MaxDeeds => Ears ? 4 : 2; const int ComeWithin = 4; // 한 번에 도는 던전 소식, 팔러 올 날부터 이만큼 지나면 잊힘
     const float SellChance = 0.6f;              // 소식의 주인공(이라는 사람)이 물건을 팔러 올 확률. 나머지는 소문으로만 끝남
     const float DeedFake = 0.4f;                // 던전 물건이 가짜일 확률
     const float LootPrice = 0.6f; const int LootMin = 40, LootMax = 200; // 던전 물건 값: 그날 다루는 가장 비싼 값의 이만큼까지 (속아서 사도 크게 휘청이지 않게)
@@ -26,6 +28,7 @@ public static class Rumors
     {
         public List<string> makers = new List<string>();
         public List<Deed> deeds = new List<Deed>();
+        public List<Deed> heard = new List<Deed>(); // 창밖에서 한 번이라도 들린 던전 소식 (comeDay = 들린 날). 가품을 팔 때 둘러댈 거리 (FakeSale)
         public int day; public List<string> told = new List<string>(); // 오늘 들린 소문
     }
 
@@ -54,8 +57,9 @@ public static class Rumors
     public static void OnMorning(GameManager gm)
     {
         var s = S(gm);
+        s.heard.RemoveAll(d => gm.day > d.comeDay + HeardDays);
         s.deeds.RemoveAll(d => gm.day > d.comeDay + (d.sells ? ComeWithin : 1));
-        if (!CustomerTypes.BadGoodsOn(gm) || s.deeds.Count >= MaxDeeds || (s.deeds.Count > 0 && Random.value >= DeedChance)) return;
+        if (!CustomerTypes.BadGoodsOn(gm) || s.deeds.Count >= MaxDeeds || (!Ears && s.deeds.Count > 0 && Random.value >= DeedChance)) return;
         var item = Loot(gm, s, null);
         if (item == null) return;
         s.deeds.Add(new Deed
@@ -74,16 +78,43 @@ public static class Rumors
     }
 
     static string next; // Next가 고른 소문. 말하기 시작하면 Told로 적음 (말할 사람이 없었으면 나중에 다시)
-    public static void Told(GameManager gm) => S(gm).told.Add(next);
+    const string Bad = "가품 소문";
+    public static void Told(GameManager gm)
+    {
+        if (next == Bad) { FakeSale.GossipTold(gm); return; }
+        var s = S(gm);
+        s.told.Add(next);
+        var d = s.deeds.Find(x => x.dungeon == next);
+        if (d != null && !s.heard.Exists(x => x.dungeon == d.dungeon && x.hero == d.hero && x.item == d.item)) s.heard.Add(new Deed { comeDay = gm.day, dungeon = d.dungeon, hero = d.hero, item = d.item });
+    }
+
+    // 이 물건이 나왔다는 소문의 던전(who면 사람) 이름과, 소문과 다른 이름 둘. 그런 소문이 없었으면 right는 null
+    public static void Origins(GameManager gm, string item, string asker, out bool who, out string right, out string[] wrong)
+    {
+        var s = S(gm);
+        var known = s.heard.FindAll(d => d.item == item);
+        bool byHero = Random.value < 0.5f && !known.Exists(d => asker.EndsWith(d.hero));
+        string Pick(Deed d) => byHero ? d.hero : d.dungeon;
+        right = known.Count > 0 ? Pick(Any(known)) : null;
+        var others = s.heard.FindAll(d => d.item != item && !known.Exists(k => Pick(k) == Pick(d))).ConvertAll(Pick); // 다른 소문의 이름이 섞이면 더 헷갈림
+        var rest = new List<string>(System.Array.FindAll(byHero ? Adventurers : Dungeons, n => !known.Exists(d => Pick(d) == n) && !(byHero && asker.EndsWith(n))));
+        var a = others.FindAll(rest.Contains);
+        string first = a.Count > 0 && Random.value < 0.6f ? Any(a) : Any(rest);
+        rest.RemoveAll(n => n == first);
+        wrong = new[] { first, Any(rest) };
+        who = byHero;
+    }
     // 오늘 아직 안 들린 소문 하나 (없으면 null). 두 줄: 말하는 사람과 대답하는 사람
     public static string[] Next(GameManager gm)
     {
         if (!CustomerTypes.BadGoodsOn(gm)) return null;
+        var bad = FakeSale.NextGossip(gm);
+        if (bad != null) { next = Bad; return bad; }
         var s = S(gm);
         if (s.told.Count >= PerDay) return null;
         var deeds = s.deeds.FindAll(d => !s.told.Contains(d.dungeon));
         var makers = Makers(gm, s).FindAll(m => !s.told.Contains(m));
-        if (deeds.Count == 0 && (makers.Count == 0 || s.told.Exists(t => s.makers.Contains(t)))) return null; // 장인 이야기는 하루에 하나
+        if (deeds.Count == 0 && (makers.Count == 0 || !Ears && s.told.Exists(t => s.makers.Contains(t)))) return null; // 장인 이야기는 하루에 하나
         if (deeds.Count > 0)
         {
             var d = Any(deeds);

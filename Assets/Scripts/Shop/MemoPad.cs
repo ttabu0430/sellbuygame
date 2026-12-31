@@ -65,7 +65,7 @@ public class MemoPad : PanelStation
             float tx = pic.xMax + 20, tw = x + w - tx - 12;
             int left = o.dueDay - gm.day;
             string when = left > 1 ? $"{left}일 뒤 오후" : left == 1 ? "내일 오후" : "오늘 오후";
-            bool have = gm.AnyOwned(o.Matches), shown = !have && DisplayStand.All.Exists(s => o.Matches(s.item));
+            bool have = o.Ready(gm), shown = !have && DisplayStand.All.Exists(s => o.Matches(s.item));
             GUI.Label(new Rect(tx, y + 10, tw, 36), $"<color=#ffd75e>{o.Name}</color>", Label(26, true));
             GUI.Label(new Rect(tx, y + 12, tw, 32), have ? "<color=#8dff8d>구했어요</color>" : shown ? "<color=#8dff8d>진열대에 있어요</color>" : "<color=#ffb08a>아직 없어요</color>", Label(21, true, TextAnchor.UpperRight));
             GUI.Label(new Rect(tx, y + 48, tw, 30), $"부탁한 사람: {o.owner.Replace("귀한 손님 (", "").TrimEnd(')')}", body);

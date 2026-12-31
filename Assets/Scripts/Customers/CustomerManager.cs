@@ -171,7 +171,7 @@ public class CustomerManager : MonoBehaviour
     void Spawn()
     {
         var gm = GameManager.Instance;
-        bool guard = gm.guardDue; // 저장할 때 와 있던 경비병이 가장 먼저
+        bool guard = gm.guardDue | FakeSale.GuardComes(gm); // 저장할 때 와 있던 경비병, 신고를 받은 경비병이 가장 먼저
         gm.guardDue = false;
 
         // 1) 기한이 된 전당표 처리: 찾으러 오거나, 안 오면 물건이 가게 소유
@@ -191,9 +191,17 @@ public class CustomerManager : MonoBehaviour
         // 2) 약속한 날이 된 주문: 그 손님이 물건을 사러 옴 (귀한 손님은 오후에)
         var order = due == null && !guard ? orders.Find(o => o.noble ? NobleOrders.ComesNow(o, gm) : o.dueDay <= gm.day) : null;
 
-        Customer c;
+        Customer c = null;
+        var sold = due == null && !guard && order == null ? FakeSale.Due(gm) : null; // 속아서 산 가품을 들고 온 손님
+        if (sold != null)
+        {
+            c = CreateBody(CustomerTypes.All.Find(d => d.type == sold.type)?.color ?? Color.gray);
+            if (FakeSale.Setup(c, sold, gm)) RecordToday(sold.type, sold.who);
+            else { Destroy(c.gameObject); c = null; }
+        }
         var rumor = guard || !Features.Travel || rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
-        if (order != null)
+        if (c != null) { }
+        else if (order != null)
         {
             var def = CustomerTypes.All.Find(d => d.type == (order.noble ? "귀족" : "모험가"));
             c = CreateBody(def.color);
@@ -208,7 +216,7 @@ public class CustomerManager : MonoBehaviour
             c.walkOffBase = 0.2f; c.walkOffStep = 0.3f;
             c.order = order; c.pickup = true;
             c.remark = order.noble ? "(약속한 날)" : "(예약 주문)";
-            if (order.noble) c.pitch = gm.AnyOwned(order.Matches) ? $"부탁한 {Josa.Eun(order.Name)} 구했소?" : $"부탁한 {Josa.Eul(order.Name)} 찾으러 왔소. 구해 두었소?";
+            if (order.noble) c.pitch = order.Ready(gm) ? $"부탁한 {Josa.Eun(order.Name)} 구했소?" : $"부탁한 {Josa.Eul(order.Name)} 찾으러 왔소. 구해 두었소?";
             RecordToday(def.type, order.owner); // 물건을 찾아간 손님이 같은 날 또 오지 않게
             orders.Remove(order); // 이번에 못 주면 주문은 끝 (신뢰 감소)
         }
@@ -286,7 +294,7 @@ public class CustomerManager : MonoBehaviour
                 }
                 Rumors.Bring(c, gm, todayNames.Contains); // 소문과 이어지는 물건
                 RecordToday(lastType, c.displayName);
-                if (c.role == CustomerRole.Guard) { gm.lastGuardDay = gm.day; gm.ShowMessage("경비병이 장물을 찾으러 들이닥쳤어요!", 4f); }
+                if (c.role == CustomerRole.Guard) { gm.lastGuardDay = gm.day; gm.ShowMessage(gm.fakes.report > 0 ? "신고를 받은 경비병이 찾아왔어요!" : "경비병이 장물을 찾으러 들이닥쳤어요!", 4f); }
                 Characters.ApplyPerks(c, gm);
             }
         }
@@ -328,7 +336,7 @@ public class CustomerManager : MonoBehaviour
 
     // 초보에게 위험하거나 초반엔 못 맞추는 손님: 튜토리얼이 끝나고 이 날부터 옴
     public const int ShadyFromDay = 5, RichFromDay = 8, GuardFromDay = 5;
-    public const int GuardGap = 7, GuardGapStolen = 3; // 경비병은 적어도 이만큼 날이 지나야 다시 옴 (가게에 장물이 있으면 냄새를 맡고 더 자주)
+    const int GuardGapStolen = 3; static int GuardGap => Traits.Has(Trait.Forger) ? 5 : 7; // 경비병은 적어도 이만큼 날이 지나야 다시 옴 (가게에 장물이 있으면 냄새를 맡고 더 자주)
     public static bool Unlocked(GameManager gm, string type)
     {
         // 전당 손님은 둘째 날 조수가 전당을 알려 준 뒤부터 (그 전엔 설명 없이 와서 전당 안내 단계가 건너뛰어졌음)
@@ -546,7 +554,7 @@ public class CustomerManager : MonoBehaviour
                 int left = o.dueDay - gm.day;
                 string when = left > 1 ? $"{left}일 뒤" : left == 1 ? "내일" : "오늘";
                 string price = $"{Money.T(o.Pay(gm))}";
-                string have = gm.AnyOwned(o.Matches) ? " · 준비됨" : "";
+                string have = o.Ready(gm) ? " · 준비됨" : "";
                 GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{o.Name} - {o.owner} ({when}, {price}{have})", style);
             }
         }
