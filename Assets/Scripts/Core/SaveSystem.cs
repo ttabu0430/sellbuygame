@@ -46,10 +46,13 @@ public static class SaveSystem
     [System.Serializable]
     public class OrderData
     {
+        public bool noble;           // 귀한 손님의 의뢰 (weapon이 보물 이름)
         public string weapon, owner; // 옛 기록의 마법북 주문은 weapon이 비어 있음 → 불러올 때 빠짐
         public int level, dueDay;
         public float priceFactor;
     }
+
+    static OrderData ToData(ItemOrder o) => new OrderData { noble = o.noble, weapon = o.weapon, level = o.level, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor };
 
     [System.Serializable]
     public class StandData
@@ -178,12 +181,11 @@ public static class SaveSystem
             d.rumorDay = cm.rumorDay;
             foreach (var t in cm.tickets)
                 d.tickets.Add(new TicketData { item = ToData(t.item), owner = t.owner, loan = t.loan, repay = t.repay, dueIn = t.dueIn, willReturn = t.willReturn });
-            foreach (var o in cm.orders)
-                d.orders.Add(new OrderData { weapon = o.weapon, level = o.level, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor });
+            foreach (var o in cm.orders) d.orders.Add(ToData(o));
             // 주문한 무기를 찾으러 와 있는 손님: 주문은 목록에서 빠져 있으므로 같이 저장 (불러오면 그 손님이 다시 옴)
             var visitor = cm.Current;
             if (visitor != null && visitor.pickup)
-                d.orders.Add(new OrderData { weapon = visitor.order.weapon, level = visitor.order.level, owner = visitor.order.owner, dueDay = visitor.order.dueDay, priceFactor = visitor.order.priceFactor });
+                d.orders.Add(ToData(visitor.order));
             // 지금 거래 중인 진열품 손님이 있으면 그 물건은 아직 진열대에 있으므로 이미 저장됨
         }
 
@@ -343,7 +345,7 @@ public static class SaveSystem
                 cm.orders.Clear();
                 if (d.orders != null)
                     foreach (var o in d.orders)
-                        if (gm.weapons.Exists(w => w.name == o.weapon)) cm.orders.Add(new WeaponOrder { weapon = o.weapon, level = Features.Enhance ? o.level : 0, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor }); // 강화를 뺐으면 보통 무기 주문으로
+                        if (gm.FindRecipe(o.noble ? ItemType.Treasure : ItemType.Weapon, o.weapon) != null) cm.orders.Add(new ItemOrder { noble = o.noble, weapon = o.weapon, level = Features.Enhance ? o.level : 0, owner = o.owner, dueDay = o.dueDay, priceFactor = o.priceFactor }); // 강화를 뺐으면 보통 무기 주문으로
             }
         }
         Ready = true;

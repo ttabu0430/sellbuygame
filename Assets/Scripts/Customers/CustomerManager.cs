@@ -40,7 +40,7 @@ public class CustomerManager : MonoBehaviour
 
     public Customer Current { get; private set; }
     public readonly List<PawnTicket> tickets = new List<PawnTicket>();
-    public readonly List<WeaponOrder> orders = new List<WeaponOrder>(); // 무기 예약 주문
+    public readonly List<ItemOrder> orders = new List<ItemOrder>(); // 귀한 손님의 의뢰 (NobleOrders) · 무기 예약 주문
     public const int MaxOrders = 2;                                 // 한 번에 받을 수 있는 주문 수
 
     bool nextRequested;
@@ -55,8 +55,9 @@ public class CustomerManager : MonoBehaviour
     string PickName(CustomerTypes.Def def, bool record = true)
     {
         ResetToday();
-        var fresh = System.Array.FindAll(def.names, n => !todayNames.Contains(n));
-        var pool = fresh.Length > 0 ? fresh : def.names;
+        var names = System.Array.FindAll(def.names, n => !orders.Exists(o => o.owner == n)); // 부탁하고 돌아간 귀족은 약속한 날에만 (한 번에 3명까지라 늘 남음)
+        var fresh = System.Array.FindAll(names, n => !todayNames.Contains(n));
+        var pool = fresh.Length > 0 ? fresh : names;
         string name = pool[Random.Range(0, pool.Length)];
         if (record) RecordToday(def.type, name);
         return name;
@@ -186,26 +187,27 @@ public class CustomerManager : MonoBehaviour
             }
         }
 
-        // 2) 주문한 날이 된 무기 주문: 그 모험가가 무기를 사러 옴
-        var order = due == null && !guard ? orders.Find(o => o.dueDay <= gm.day) : null;
+        // 2) 약속한 날이 된 주문: 그 손님이 물건을 사러 옴 (귀한 손님은 오후에)
+        var order = due == null && !guard ? orders.Find(o => o.noble ? NobleOrders.ComesNow(o, gm) : o.dueDay <= gm.day) : null;
 
         Customer c;
         var rumor = guard || !Features.Travel || rumorDay == gm.day ? null : rumors.Find(r => !gm.Knows(r.place) && gm.day >= r.fromDay);
         if (order != null)
         {
-            var def = CustomerTypes.All.Find(d => d.type == "모험가");
+            var def = CustomerTypes.All.Find(d => d.type == (order.noble ? "귀족" : "모험가"));
             c = CreateBody(def.color);
-            c.typeName = "모험가";
+            c.typeName = def.type;
             c.rank = 1; // 예약 주문은 숙련 모험가가 함
             c.displayName = order.owner;
             c.role = CustomerRole.Buyer;
-            c.wantText = $"주문한 {order.Name}";
+            c.wantText = $"{(order.noble ? "부탁한" : "주문한")} {order.Name}";
             c.wants = order.Matches;
             c.priceFactor = order.priceFactor;
             c.maxFactor = order.priceFactor * 1.1f;
             c.walkOffBase = 0.2f; c.walkOffStep = 0.3f;
             c.order = order; c.pickup = true;
-            c.remark = "(예약 주문)";
+            c.remark = order.noble ? "(약속한 날)" : "(예약 주문)";
+            if (order.noble) c.pitch = gm.AnyOwned(order.Matches) ? $"부탁한 {Josa.Eun(order.Name)} 구했소?" : $"부탁한 {Josa.Eul(order.Name)} 찾으러 왔소. 구해 두었소?";
             orders.Remove(order); // 이번에 못 주면 주문은 끝 (신뢰 감소)
         }
         else if (due == null && rumor != null)
@@ -286,6 +288,7 @@ public class CustomerManager : MonoBehaviour
         }
 
         DayEvents.ApplyToCustomer(c, GameManager.Instance); // 축제 날이면 사는 손님 값 올림
+        NobleOrders.MaybeAsk(c, gm); // 찾는 보물이 없는 귀족은 구해 달라고 부탁
         CustomerTypes.TellStory(c, gm); // 찾는 물건이 다 정해진 뒤에 사정 대사
         c.LayOut(); // 팔러 온 손님이 가져온 물건들을 손님 쪽 카운터에
         if (EmptyBottles.Drinks(c, gm)) DrinkingBottle.Give(c); // 병나발을 불며 오는 손님
@@ -504,8 +507,9 @@ public class CustomerManager : MonoBehaviour
     {
         if ((tickets.Count == 0 && orders.Count == 0) || Reputation.IsOpen) return; // 평판 창과 같은 자리라 평판 창이 열리면 숨김
         UIScale.Apply();
+        bool memo = MemoPad.DrawButton(); // 영업 중엔 여기서 메모장을 엶 (귀한 손님의 의뢰는 메모장에)
         var style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperRight };
-        float y = -4;
+        float y = memo ? 94 : -4;
         if (tickets.Count > 0)
         {
             y += 24;
@@ -517,12 +521,12 @@ public class CustomerManager : MonoBehaviour
                 GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), $"{t.item.Name} - {t.owner} ({when}, {Money.T(t.repay)})", style);
             }
         }
-        if (orders.Count > 0)
+        if (orders.Exists(o => !o.noble))
         {
             y += 30;
             GUI.Label(new Rect(UIScale.W - 520, y, 500, 26), "[무기 주문]", style);
             var gm = GameManager.Instance;
-            foreach (var o in orders)
+            foreach (var o in orders.FindAll(x => !x.noble))
             {
                 y += 24;
                 int left = o.dueDay - gm.day;

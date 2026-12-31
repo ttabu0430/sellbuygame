@@ -25,19 +25,22 @@ public class PawnTicket
 }
 
 // 무기 예약 주문: 정한 날 그 무기(강화 단계까지 딱 맞는 것)를 비싸게 사러 옴
-public class WeaponOrder
+public class ItemOrder
 {
-    public string weapon;    // 무기 이름 (예: 검)
+    public bool noble;       // 귀한 손님의 의뢰 (보물. 메모장에 적힘). 아니면 모험가의 무기 예약 주문
+    public string weapon;    // 찾는 물건 이름 (예: 검, 왕관)
     public int level;        // 강화 단계 (1~2)
     public string owner;     // 주문한 손님 이름
     public int dueDay;       // 찾으러 오는 날
     public float priceFactor; // 시세 대비 쳐 주는 비율
 
     public string Name => level > 0 ? $"{weapon} +{level}" : weapon;
-    public bool Matches(Item i) => i != null && i.recipe.type == ItemType.Weapon && i.recipe.name == weapon && i.level == level;
+    public ItemType Type => noble ? ItemType.Treasure : ItemType.Weapon;
+    public bool Matches(Item i) => i != null && i.recipe.type == Type && i.recipe.name == weapon && i.level == level;
+    public ItemRecipe Recipe(GameManager gm) => gm.FindRecipe(Type, weapon);
     public int Pay(GameManager gm)
     {
-        var r = gm.weapons.Find(w => w.name == weapon);
+        var r = Recipe(gm);
         return r != null ? Mathf.RoundToInt(new Item(r, level).SellPrice * priceFactor) : 0;
     }
 }
@@ -79,7 +82,7 @@ public class Customer : MonoBehaviour
     // 특수
     public bool royal;          // 정체를 숨긴 왕족
     public PawnTicket ticket;   // 되찾으러 온 전당표
-    public WeaponOrder order;   // 주문하러 온(Order) 또는 주문한 무기를 찾으러 온(pickup) 예약 주문
+    public ItemOrder order;   // 주문하러 온(Order) 또는 주문한 무기를 찾으러 온(pickup) 예약 주문
     public bool pickup;         // 주문한 무기를 찾으러 온 손님 (못 주면 신뢰가 깎임)
     public bool askedAssistant; // 이 손님의 물건을 조수에게 물어봤는가 (한 번만)
     public bool unaware;  // 파는 물건의 값을 모름 (강화 단계를 모르고 +0 값으로 싸게 팖). CustomerTypes.UnawareSeller

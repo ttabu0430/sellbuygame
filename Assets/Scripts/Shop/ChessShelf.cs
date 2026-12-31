@@ -36,7 +36,7 @@ public class ChessShelf : Interactable
     public static void MaybeOffer(Customer c, GameManager gm)
     {
         if (!FirstDaysGuide.BasicsOver(gm) || c.unaware || Random.value >= OfferChance) return;
-        var missing = gm.chess.FindAll(r => !Has(gm, r));
+        var missing = gm.chess.FindAll(r => !Has(gm, r) && r.sellPrice <= CustomerTypes.MaxPrice(gm));
         if (missing.Count == 0) return;
         var item = new Item(missing[Random.Range(0, missing.Count)]);
         int ask = Mathf.Max(1, Mathf.RoundToInt(item.SellPrice * Random.Range(c.askLo, c.askHi)));

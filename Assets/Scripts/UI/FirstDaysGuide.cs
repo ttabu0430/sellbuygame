@@ -157,8 +157,7 @@ public static class FirstDaysGuide
             ready = g => !TradePanel.IsOpen,
             done = g => g.stats.storeBuys > 0 },
         new Step { // 9 마무리 (말만 하고 끝)
-            talk = new[] { "이제 제가 옆에서 하나하나 말씀드릴 건 없겠어요.\n사장님, 벌써 장사꾼 다 되셨는데요?",
-                           "처음 보는 일이 생기면 그때그때 알려 드릴게요.\n앞으로도 잘 부탁드려요!" },
+            talk = new[] { "사장님, 벌써 장사꾼 다 되셨는데요?\n처음 보는 일이 생기면 그때그때 알려 드릴게요.\n앞으로도 잘 부탁드려요!" },
             goal = g => "",
             target = g => default,
             ready = g => !TradePanel.IsOpen && (g.night || g.day > 2), // 둘째 날 아침이 아니라 그날 장사를 마친 뒤에
@@ -173,8 +172,7 @@ public static class FirstDaysGuide
     static bool Closed => !TradePanel.IsOpen && Time.unscaledTime >= ReactUntil
         && (GameManager.Instance == null || Done(GameManager.Instance) || talkedStep == GameManager.Instance.tutorialStep);
     // 진열대 안내 (진열대를 보여 주면서)
-    public static void SayDisplay(string first) => SayLook(_ => StandBounds, first + "\n창가 진열대로 가서 올려 둘 물건을 골라 보세요.",
-        "올려 둔 물건은 지나가던 손님이 보고 사러 들어와요.\n시세대로, 가끔은 더 비싸게도 사 가시니 비워 두면 아까워요!");
+    public static void SayDisplay(string first) => SayLook(_ => StandBounds, first + "\n창가에 물건을 올려 두면 지나가던 손님이 보고 들어와요.\n시세대로, 가끔은 더 비싸게도 사 가세요!");
     static Bounds? StandBounds
     {
         get
@@ -188,10 +186,15 @@ public static class FirstDaysGuide
     static void Hints(GameManager gm)
     {
         var s = gm.stats;
-        if (!s.hintRep && gm.day > 1 && Closed && (gm.trust != 30 || gm.fame != 0 || gm.shady != 0)) // 첫날 밤 인사 뒤에 끼어들지 않게 둘째 날부터
+        if (!s.hintRep && gm.day > 2 && Closed && (gm.trust != 30 || gm.fame != 0 || gm.shady != 0)) // 둘째 날은 배울 게 많아서 셋째 날부터
         {
             s.hintRep = true;
             Say("우리 가게 소문이 조금씩 돌고 있대요!\n사람들이 가게를 어떻게 보는지 평판을 한번 살펴보세요.");
+        }
+        if (!s.hintMemo && TradePanel.IsOpen && AtCounter == null && MemoPad.Notes.Count > 0) // 처음 의뢰를 받고 손님이 돌아선 뒤
+        {
+            s.hintMemo = true;
+            SayAt("memo", "부탁받은 물건은 메모장에 적어 뒀어요!\n누가 무엇을 찾고 언제 다시 오는지 볼 수 있어요.", "물건을 팔러 오는 손님이 가져올지도 몰라요.\n약속한 날까지 구해 두면 시세보다 훨씬 비싸게 사 주신대요!", "메모장은 카운터 위에 놓아둘게요.\n문을 닫은 뒤에도 언제든 펴 보세요.");
         }
         if (!s.hintChess && Closed && gm.AnyOwned(i => i.recipe.group == ChessShelf.Group))
         {
@@ -221,12 +224,12 @@ public static class FirstDaysGuide
         {
             s.hintWeapon = true;
             if (flawStep < 5) Say("무기는 사기 전에 상태를 꼭 봐야 해요!\n무기를 클릭해 들고, 잡고 끌어서 앞뒤로 돌려 보세요.\n녹이나 이 빠진 자국, 장인의 표식이 있을지도 몰라요.", "흔적이 옅으면 더 가까이 들여다보세요.\n아주 옅은 건 돋보기를 대 봐야 보여요.", "다 훑어봐도 아무것도 없으면 보통 무기예요.\n흠이 있으면 값을 깎고, 좋은 무기면 놓치지 마세요!");
-            else Say("무기마다 흠이 있는 자리도, 뚜렷한 정도도 달라요.", "흔적이 옅으면 더 가까이 들여다보세요.\n아주 옅은 건 돋보기를 대 봐야 보여요.", "다 훑어봐도 아무것도 없으면 보통 무기예요.\n흠이 있으면 값을 깎고, 좋은 무기면 놓치지 마세요!");
+            else Say("무기마다 흠이 있는 자리도, 뚜렷한 정도도 달라요.\n옅은 건 가까이서, 아주 옅은 건 돋보기로 보세요.\n다 봐도 아무것도 없으면 보통 무기예요.");
         }
         if (!s.hintQuality && unknown && !Looking && c.offer.recipe.type != ItemType.Weapon)
         {
             s.hintQuality = true;
-            Say("같은 물건이라도 상태에 따라 값이 달라요!\n물건을 클릭해 들고, 잡고 끌어서 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "다 보셨으면 빈 곳을 클릭하세요.\n물건을 카운터에 도로 내려놓을 수 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.", "손님도 모르고 가져올 때가 있어요.\n잘 보면 손해를 피하고, 가끔은 횡재도 해요!");
+            Say("같은 물건이라도 상태에 따라 값이 달라요!\n물건을 클릭해 들고, 잡고 끌어서 돌려 보세요.\n뒤나 밑에 흔적이 숨어 있어요.", "상태가 좋으면 조금 비싸게 사도 괜찮고,\n나쁘면 값을 깎거나 안 사는 게 나아요.\n손님도 모르고 가져올 때가 있어요!");
         }
         if (s.hintQuality && !s.hintWater && !Talking && counter.CanWaterTest(c))
         {
@@ -327,7 +330,7 @@ public static class FirstDaysGuide
         if (flawStep == 3 && !flawItem.qualityHidden)
         {
             flawStep = 4;
-            Say($"봐요, 검의 상태가 이렇죠?\n{GoodsQuality.Clue(flawItem)}.", $"멀쩡하면 {Money.Say(flawItem.recipe.sellPrice)}짜리지만, 이런 검은 {Money.Say(flawItem.SellPrice)}밖에 안 해요.\n그런데 {Money.Say(c.askPrice)}를 달라고 하시네요. 흠을 모르시나 봐요!");
+            Say($"봐요! {GoodsQuality.Clue(flawItem)}.\n멀쩡하면 {Money.Say(flawItem.recipe.sellPrice)}짜리지만, 이런 검은 {Money.Say(flawItem.SellPrice)}밖에 안 해요.\n그런데 {Money.Say(c.askPrice)}를 달라고 하시네요!");
             SayAt("trade", $"값을 깎아 보세요!\n금화·은화 아래의 ▼를 눌러서 {Money.Say(flawItem.SellPrice)}보다 싸게 불러 보는 거예요.");
         }
     }

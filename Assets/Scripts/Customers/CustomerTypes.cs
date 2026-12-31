@@ -26,9 +26,9 @@ public static class CustomerTypes
     public static readonly List<Def> All = new List<Def>
     {
         new Def { type = "모험가", weight = 8, color = new Color(0.45f, 0.6f, 0.35f), names = new[] { "모험가 핀", "모험가 미아", "모험가 토비", "모험가 브람", "모험가 세라", "모험가 가렌" } },
-        new Def { type = "농부",   weight = 5, color = new Color(0.4f, 0.55f, 0.25f), names = new[] { "농부 리네", "농부 바질", "농부 할멈 모라" } },
+        new Def { type = "농부",   weight = 5, color = new Color(0.4f, 0.55f, 0.25f), names = new[] { "농부 리네", "농부 바질", "농부 할멈 모라", "농부 한스", "농부 마르타", "농부 올가", "농부 피트", "농부 로사", "농부 휴고", "농부 베르타", "농부 닐스", "농부 영감 토마" } },
         new Def { type = "도적",   weight = 3, color = new Color(0.2f, 0.2f, 0.22f),  names = new[] { "도적 시엘", "도적 칼", "도적 쥐눈이" } },
-        new Def { type = "귀족",   weight = 4, color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "자작 오스카" } },
+        new Def { type = "귀족",   weight = 4, color = new Color(0.7f, 0.2f, 0.5f),   names = new[] { "귀족 엘리스", "백작 바론", "자작 오스카", "남작 에드문드", "자작 부인 로잘린", "백작 알베르", "남작 부인 마르그리트", "귀족 휴고" } },
         // 기사: 무기·원정 채비를 사거나 헌 무기·전리품·훈장을 파는 손님. 일반 기사 손님은 아직 안 나옴 (weight 0). 인물 세실리아가 이 종류로 옴
         new Def { type = "기사",   weight = 0, color = new Color(0.55f, 0.6f, 0.7f),  names = new[] { "기사 (이름 미정)" } },
         // 지금은 안 나옴 (weight 0): 다시 넣을지 고민 중. 코드는 남겨 둠
@@ -87,6 +87,18 @@ public static class CustomerTypes
         "귀족" => Grow(gm.day, CustomerManager.RichFromDay, 16, 0.1f, 1f),
         _ => 1f,
     };
+    // ── 비싼 물건이 처음 나오는 날 ── 손님이 팔러 오는 것도, 콕 집어 찾는 것도 이 값(은화)까지만
+    // 천천히 장사하는 사람도 사고 나서 밑천이 반쯤 남도록 정함 (2026-12-31 자동 장사 60판: 아침에 가진 돈 6일 금화 16, 8일 20, 10일 26, 18일 41, 22일 67)
+    static readonly (int day, int price)[] PriceSteps = { (1, 40), (6, 60), (8, 80), (10, 140), (18, 240), (22, int.MaxValue) };
+    public static int MaxPrice(GameManager gm) { int max = 0; foreach (var s in PriceSteps) if (gm.day >= s.day) max = s.price; return max; }
+    static ItemRecipe AnyWeapon(GameManager gm)
+    {
+        int max = MaxPrice(gm);
+        var pool = gm.weapons.FindAll(w => w.sellPrice <= max);
+        if (pool.Count == 0) pool = gm.weapons;
+        return pool[Random.Range(0, pool.Count)];
+    }
+
     static int RollRank(GameManager gm)
     {
         float skilled = Grow(gm.day, 3, 10, 0.1f, 0.35f), veteran = gm.day < CustomerManager.RichFromDay ? 0 : Grow(gm.day, CustomerManager.RichFromDay, 14, 0.04f, 0.15f);
@@ -148,7 +160,7 @@ public static class CustomerTypes
         var def = System.Array.Find(Unaware, u => u.name == name);
         if (def == null || Random.value >= def.chance) return false;
         if (type == "모험가") { c.rank = 0; c.displayName = name; } // 값을 모르니 초보 (이름엔 실력을 안 붙임)
-        var weapon = new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], RollUnawareLevel());
+        var weapon = new Item(AnyWeapon(gm), RollUnawareLevel());
         bool greedy = Random.value < UnawareGreedyChance;
         if (greedy) { UnawareSeller(c, weapon, 1.5f, 2.5f); c.walkOffBase = 0.2f; c.remark = "(귀한 물건인 줄 아는 눈치)"; }
         else UnawareSeller(c, weapon);
@@ -236,7 +248,7 @@ public static class CustomerTypes
         if (c.role != CustomerRole.Seller || c.offer == null) return;
         RollOrigin(c.typeName, c.offer, ref c.askPrice, ref c.minPrice, gm);
         if (rank < 0) GoodsQuality.Roll(c.offer, ref c.askPrice, ref c.minPrice, gm); // 생필품·보물·무기의 상태
-        if (rank < 0) { AddMore(c, gm); ChessShelf.MaybeOffer(c, gm); } // 첫날 튜토리얼 손님은 하나만
+        if (rank < 0) { AddMore(c, gm); ChessShelf.MaybeOffer(c, gm); NobleOrders.MaybeOffer(c, gm); } // 첫날 튜토리얼 손님은 하나만
     }
 
     const float AnyTreasureChance = 0.5f; // 보물을 찾는 귀족이 물건 하나가 아니라 종류로 찾을 확률
@@ -318,7 +330,7 @@ public static class CustomerTypes
                     var medal = gm.treasures.Find(t => t.group == "훈장" && gm.AnyOwned(i => i.recipe == t));
                     // 보물이 59종이라 아무거나 찾으면 늘 없으므로, 가게에 있는 보물의 소문을 듣고 오는 일이 많음
                     var owned = gm.treasures.FindAll(t => t.group != "훈장" && gm.AnyOwned(i => i.recipe == t));
-                    var pool = owned.Count > 0 && Random.value < OwnedTreasureChance ? owned : gm.treasures.FindAll(t => t.group != "훈장");
+                    var pool = owned.Count > 0 && Random.value < OwnedTreasureChance ? owned : gm.treasures.FindAll(t => t.group != "훈장" && t.sellPrice <= MaxPrice(gm));
                     var want = medal != null && Random.value < 0.5f ? medal : pool[Random.Range(0, pool.Count)];
                     string kind = TreasureKind(want);
                     if (kind != null && Random.value < AnyTreasureChance) // 하나만 콕 집지 않고 "아무 보석"처럼 종류로 찾음 (고를 수 있는 만큼 값은 조금 덜 침)
@@ -396,13 +408,13 @@ public static class CustomerTypes
         if (Random.value < 0.5f)
         {
             if (!Arms(gm) || Random.value < 0.2f) { BuyGoods(c, gm, 1.1f, 1.4f, 0.2f, 0.2f, "밧줄", "등불", "여행용 망토", "가죽 장화", "훈제 고기", "말린 고기", "말린 생선", "럼주", "보드카"); return; } // 원정 채비
-            var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
+            var w = AnyWeapon(gm);
             var cm = CustomerManager.Instance;
             if (Features.Craft && Random.value < 0.5f && cm != null && cm.orders.Count < CustomerManager.MaxOrders && Random.value < OrderChance)
             {
                 // 예약 주문: 며칠 뒤 이 무기를 비싸게 사러 옴
                 c.role = CustomerRole.Order;
-                c.order = new WeaponOrder
+                c.order = new ItemOrder
                 {
                     weapon = w.name,
                     level = Features.Enhance ? Random.Range(OrderLevelMin, OrderLevelMax + 1) : 0, // 강화를 뺐으면 작업대에서 만들 수 있는 보통 무기
@@ -423,7 +435,7 @@ public static class CustomerTypes
         if (Random.value < 0.6f)
         {
             if (!Arms(gm) || Random.value < 0.15f) { BuyGoods(c, gm, 1.3f, 1.6f, 0.4f, 0.3f, "털가죽", "여행용 망토", "가죽 장화"); return; }
-            var w = gm.weapons[Random.Range(0, gm.weapons.Count)];
+            var w = AnyWeapon(gm);
             Buyer(c, w.name, i => i.recipe.type == ItemType.Weapon && WeaponEvolution.BaseName(i.recipe) == w.name, 1.3f, 1.7f, 1.05f, 1.2f, 0.4f, 0.3f);
             c.remark = "(장비 바꾸는 중)";
             return;
@@ -481,6 +493,7 @@ public static class CustomerTypes
     {
         var pool = gm.weapons.FindAll(w => System.Array.IndexOf(names, w.name) >= 0);
         if (pool.Count == 0) pool = gm.weapons;
+        if (names.Length > 1) { int max = MaxPrice(gm); var cheap = pool.FindAll(w => w.sellPrice <= max); if (cheap.Count == 0) return Weapon(gm, minLv, maxLv); pool = cheap; } // 하나만 정해 준 이름은 그대로 (WantOwned: 가게에 있는 무기)
         return new Item(pool[Random.Range(0, pool.Count)], Level(minLv, maxLv));
     }
 
@@ -569,18 +582,17 @@ public static class CustomerTypes
     }
 
     static Item Weapon(GameManager gm, int minLv, int maxLv) =>
-        new Item(gm.weapons[Random.Range(0, gm.weapons.Count)], Level(minLv, maxLv));
+        new Item(AnyWeapon(gm), Level(minLv, maxLv));
     static int Level(int min, int max) => Features.Enhance ? Random.Range(min, max + 1) : 0; // 강화를 뺀 동안에는 보통 무기만 (값은 상태가 가름)
 
     // 보물: group(사치품/유물/석상/훈장, null이면 훈장만 빼고 전부) 중 희귀도 minTier~maxTier. '사치품'에는 귀금속·보석도 들어감
-    // 흔한 것이 더 자주 나오고, 귀한 것은 MidTreasureDay, 아주 귀한 것(금화 15부터)은 BigTreasureDay부터 나옴
-    const int MidTreasureDay = 5, BigTreasureDay = 10;
+    // 흔한 것이 더 자주 나오고, 비싼 것은 날이 지나야 나옴 (PriceSteps)
     static readonly float[] TierWeight = { 0.5f, 0.35f, 0.15f };
     public static Item Treasure(GameManager gm, string group, int minTier, int maxTier)
     {
         bool Fits(ItemRecipe t) => group == null ? t.group != "훈장" : t.group == group || group == "사치품" && (t.group == "귀금속" || t.group == "보석");
-        int top = gm.day >= BigTreasureDay ? 2 : gm.day >= MidTreasureDay ? 1 : 0;
-        var pool = gm.treasures.FindAll(t => Fits(t) && t.tier >= minTier && t.tier <= maxTier && t.tier <= top);
+        int max = MaxPrice(gm);
+        var pool = gm.treasures.FindAll(t => Fits(t) && t.tier >= minTier && t.tier <= maxTier && t.sellPrice <= max);
         if (pool.Count == 0) // 그 희귀도가 없으면 있는 것 중 가장 흔한 것
         {
             pool = gm.treasures.FindAll(Fits);

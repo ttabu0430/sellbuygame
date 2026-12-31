@@ -79,9 +79,9 @@ public class TradePanel : MonoBehaviour
         if (c != null && c.role == CustomerRole.Guard) { GameManager.Instance.ShowMessage("경비병이 와 있어서 문을 닫을 수 없어요"); return; } // 문을 닫아 검사를 피하지 못하게
         if (c != null)
         {
-            // 주문한 무기를 찾으러 온 손님: 아직 걸어오는 중이면 내일 다시 오고, 카운터에 와 있는데 문을 닫으면 돌려보낸 것과 같음
+            // 주문한 물건을 찾으러 온 손님: 아직 걸어오는 중이면 내일 다시 오고, 카운터에 와 있는데 문을 닫으면 돌려보낸 것과 같음
             if (c.pickup && !c.Arrived) cm.orders.Add(c.order);
-            else if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -SellCounter.OrderFailTrust, "주문한 무기를 주지 않고 문을 닫았어요");
+            else if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -SellCounter.OrderFailTrust, c.order.noble ? "부탁받은 물건을 주지 않고 문을 닫았어요" : "주문한 무기를 주지 않고 문을 닫았어요");
             cm.Finish("영업 끝났어요? 다음에 올게요");
         }
         if (counterLabel != null) counterLabel.enabled = true;
@@ -495,7 +495,7 @@ public class TradePanel : MonoBehaviour
         Magnify();
         if (FirstDaysGuide.Talking) talkFrame = Time.frameCount;
         if (!IsOpen || Time.frameCount <= openFrame + 1 || Time.frameCount <= talkFrame + 1) return; // 카운터에서 E로 연 순간·조수 말을 E로 넘긴 순간엔 안 눌리게
-        if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || InventoryWindow.Picking) return;
+        if (PauseMenu.IsOpen || TravelMenu.IsOpen || EvolutionGuide.IsOpen || InventoryWindow.Picking || PanelStation.Current != null) return;
         if (counter == null) return;
         var c = counter.Ready();
         if (c == null) return;
@@ -620,7 +620,7 @@ public class TradePanel : MonoBehaviour
     void OnGUI()
     {
         GUI.depth = 0; // 튜토리얼 대화(TutorialOverlay)보다 아래
-        if (!IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen) return;
+        if (!IsOpen || PauseMenu.IsOpen || TravelMenu.IsOpen || PanelStation.Current != null) return;
         var gm = GameManager.Instance;
         var cm = CustomerManager.Instance;
         if (counter == null) counter = FindAnyObjectByType<SellCounter>();

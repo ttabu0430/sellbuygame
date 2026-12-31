@@ -3,7 +3,7 @@ using UnityEngine;
 // 중반 사건: 5일차부터 아침마다 35% 확률로 하나 (일주일에 두세 번). 같은 사건은 연달아 안 나옴. 도둑은 다른 사건의 절반보다 드묾
 // - 축제: 그날 하루 사러 온 손님이 20% 더 비싸게 삼
 // - 도둑: 밤사이 가방의 싼 물건 하나 또는 돈 일부를 훔쳐 감. 신뢰가 60 이상이면 경비가, 자물쇠가 있으면 자물쇠가 막아 줌
-// - 귀한 손님: 오후 1시(NobleFrom)가 지난 뒤 첫 손님(인물·전당·진열품 손님 말고)이 귀족으로 와서 비싼 물건을 시세의 180~220%에 삼
+// - 귀한 손님: 오후 1시(NobleFrom)가 지난 뒤 첫 손님(인물·전당·진열품 손님 말고)이 귀족으로 와서 비싼 물건을 시세의 180~220%에 삼. 없으면 구해 달라고 의뢰 (NobleOrders)
 // - 상단 도착: 그날 하루 팔러 온 손님이 20% 싸게 팔고, 팔러 오는 모험가가 두 배로 자주 옴
 // 상태는 GameManager.eventDay / eventKind / eventUsed (저장됨)
 public static class DayEvents
@@ -15,6 +15,7 @@ public static class DayEvents
     public const float FestivalMul = 1.2f;
     public const float CaravanMul = 0.8f;
     public const int GuardTrust = 60;
+    public const int NobleFromDay = 12; // 귀한 손님은 이날부터 (금화 10 넘는 물건은 10일부터 나옴: CustomerTypes.PriceSteps)
     public const int NobleMinPrice = 100; // 귀한 손님이 찾는 물건: 시세 100 G 이상
 
     public const int NobleFrom = 13 * 60; // 귀한 손님이 오는 시각 (오전엔 비싼 물건을 구해 둘 시간)
@@ -33,7 +34,7 @@ public static class DayEvents
     {
         if (gm.day < FromDay || Random.value >= Chance) return null;
         int kind;
-        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind || (kind == Thief && Random.value < ThiefSkip)); // 지난 사건 말고 셋 중 하나
+        do kind = Random.Range(Festival, Caravan + 1); while (kind == gm.eventKind || (kind == Noble && gm.day < NobleFromDay) || (kind == Thief && Random.value < ThiefSkip)); // 지난 사건 말고 셋 중 하나
         gm.eventDay = gm.day;
         gm.eventKind = kind;
         gm.eventUsed = 0;
@@ -79,7 +80,7 @@ public static class DayEvents
     // 손님이 들어올 때 (CustomerManager.Spawn)
     public static void ApplyToCustomer(Customer c, GameManager gm)
     {
-        if (NobleWaiting(gm) && gm.clock >= NobleFrom && string.IsNullOrEmpty(c.character) && c.display == null && c.ticket == null
+        if (NobleWaiting(gm) && gm.clock >= NobleFrom && !c.pickup && string.IsNullOrEmpty(c.character) && c.display == null && c.ticket == null
             && (c.role == CustomerRole.Buyer || c.role == CustomerRole.Seller))
         {
             gm.eventUsed = 1;
@@ -87,7 +88,7 @@ public static class DayEvents
             c.offer = null;
             c.remark = ""; // 원래 손님의 한마디("쉿, 출처는 묻지 마쇼")가 남지 않게
             c.typeName = "귀족";
-            c.displayName = "귀한 손님 (대공 레오폴드)";
+            c.displayName = NobleOrders.PickName();
             c.wantText = $"값비싼 물건 (시세 {Money.T(NobleMinPrice)} 이상)";
             c.wants = i => i.SellPrice >= NobleMinPrice && !i.Contraband;
             c.priceFactor = Random.Range(1.8f, 2.2f);

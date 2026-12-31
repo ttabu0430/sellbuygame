@@ -4,8 +4,8 @@ using UnityEngine;
 // 다시 찾아오는 인물 5명과 호감도
 // - 인물은 평범한 손님 종류(마법사·귀족·도적·정체를 숨긴 왕족·기사)의 거래를 하면서, 이름과 대사가 정해져 있음
 // - 하루에 인물은 한 명까지만 옴. 손님이 올 때마다 일정 확률로 인물이 대신 옴 (오래 안 온 인물일수록 잘 옴)
-// - 호감도 0~100: 거래하면 +5, 정직한 값이면 +3 더, 바가지 -5, 화나서 떠나면 -8, 돌려보내면 -2, 하루 첫 대화 +2
-// - 호감도 20 / 50 / 80을 넘으면 다음 대화에서 그 단계의 이야기를 들려줌
+// - 호감도 0~100: 거래하면 +5, 정직한 값이면 +3 더, 바가지 -5, 화나서 떠나면 -8, 돌려보내면 -2, 하루 첫 대화 +4
+// - 호감도 15 / 35 / 60을 넘으면 다음 대화에서 그 단계의 이야기를 들려줌
 // - 레이븐을 경비대에 고발하면 다시 오지 않음
 public static class Characters
 {
@@ -22,7 +22,7 @@ public static class Characters
     }
 
     public static readonly string[] StageNames = { "처음 본 사이", "아는 사이", "친한 사이", "특별한 사이" };
-    static readonly int[] StageAt = { 0, 20, 50, 80 };
+    static readonly int[] StageAt = { 0, 15, 35, 60 };
 
     public static readonly List<Def> All = new List<Def>
     {
@@ -184,13 +184,13 @@ public static class Characters
         Reputation.Note($"{d.displayName} 호감 {(amount > 0 ? "+" : "")}{amount}  ({reason})", amount > 0);
     }
 
-    // 대화: 새 단계에 올랐으면 그 이야기, 아니면 평소 대사. 하루 첫 대화는 호감 +2
+    // 대화: 새 단계에 올랐으면 그 이야기, 아니면 평소 대사. 하루 첫 대화는 호감 +4
     public static string Talk(Customer c)
     {
         var gm = GameManager.Instance;
         var d = Find(c.character);
         var s = Get(gm, c.character);
-        if (s.talkedDay != gm.day) { s.talkedDay = gm.day; Change(c, 2, "이야기를 나눴어요"); }
+        if (s.talkedDay != gm.day) { s.talkedDay = gm.day; Change(c, 4, "이야기를 나눴어요"); }
 
         int reach = StageFor(s.affinity);
         if (reach > s.stage)
@@ -238,7 +238,7 @@ public static class Characters
     {
         tipWeapon = null;
         if (!Has(gm, "루나", 1)) return;
-        var pool = gm.weapons.Count > 0 ? gm.weapons : gm.goods.FindAll(g => gm.AnyOwned(i => i.recipe == g));
+        var pool = gm.weapons.Count > 0 ? gm.weapons.FindAll(w => w.sellPrice <= CustomerTypes.MaxPrice(gm)) : gm.goods.FindAll(g => gm.AnyOwned(i => i.recipe == g));
         if (pool.Count == 0) pool = gm.goods;
         tipWeapon = pool[Random.Range(0, pool.Count)];
         tipDay = gm.day;

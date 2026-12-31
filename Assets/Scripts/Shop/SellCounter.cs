@@ -95,11 +95,12 @@ public class SellCounter : Interactable
                 return $"{Josa.Eul(N(c.offer.Name))} 팔러 왔어요 · {Money.T(c.askPrice)} 불러요"; // 시세·싸게 사는지는 아래 이윤 줄에
             case CustomerRole.Buyer:
                 if (c.display != null)
-                    return $"진열대의 {Josa.Eul(N(c.display.item.Name))} 찾아요 · {Money.T(c.PayFor(c.display.item))}에 사겠대요";
+                    return $"진열대의 {Josa.Eul(N(c.display.item.Name))} 찾아요 · {Money.T(c.PayFor(c.display.item))}에 사겠대요" + (NobleOrders.Promised(c.display.item) ? "\n<size=18><color=#ffb08a>다른 손님이 부탁한 물건이에요 (메모장)</color></size>" : "");
                 // 한 줄: 무엇을 찾는지 · 얼마에 사는지 (팔 물건은 가판대·인벤토리에 초록 테두리)
                 return $"{Josa.Eul(N(c.wantText))} 찾아요 · "
                      + (c.Accepts(held) ? $"{Money.T(c.PayFor(held))}에 사겠대요"
                           + (held.level > 0 && held.recipe.type == ItemType.Weapon && !c.pickup ? $"\n<color=#ffd27f>+{held.level}인 걸 보고 강화 값을 쳐 줘요 (시세 {Money.T(held.SellPrice)})</color>" : "")
+                          + (!c.pickup && NobleOrders.Promised(held) ? "\n<size=18><color=#ffb08a>다른 손님이 부탁한 물건이에요 (메모장)</color></size>" : "")
                                         : "그런 물건이 없어요");
             case CustomerRole.Pawn:
                 if (c.offer == null) return "물건을 맡기고 돈을 빌리고 싶대요 · 내 앞으로 가져오세요";
@@ -119,6 +120,7 @@ public class SellCounter : Interactable
                 return $"{N($"빈 병 {GM.bottles}개")}를 사러 왔어요 · {Money.T(GM.bottles * EmptyBottles.PricePer)}에 사겠대요";
             case CustomerRole.Order:
             {
+                if (c.order.noble) return $"{Josa.Eul(N(c.order.Name))} 구해 달래요\n{c.order.dueDay - GM.day}일 뒤 오후에 다시 와서\n{Money.Say(c.order.Pay(GM))}쯤 쳐준대요\n<size=18>시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}% · 그날 없으면 신뢰 -{OrderFailTrust}</size>";
                 return $"{Josa.Eul(N(c.order.Name))} 미리 주문하고 싶대요\n{c.order.dueDay - GM.day}일 뒤에 {Money.Say(c.order.Pay(GM))}(시세의 {Mathf.RoundToInt(c.order.priceFactor * 100)}%)에 사 간대요. 그날 없으면 신뢰 -{OrderFailTrust}";
             }
         }
@@ -141,7 +143,7 @@ public class SellCounter : Interactable
             case CustomerRole.Guard:  return "검사 받기";
             case CustomerRole.Beggar: return $"돈 주기 (-{Money.T(c.beggarAsk)})";
             case CustomerRole.Rumor:  return "이야기 듣기";
-            case CustomerRole.Order:  return "주문 받기";
+            case CustomerRole.Order:  return c.order.noble ? "부탁 받기" : "주문 받기";
             case CustomerRole.Collector: return $"거래한다 (빈 병 {GM.bottles}개 판매 +{Money.T(GM.bottles * EmptyBottles.PricePer)})";
         }
         return "거래한다";
@@ -268,7 +270,7 @@ public class SellCounter : Interactable
                         else FirstDaysGuide.React(false, "손님이 후하게 쳐 주셨네요!", "좋은 값에 파셨어요!"); // 흥정 없이 손님이 원래 비싸게 쳐 준 것
                     }
                     else if (pay < held.SellPrice * 0.9f) FirstDaysGuide.React(false, "조금 싸게 파신 것 같지만... 괜찮아요!", "다음엔 흥정을 더 해 봐요!");
-                    if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, "무기 주문을 지켰어요");
+                    if (c.pickup) Reputation.Add(Reputation.Kind.Trust, 1, c.order.noble ? "부탁받은 물건을 구해 줬어요" : "무기 주문을 지켰어요");
                     CM.Finish("좋은 물건이네요!");
                 }
                 break;
@@ -323,6 +325,12 @@ public class SellCounter : Interactable
 
             case CustomerRole.Order:
                 CM.AcceptOrder(c);
+                if (c.order.noble)
+                {
+                    gm.ShowMessage($"{Josa.Eul(c.order.Name)} 구해 주기로 했어요. {c.order.dueDay - gm.day}일 뒤 오후에 찾으러 와요 (메모장에 적었어요)", 3.5f);
+                    CM.Finish("고맙소. 그럼 그날 다시 오겠소");
+                    break;
+                }
                 gm.ShowMessage($"{c.order.Name} 주문을 받았어요. {c.order.dueDay - gm.day}일 뒤에 찾으러 와요 (오른쪽 위 목록)", 3.5f);
                 CM.Finish("그럼 그날 뵙죠!");
                 break;
@@ -612,9 +620,9 @@ public class SellCounter : Interactable
             default:
                 if (c.traded > 0) { gm.ShowMessage($"{Josa.Gwa(c.displayName)} 거래를 마쳤어요"); CM.Finish("거래 고마워요!"); return; } // 하나라도 샀으면 섭섭해하지 않음
                 gm.ShowMessage($"{Josa.Eul(c.displayName)} 돌려보냈어요");
-                if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, "주문한 무기를 준비하지 못했어요");
+                if (c.pickup) Reputation.Add(Reputation.Kind.Trust, -OrderFailTrust, c.order.noble ? "부탁받은 물건을 구하지 못했어요" : "주문한 무기를 준비하지 못했어요");
                 Characters.Change(c, -2, "돌려보냈어요");
-                CM.Finish(c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
+                CM.Finish(c.role == CustomerRole.Order && c.order.noble ? "알겠소. 다른 데서 알아보지" : c.pickup && c.order.noble ? "믿고 기다렸는데... 실망이오" : c.role == CustomerRole.Buyer ? "아쉽네요..." : "쳇, 다른 데 가야지");
                 return;
         }
     }

@@ -252,6 +252,8 @@ public class GameManager : MonoBehaviour
         if (CustomerManager.Instance != null) CustomerManager.Instance.OnMorning(); // 전당 물건 남은 날 줄이기
         if (Features.Travel) GuildExpeditionLeader.OnMorning(this); // 원정대가 돌아오는 날
         string happened = jailed ? null : DayEvents.OnMorning(this); // 축제·도둑·귀한 손님·상단
+        string promised = jailed ? null : NobleOrders.MorningNote(this); // 오늘 찾으러 오는 의뢰
+        if (promised != null) happened = happened == null ? promised : happened + "\n" + promised;
         if (happened != null) pendingNote = happened; // 창(주간 정산)이 떠 있으면 닫힌 뒤에 보여 줌 (Update)
         if (!jailed) WeeklyBill.HelpIfBroke(this); // 돈도 물건도 없으면 조수가 밑천을 빌려줌
         StartDayLog(); // 오늘 하루 기록 새로 시작
@@ -535,7 +537,7 @@ public class GameManager : MonoBehaviour
     }
 
     // 진열대·모루·전당표는 다른 물건들의 Awake가 끝난 뒤에 되살림. 이게 끝나야 저장이 시작됨
-    void Start() { SaveSystem.LoadWorld(this); ChessShelf.Make(); }
+    void Start() { SaveSystem.LoadWorld(this); ChessShelf.Make(); MemoPad.Make(); }
     void OnEnable() { if (GetComponent<HudMessage>() == null) gameObject.AddComponent<HudMessage>(); if (GetComponent<SkyTime>() == null) gameObject.AddComponent<SkyTime>(); }
 
     // 저장 기록의 아이템 이름으로 설계도 찾기

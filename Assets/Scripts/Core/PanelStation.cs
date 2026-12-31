@@ -25,6 +25,7 @@ public abstract class PanelStation : Interactable
     {
         if (Current != this) return;
         Current = null;
+        if (TradePanel.IsOpen) return; // 영업 중에는 마우스를 계속 씀
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -47,6 +48,7 @@ public abstract class PanelStation : Interactable
     void OnGUI()
     {
         if (Current != this || PauseMenu.IsOpen) return;
+        GUI.depth = -1; // 손님 말풍선·HUD보다 위
         var gm = GameManager.Instance;
         UIScale.Apply();
         var box = new Rect((UIScale.W - PanelW) / 2, (UIScale.H - PanelH) / 2, PanelW, PanelH);
