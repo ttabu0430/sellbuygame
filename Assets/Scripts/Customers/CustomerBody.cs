@@ -8,7 +8,7 @@ public enum Face { Plain, Pleased, Happy, Doubt, Surprised, Sad, Angry }
 // 모델은 Resources/Customers, 동작 이름은 모든 손님이 같음 (Idle·Walk·Talk·Drink). 새 손님은 Models에 한 줄만 더하면 됨
 public class CustomerBody : MonoBehaviour
 {
-    static readonly Dictionary<string, string> Models = new Dictionary<string, string> { { "농부 한스", "Hans" } }; // 보이는 이름 → 모델
+    static readonly Dictionary<string, string> Models = new Dictionary<string, string> { { "농부 한스", "Hans" }, { "농부 마르타", "Marta" } }; // 보이는 이름 → 모델
     const float TurnSpeed = 540f; // 1초에 도는 각도
 
     Customer owner;
