@@ -74,6 +74,7 @@ public class CustomerManager : MonoBehaviour
     // 카운터가 빈 뒤 다음 손님이 알아서 들어오기까지 걸리는 시간 (초). '다음 손님'을 누르면 기다리지 않고 바로 부름
     public const float AutoNextDelay = 4f;
     float emptyTimer;
+    Customer leaver; // 방금 거래를 끝내고 돌아서는 손님
     public float NextIn => Mathf.Max(0f, AutoNextDelay - emptyTimer); // 다음 손님이 오기까지 남은 시간
 
     void Awake() { Instance = this; gameObject.AddComponent<EmptyBottles>(); }
@@ -115,6 +116,7 @@ public class CustomerManager : MonoBehaviour
         {
             nextRequested = false;
             emptyTimer = 0f;
+            if (leaver != null) leaver.HurryOut();
             gm.PassMinutes(GameManager.MinutesPerCustomer); // 손님을 맞는 데 드는 시간
             Spawn();
         }
@@ -123,10 +125,11 @@ public class CustomerManager : MonoBehaviour
     public void CallNext() => nextRequested = true;
 
     // 거래 완료/거절 → 손님 퇴장
-    public void Finish(string line)
+    public void Finish(string line, Face face = Face.Plain)
     {
         if (Current == null) return;
-        Current.Leave(line);
+        Current.Leave(line, face);
+        leaver = Current;
         Current = null;
     }
 
@@ -303,6 +306,7 @@ public class CustomerManager : MonoBehaviour
         NobleOrders.MaybeAsk(c, gm); // 찾는 보물이 없는 귀족은 구해 달라고 부탁
         CustomerTypes.TellStory(c, gm); // 찾는 물건이 다 정해진 뒤에 사정 대사
         c.LayOut(); // 팔러 온 손님이 가져온 물건들을 손님 쪽 카운터에
+        CustomerBody.Dress(c);
         if (EmptyBottles.Drinks(c, gm)) DrinkingBottle.Give(c); // 병나발을 불며 오는 손님
 
         // 말풍선

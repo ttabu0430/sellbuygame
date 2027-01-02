@@ -106,12 +106,16 @@ public class Customer : MonoBehaviour
     public string character;    // 다시 찾아오는 인물이면 그 이름 (Characters)
     [System.NonSerialized] public DrinkingBottle bottle; // 병나발을 불며 온 손님이 든 병 (EmptyBottles)
 
+    [System.NonSerialized] public CustomerBody body; // 3D 모델이 있는 손님의 몸 (없으면 캡슐)
+
     public bool Arrived { get; private set; }
 
     public bool CanHaggle => role == CustomerRole.Seller || role == CustomerRole.Buyer || role == CustomerRole.Pawn;
 
     Vector3 spot, exit;
     bool leaving;
+    float leaveAt; // 떠나기 전에 표정을 보여 주고 돌아섬
+    const float FaceBeforeLeave = 1.5f;
     TextMesh bubble;
 
     public void Init(Vector3 spot, Vector3 exit, TextMesh bubble)
@@ -228,6 +232,13 @@ public class Customer : MonoBehaviour
 
     public OfferResult TryOffer(Item item, int price, out string say)
     {
+        var r = Answer(item, price, out say);
+        if (body != null) body.Show(r == OfferResult.Accept ? (say.Contains("얼굴이 밝아요") ? Face.Happy : Face.Pleased) : r == OfferResult.Counter ? Face.Doubt : Face.Angry);
+        return r;
+    }
+
+    OfferResult Answer(Item item, int price, out string say)
+    {
         say = "";
         if (item == null || item.SellPrice <= 0) return OfferResult.Refuse;
         int cur = CurrentPrice(item);
@@ -291,6 +302,13 @@ public class Customer : MonoBehaviour
     public bool CanPush => CanHaggle && !pushed && !pickup && FirstDaysGuide.BasicsOver(GameManager.Instance);
     public bool Push(Item item, out string say)
     {
+        bool stays = Held(item, out say);
+        if (body != null) body.Show(stays ? Face.Surprised : Face.Sad);
+        return stays;
+    }
+
+    bool Held(Item item, out string say)
+    {
         pushed = true;
         int cur = CurrentPrice(item);
         if (roomItem != item) { roomItem = item; roomStart = cur; }
@@ -339,8 +357,12 @@ public class Customer : MonoBehaviour
         RefreshBubble();
     }
 
-    public void Leave(string line)
+    public void HurryOut() => leaveAt = 0; // 다음 손님이 오면 표정을 그만 보이고 비켜남
+
+    public void Leave(string line, Face face)
     {
+        if (body != null && Arrived && face != Face.Plain) leaveAt = Time.time + FaceBeforeLeave;
+        if (body != null) body.Show(face, true);
         if (display != null) { display.reserved = false; display = null; } // 안 사고 가면 다시 진열
         leaving = true;
         Arrived = false;
@@ -357,6 +379,7 @@ public class Customer : MonoBehaviour
     readonly System.Collections.Generic.Queue<string> speechQueue = new System.Collections.Generic.Queue<string>();
     string speech;
     float speechUntil;
+    public bool Speaking => speech != null;
     public void Say(string line)
     {
         if (string.IsNullOrEmpty(line)) return;
@@ -383,6 +406,7 @@ public class Customer : MonoBehaviour
 
     void Update()
     {
+        if (Time.time < leaveAt) return;
         var target = leaving ? exit : spot;
         transform.position = Vector3.MoveTowards(transform.position, target, walkSpeed * Time.deltaTime);
 

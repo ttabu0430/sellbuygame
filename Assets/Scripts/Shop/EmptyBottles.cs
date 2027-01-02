@@ -148,6 +148,7 @@ public class DrinkingBottle : MonoBehaviour
     void Pose()
     {
         float k = up * up * (3 - 2 * up);
+        if (owner.body != null) { owner.body.Hold(transform, k); return; }
         transform.localPosition = Vector3.Lerp(Hand, Mouth - Neck * Length, k);
         transform.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, Neck), k) * Front;
     }

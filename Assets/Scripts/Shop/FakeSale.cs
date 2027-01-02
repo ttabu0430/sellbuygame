@@ -137,7 +137,7 @@ public static class FakeSale
         gm.fakes.sold.Remove(s);
         Reputation.Add(Reputation.Kind.Trust, -1, "가품을 판 것을 물어 줬어요");
         gm.ShowMessage($"산 값 {Money.T(s.paid)}에 벌금까지 {Money.T(owed)} 물어 줬어요" + (owed > paid ? $" (빚 +{Money.T(owed - paid)})" : "") + (gm.AddToShelf(c.offer) ? $"\n{Josa.Eul(c.offer.Name)} 돌려받았어요" : ""), 5f);
-        CustomerManager.Instance.Finish(T(c, "이번만 참는 거예요. 앞으로 조심하세요!", "이번만 넘어가겠네. 앞으로는 조심하게."));
+        CustomerManager.Instance.Finish(T(c, "이번만 참는 거예요. 앞으로 조심하세요!", "이번만 넘어가겠네. 앞으로는 조심하게."), Face.Doubt);
     }
 
     // 시치미 떼기: 소문이 나고, 신고를 받은 경비병이 옴
@@ -150,7 +150,7 @@ public static class FakeSale
         f.guardDay = gm.day + Random.Range(1, 3);
         Characters.Change(c, -15, "가품을 팔고 시치미를 뗐어요");
         gm.ShowMessage("시치미를 뗐어요. 손님이 경비대에 신고하겠대요", 4f);
-        CustomerManager.Instance.Finish(T(c, "두고 봐요. 온 동네에 말하고 경비대에도 갈 거예요!", "좋네. 온 동네에 알리고 경비대에도 말하겠네!"));
+        CustomerManager.Instance.Finish(T(c, "두고 봐요. 온 동네에 말하고 경비대에도 갈 거예요!", "좋네. 온 동네에 알리고 경비대에도 말하겠네!"), Face.Angry);
     }
 
     // 신고를 받은 경비병이 오는 날인가 (한 번만 true)
